@@ -1,0 +1,217 @@
+﻿@using DayPilot.Web.Mvc
+@using DayPilot.Web.Mvc.Enums
+@using DayPilot.Web.Mvc.Enums.Scheduler
+@{
+    ViewBag.Title = "User ADR";
+}
+@section featured {
+    @Styles.Render("~/Content/daypilot")
+    @Styles.Render("~/Content/themes/base/css")
+    @Styles.Render("~/Content/datetime")
+
+
+
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<script src="~/Scripts/DayPilot/daypilot-all.min.js"></script>
+<style>
+    .box {
+        float: left;
+        margin: 0 1em 1em 0;
+    }
+</style>
+
+<div style="background-color: white; text-align: left; z-index: -500">
+
+    @Html.DayPilotBubble("bubble", new DayPilotBubbleConfig
+    {
+        CssOnly = true,
+        Theme = "bubble_default",
+        Position = DayPilot.Web.Mvc.Enums.Bubble.BubblePosition.Mouse
+
+    })
+
+    @Html.DayPilotScheduler("dps", new DayPilotSchedulerConfig
+    {
+        SnapToGrid = false,
+        AutoScroll = AutoScrollType.Always,
+        BackendUrl = @Url.Action("Backend", "UserADR"),
+        Width = "100%",
+        //Height = 700,
+        // HeightSpec = DayPilot.Web.Mvc.Enums.Scheduler.HeightSpec.Max,
+        HourNameBackColor = "#F0F0F0",
+        ContextMenu = "menu",
+        CssOnly = true,
+        Theme = "scheduler_white",
+        //DynamicEventRendering = DynamicEventRenderingType.Disabled,
+   
+        //StartDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day),
+        //ShowNonBusiness = false,
+        //Days = 365,
+        CellDuration = 180,
+        CellGroupBy = GroupBy.Month,
+        EventBubble = "bubble",
+        EventClickJavaScript = "editEvent(e);",
+        ////Scale = TimeScale.Manual,	
+        //CellWidthSpec = CellWidthSpec.Auto,
+        ////CellGroupBy = DayPilot.Web.Mvc.Enums.Scheduler.GroupBy.None,
+        EventHeight = 100,
+        //RowHeaderWidth = 160,
+        //RowHeaderWidthAutoFit = true,
+
+        //ShowToolTip = false,
+        //TreeEnabled = true,
+        //DurationBarVisible = true,
+        //DynamicLoading = true,
+
+
+        TimeFormat = TimeFormat.Clock12Hours,
+        EventClickHandling = DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript,
+        
+        //EventClickJavaScript = "editEvent(e);",
+        
+        
+   
+        Resources = (ResourceCollection) ViewBag.PrjList
+    })
+</div>
+<div class="modal fade" id="myModalHorizontal" tabindex="-1" role="dialog"
+     aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <button type="button" class="close"
+                        data-dismiss="modal">
+                    <span aria-hidden="true">&times;</span>
+                    <span class="sr-only">Close</span>
+                </button>
+                <h4 class="modal-title" id="myModalLabel">
+                    Modal title
+                </h4>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body">
+
+                <form class="form-horizontal" role="form">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label"
+                               for="inputEmail3">Email</label>
+                        <div class="col-sm-10">
+                            <input type="email" class="form-control"
+                                   id="inputEmail3" placeholder="Email" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label"
+                               for="inputPassword3">Password</label>
+                        <div class="col-sm-10">
+                            <input type="password" class="form-control"
+                                   id="inputPassword3" placeholder="Password" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="col-sm-offset-2 col-sm-10">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" /> Remember me
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="col-sm-offset-2 col-sm-10">
+                            <button type="submit" class="btn btn-default">Sign in</button>
+                        </div>
+                    </div>
+                </form>
+
+
+
+
+
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default"
+                        data-dismiss="modal">
+                    Close
+                </button>
+                <button type="button" class="btn btn-primary">
+                    Save changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<!-- Button trigger modal -->
+<button class="btn btn-primary btn-lg" style="display: none" id="launchmodal" data-toggle="modal" data-target="#myModalNorm">
+    Launch Normal Form
+</button>
+
+<!-- Modal -->
+<div class="modal fade" id="myModalNorm" tabindex="-1" role="dialog"
+     aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <button type="button" class="close"
+                        data-dismiss="modal">
+                    <span aria-hidden="true">&times;</span>
+                    <span class="sr-only">Close</span>
+                </button>
+                <h4 class="modal-title" id="myModalLabel">
+                    ADR Assignment
+                </h4>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body">
+
+                <form role="form">
+                    <div class="form-group">
+                        
+                        @Html.DropDownList("Labs", (SelectList)ViewBag.Labs, "Select ADR", new { @class = "form-control" })
+                    </div>
+                  
+                 @*   <button type="submit" class="btn btn-default">Submit</button>*@
+                </form>
+
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default"
+                        data-dismiss="modal">
+                    Close
+                </button>
+                <button type="button" class="btn btn-primary">
+                    Save changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script type="text/javascript">
+    function editEvent(id) {
+
+        $("#launchmodal").click();
+    }
+    $(document).ready(function() {
+        var test = $(".scheduler_white_corner").children()[1];
+        var test1 = $(test).html();
+        $(test).html('');
+    })
+</script>

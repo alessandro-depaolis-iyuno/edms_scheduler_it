@@ -1,0 +1,495 @@
+﻿@using Web.Infrastructure;
+@using AutocompleteHelpers = Web.Infrastructure.AutocompleteHelpers
+@model EDMS_Scheduler.Model.Progetto
+@{
+    ViewBag.Title = "New Project";
+    Layout = null;
+
+}
+
+<style>
+    .paddingzero {
+        padding-right: 0px;
+        padding-left: 0px;
+    }
+</style>
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<link href="~/Content/typeahead.css" rel="stylesheet" />
+@{
+    Html.EnableClientValidation();
+    Html.EnableUnobtrusiveJavaScript();
+}
+<div class="container-fluid">
+    @using (Html.BeginForm(null, null, FormMethod.Post, new { name = "frm", id = "frm", @class = "form-horizontal" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true)
+
+
+        <br />
+        <div class="col-md-12">
+            <div class="row col-md-12">
+               
+                @Html.AutocompleteFor(model => model.Titolo, model => model.idProgetto, "GetTitleList", "Project", false, new { htmlAttributes = new { @class = "form-control ", @placeholder = "Title", @autocomplete = "off" } })
+                @Html.HiddenFor(model => model.idProgetto)
+                @Html.ValidationMessageFor(model => model.Titolo)
+            </div>
+            <br /><br />
+            <div class="row col-md-12">
+                @Html.TextBoxFor(model => model.DisplayName, new { @class = "form-control", @placeholder = "Display Name" })
+             
+            </div>
+            <br /><br />
+            <div class="row col-md-12">
+                @Html.AutocompleteFor(model => model.Director, model => model.Director, "GetDirectorList", "Project", false, new { htmlAttributes = new { @class = "form-control ", @placeholder = "Director", @autocomplete = "off" } })
+                @Html.ValidationMessageFor(model => model.Director)
+            </div>
+            <br /><br />
+            <div class="row col-md-12">
+                @Html.DropDownListFor(m => m.idClient, (SelectList)ViewBag.Committente, "-- Select Customer--", new Dictionary<string, object>
+                    {
+                        {"class", "form-control valid"},
+                        {"data-val-required", "Required"},
+                        {"data-val", "true"}
+
+                    })
+                @Html.ValidationMessageFor(model => model.idClient)
+            </div>
+            <br /><br />
+            <div class="row col-md-12">
+                @Html.TextBoxFor(model => model.WO_Number, new { @class = "form-control", @placeholder = "Navision Project Number" })
+                @Html.ValidationMessageFor(model => model.WO_Number)
+
+
+            </div>
+            <br /><br />
+            <div class="row col-md-12 ">
+                @Html.TextBoxFor(model => model.PaymentLineCode, new { @class = "form-control", @placeholder = "PaymentLine Code" })
+                @Html.ValidationMessageFor(model => model.PaymentLineCode)
+            </div>
+            <br /><br />
+            @*<div class="row col-md-12">
+
+                    <div class="col-md-6 paddingzero">
+
+
+                    </div>
+                    <div class="col-md-6 paddingzero">
+
+                    </div>
+                </div>
+                <div class="form-group row col-md-12">
+
+                <div class="form-group row col-md-12">
+
+                </div>*@
+            <div class="row col-md-12">
+
+                <div class="btn btn-success" id="Create">Create</div>
+            </div>
+            <br/>
+            <br/>
+            <div class="row col-md-12">
+                <div id="messageresponse"></div>
+
+            </div>
+            @*<div class="form-group row col-md-12">
+                    <div class=" col-md-12 paddingzero">
+
+                        <span class="  col-md-12 editor-label   label-primary" style="color: white"> @Html.Label("Services")</span>
+
+                    </div>
+                </div>
+                <div class="form-group row col-md-12">
+                    <div class="editor-field col-md-12">
+                        <div class="col-md-1"></div>
+
+                        <div class="col-md-5">
+                            @Html.DropDownList("Activities", new SelectList(ViewBag.Quotes, "Value", "Text"), "-- Select --", new { @class = "form-control" })
+                        </div>
+                        <div class="col-md-5 text-left">
+                            <span style="text-decoration: underline; cursor: pointer" id="new_activity">&nbsp;Add</span>
+                        </div>
+                        <div class="col-md-1"></div>
+
+                    </div>
+                </div>
+                <div class="row col-md-12">
+                    <div id="activities_area" class="table.grid-table">
+
+                    </div>
+                    <br />
+                    <div class="table.grid-table" id="div_totalcost" style="display: none;">
+                        <table class="table table-striped grid-table" style="width: 100%">
+                            <tr><td><b>Total Cost</b></td><td><label id="lbl_totalcost"></label></td></tr>
+                        </table>
+                    </div>
+                </div>*@
+            @*<div class="row col-md-12">
+
+                    <span class="  col-md-12 editor-label   label-primary" style="color: white; text-decoration: underline; cursor: pointer" id="quickplanning"><b>Quick Planning</b></span>
+
+                </div>
+                <div class="row col-md-12" id="tbl_planning" style="display: none;">
+                    <div class="col-md-12">
+                        <div class="col-md-3">
+                            <b>Dubbing room</b>
+                        </div>
+                        <div class="col-md-3">
+                            <b>Sound Engineer</b>
+                        </div>
+                        <div class="col-md-3">
+                            <b>Date</b>
+                        </div>
+                        <div class="col-md-2">
+                            <b>Shift</b>
+                        </div>
+                        <div class="col-md-1">
+                            &nbsp;
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="col-md-3">
+                            @Html.DropDownList("idLaboratorio", (SelectList)ViewBag.Laboratori, "-- Select --", new { @class = "form-control" })
+                        </div>
+                        <div class="col-md-3">
+                            @Html.DropDownList("idRisorsa", (SelectList)ViewBag.Fonici, "-- Select --", new { @class = "form-control" })
+                        </div>
+                        <div class="col-md-3">
+                            @Html.TextBox("dateTimeLine", "", new { @class = "form-control" })
+                        </div>
+                        <div class="col-md-2">
+                            @Html.DropDownList("Shifts", new SelectList(ViewBag.Shifts, "Value", "Text"), "-- Select --", new { @class = "form-control" })
+                        </div>
+                        <div class="col-md-1">
+                            <span class="btn glyphicon glyphicon-plus-sign" id="addtimeline"></span>
+                        </div>
+                    </div>
+
+                    <br />
+                    <div id="planning_area" style="horiz-align: left">
+                    </div>
+                </div>*@
+        </div>
+
+    }
+</div>
+
+
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryval")
+<script src="~/Scripts/modernizr-2.6.2.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/datetime")
+@*<script src="~/Scripts/bootstrap.min.js"></script>*@
+
+<script src="~/Scripts/typeahead.mvc.model.js"></script>
+<script src="~/Scripts/typeahead.jquery.js"></script>
+<script src="~/Scripts/bloodhound.js"></script>
+<script type="text/javascript">
+    var selectedativities = [];
+    var shiftList = [];
+    $.ajax({
+        url: '@Url.Action("GetShifts","Project")',
+        type: 'GET',
+
+        contentType: 'application/json; charset=utf-8',
+        success: function (data) {
+
+            shiftList = data;
+        },
+        error: function () {
+            alert("error");
+        }
+    });
+    $("#dateTimeLine").datepicker({ beforeShowDay: $.datepicker.noWeekends });
+    $(document).ready(function () {
+
+        $("#Create").click(function () {
+
+            var $form = $('#frm');//$(this).parents('form');
+            //$form.validate();
+            //if (!$form.valid()) {
+            //    return false;
+            //}
+            var prjacts = [];
+            var timelines = [];
+            //$('#activitiesTable tr:has(input)').each(function () {
+            //    var row = this;
+            //    var values = "";
+            //    var prjact = {
+            //        idActivity: 0,
+            //        NumberOfActivities: 0,
+            //        UnitCost: 0
+            //    };
+            //    $('input', this).each(function () {
+            //        prjact.idActivity = $(this).attr('id').split('_')[1];
+            //        if ($(this).attr('id').indexOf('number') >= 0) {
+            //            prjact.NumberOfActivities = $(this).val();
+            //        }
+            //        if ($(this).attr('id').indexOf('cost') >= 0) {
+            //            prjact.UnitCost = $(this).val();
+            //        }
+            //    });
+            //    prjacts.push(prjact);
+
+
+            //});
+            //$('#timelinesTable tr:has(input)').each(function () {
+            //    var row = this;
+            //    var values = "";
+            //    var prjTimeline = {
+            //        idTimeLine: 0,
+            //        StartDate: 0,
+            //        EndDate: 0,
+            //        idStato: 1,
+            //        idLaboratorio: 0,
+            //        idRisorsa: 0,
+            //        Continuous: false,
+
+            //    };
+            //    $('input', this).each(function () {
+            //        var orario = 0;
+            //        prjTimeline.idActivity = $(this).attr('id').split('_')[1];
+            //        if ($(this).attr('id').indexOf('idLaboratorio') >= 0) {
+            //            prjTimeline.idLaboratorio = $(this).val();
+            //        }
+            //        if ($(this).attr('id').indexOf('idrisorsa') >= 0) {
+            //            prjTimeline.idRisorsa = $(this).val();
+            //        }
+
+
+            //        if ($(this).attr('id').indexOf('datenumber') >= 0) {
+            //            var shift = $("#shift_" + $(this)[0].id.split('_')[1]).val();
+            //            var ora = _.findWhere(shiftList, { idTurno: parseInt(shift) });
+            //            prjTimeline.StartDate = new Date($(this).val().split("/")[2], $(this).val().split("/")[1] - 1, $(this).val().split("/")[0], ora.Start.Hours, ora.Start.Minutes, ora.Start.Seconds);
+            //            prjTimeline.EndDate = new Date($(this).val().split("/")[2], $(this).val().split("/")[1] - 1, $(this).val().split("/")[0], ora.Stop.Hours, ora.Stop.Minutes, ora.Stop.Seconds);
+
+
+
+            //        }
+
+
+            //    });
+            //    timelines.push(prjTimeline);
+
+
+            //});
+            var jsonPrj = {
+                Progetto: $("#Progetto").val(),
+                idClient: $('#idClient').val(),
+                Titolo: $("#Titolo").val(),
+                WO_Number: $('#WO_Number').val(),
+                Director: $('#Director').val(),
+                IsActive: true,
+                ProjectActivities: [],
+                Timelines:[],
+                //ProjectActivities: prjacts,
+              //  Timelines: timelines,
+                PaymentLineCode: $("#PaymentLineCode").val(),
+                DisplayName:$("#DisplayName").val()
+            };
+            debugger;
+            $.ajax({
+                type: "POST",
+                url: $form.attr('action'),
+                data: JSON.stringify(jsonPrj),// $form.serialize(),
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                error: function (xhr, status, error) {
+                    alert("error");
+                    $("#messageresponse").css("color", response.color);
+                    $("#messageresponse").html(response.message);
+                },
+                success: function (response) {
+                    debugger;
+                    $("#messageresponse").html("");
+                    if (response.length == 1) {
+                        $("#messageresponse").css("color", response[0].color);
+                        $("#messageresponse").html(response[0].message);
+                    }
+                    else {
+                        $("#messageresponse").css("color", response[0].color);
+                        _.each(response, function (item) {
+                            $('<div>' + item.message + '</div>').appendTo($("#messageresponse"));
+                        });
+
+
+                    }
+
+                }
+            });
+
+            return false;
+        });
+        $("#quickplanning").click(function () {
+            $("#tbl_planning").show();
+            return false;
+        });
+    });
+
+    $("#addtimeline").click(function () {
+        if ($("#idLaboratorio option:selected").val().length == 0) {
+            alert("Select Dubbing Room");
+            return false;
+        }
+        if ($("#idRisorsa option:selected").val().length == 0) {
+            alert("Select Sound Engineer");
+            return false;
+        }
+        if ($("#Shifts option:selected").val().length == 0) {
+            alert("Select Shift");
+            return false;
+        }
+        if ($("#dateTimeLine").val().length == 0) {
+            alert("Select Date");
+            return false;
+        }
+        //if ($('#Activities').val().length == 0) {
+        //    alert("Select activity");
+        //    return false;
+        //}
+        //if (_.contains(selectedativities, $('#Activities').val())) {
+        //    alert("Activity already selected");
+        //    return false;
+        //}
+
+        //selectedativities.push($('#Activities').val());
+
+        var activs = $('#planning_area');
+        if ($('#timelinesTable').length == 0) {
+            var mytable = $('<table style="width:100%" class="table table-striped grid-table" ></table>').attr({ id: "timelinesTable" }).appendTo(activs);
+            var rowl = $('<tr class=""></tr>').appendTo(mytable);
+            var row = $('<tr class="grid-row "></tr>').appendTo(mytable);
+            //header
+            var tdl = $('<th class="grid-header">Dubbing Room</th>').appendTo(rowl);
+            var tdl0 = $('<th class="grid-header">Sound Engineer</th>').appendTo(rowl);
+            var tdl1 = $('<th class="grid-header"><b>Date</b></th>').appendTo(rowl);
+            var tdl2 = $('<th align="center" class="grid-header"><b>Shift</b></th>').appendTo(rowl);
+            //riga
+            //     var tda = $('<td style="width:50px;">' + $("#idRisorsa option:selected").text() + '</td>').appendTo(row);
+            var tdL = $('<td align="left" style="min-width:50px;">' + $("#idLaboratorio option:selected").text() + '<input type="hidden" value="' + $("#idLaboratorio option:selected").val() + '" id="idLaboratorio_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+            var tda = $('<td align="left" style="min-width:50px;">' + $("#idRisorsa option:selected").text() + '<input type="hidden" value="' + $("#idRisorsa option:selected").val() + '" id="idrisorsa_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+            var td = $('<td align="center" style="width:50px;">' + $("#dateTimeLine").val() + '</td>').appendTo(row);
+            // var numberof = $('<input style="width:50px;" type="text" id="dateTimeLine_1" value="' + $("dateTimeLine").val() + '">').appendTo(td);
+            var numberof = $('<input style="width:50px;" type="hidden" id="datenumber_' + $('#timelinesTable').length + 1 + '"  value="' + $("#dateTimeLine").val() + '">').appendTo(td);
+            var td1 = $('<td  align="center" style="width:100px;">' + $("#Shifts option:selected").text() + '</td>').appendTo(row);
+            var costof = $('<input style="width:100px;" type="hidden" id="shift_' + $('#timelinesTable').length + 1 + '" value="' + $("#Shifts option:selected").val() + '">').appendTo(td1);
+            //$('select option:contains("Select")').prop('selected', true);
+            //$("#dateTimeLine").val("");
+        } else {
+            var mytable = $("#timelinesTable");
+
+            var row = $('<tr class="grid-row "></tr>').appendTo(mytable);
+            var tdL = $('<td class="grid-cell" align="left" style="min-width:50px;">' + $("#idLaboratorio option:selected").text() + '<input type="hidden" value="' + $("#idLaboratorio option:selected").val() + '" id="idLaboratorio_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+            var tda = $('<td class="grid-cell" align="left" style="min-width:50px;">' + $("#idRisorsa option:selected").text() + '<input type="hidden" value="' + $("#idRisorsa option:selected").val() + '" id="idrisorsa_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+            var td = $('<td class="grid-cell"  align="center"style="width:50px;">' + $("#dateTimeLine").val() + '</td>').appendTo(row);
+            var numberof = $('<input style="width:50px;" type="hidden" id="datenumber_' + $('#timelinesTable').length + 1 + '"  value="' + $("#dateTimeLine").val() + '">').appendTo(td);
+            var td1 = $('<td class="grid-cell" align="center" style="width:100px;">' + $("#Shifts option:selected").text() + '</td>').appendTo(row);
+            var costof = $('<input style="width:100px;" type="hidden" id="shift_' + $('#timelinesTable').length + 1 + '" value="' + $("#Shifts option:selected").val() + '">').appendTo(td1);
+            //$('select option:contains("Select")').prop('selected', true);
+            //$("#dateTimeLine").val("");
+        }
+
+
+
+
+
+    });
+    function deleterow(id) {
+
+        $("#row_activity_" + id).remove();
+        totalcost();
+    }
+    function totalcost() {
+        var prjacts = [];
+        var grandtotal = 0;
+        $('#activitiesTable tr:has(input)').each(function () {
+            var row = this;
+            var values = "";
+            var prjact = {
+                idActivity: 0,
+                NumberOfActivities: 0,
+                UnitCost: 0
+            };
+            $('input', this).each(function () {
+                prjact.idActivity = $(this).attr('id').split('_')[1];
+                if ($(this).attr('id').indexOf('number') >= 0) {
+                    prjact.NumberOfActivities = $(this).val();
+                }
+                if ($(this).attr('id').indexOf('cost') >= 0) {
+                    prjact.UnitCost = $(this).val();
+                }
+
+            });
+            prjacts.push(prjact);
+
+
+        });
+
+        _.each(prjacts, function (item) {
+            grandtotal += (item.NumberOfActivities * item.UnitCost);
+        });
+        if (prjacts.length === 0) {
+            //$('#activitiesTable tr:has(input)').each(function(item) {
+            //    $(item).remove;
+            //});
+            selectedativities = [];
+        }
+        $("#lbl_totalcost").html(grandtotal + " €");
+        if (grandtotal > 0) {
+            $("#div_totalcost").show();
+        } else {
+            $("#div_totalcost").hide();
+        }
+
+    }
+    $("#new_activity").click(function () {
+        if ($('#Activities').val().length == 0) {
+            alert("Select activity");
+            return false;
+        }
+        if (_.contains(selectedativities, $('#Activities').val())) {
+            alert("Activity already selected");
+            return false;
+        }
+
+        selectedativities.push($('#Activities').val());
+
+        var activs = $('#activities_area');
+        if ($('#activitiesTable').length == 0) {
+
+            var mytable = $('<table class="table table-striped grid-table" style="width:100%"></table>').attr({ id: "activitiesTable" }).appendTo(activs);
+            var rowl = $('<tr  class="grid-header"></tr>').appendTo(mytable);
+            var row = $('<tr id="row_activity_' + $('#Activities').val() + '"></tr>').appendTo(mytable);
+            var tdl0 = $('<td  style="width:90px;"></td>').appendTo(rowl);
+            var tdl1 = $('<td style="width:50px;"><b>Shift</b></td>').appendTo(rowl);
+            var tdl2 = $('<td style="width:100px;"><b>Price</b></td>').appendTo(rowl);
+            var tda = $('<td style="width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
+            var td = $('<td style="width:50px;"></td>').appendTo(row);
+            var numberof = $('<input style="width:50px;" onkeyup="totalcost()" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
+            var td1 = $('<td style="width:100px;"></td>').appendTo(row);
+            var costof = $('<input style="width:100px;" onkeyup="totalcost()" type="text" id="cost_' + $('#Activities').val() + '">&nbsp;<a onclick="deleterow(' + $('#Activities').val() + ')" class="btn btn-danger" href="#"><span class="glyphicon glyphicon-erase"></span>&nbsp;Delete</a>').appendTo(td1);
+        } else {
+            var mytable = $("#activitiesTable");
+
+            var row = $('<tr id="row_activity_' + $('#Activities').val() + '"></tr>').appendTo(mytable);
+            var tda = $('<td style="min-width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
+
+            var td = $('<td style="width:50px;"></td>').appendTo(row);
+            var numberof = $('<input style="width:50px;" onkeyup="totalcost()" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
+            var td1 = $('<td style="width:100px;"></td>').appendTo(row);
+            var costof = $('<input style="width:100px;" onkeyup="totalcost()" type="text" id="cost_' + $('#Activities').val() + '">&nbsp;<a onclick="deleterow(' + $('#Activities').val() + ')" class="btn btn-danger" href="#"><span class="glyphicon glyphicon-erase"></span>&nbsp;Delete</a>').appendTo(td1);
+        }
+
+
+
+
+
+
+    });
+</script>
+
+
+

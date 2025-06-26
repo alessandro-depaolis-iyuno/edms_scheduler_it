@@ -1,0 +1,165 @@
+﻿@using System.Globalization
+@using EDMS_Scheduler.Web.Infrastructure
+@using GridMvc.Filtering
+@using GridMvc.Html
+@model IEnumerable<EDMS_Scheduler.Web.Controllers.PoListVM>
+
+@{
+    ViewBag.Title = "Index";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Styles.Render("~/Content/grid")
+@*<link href="~/Content/gridmvc.datepicker.css" rel="stylesheet"/>*@
+
+
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<style>
+    .vertical-align-helper {
+        display: table;
+        height: 100%;
+        /*width: 100%;*/
+        width: 1000px !important;
+    }
+
+    .vertical-align-center {
+        display: table-cell;
+        vertical-align: middle;
+    }
+
+    .modal-content {
+        width: inherit;
+        height: inherit;
+        margin: 0 auto;
+    }
+</style>
+<br />
+
+<div class="container-fluid ">
+    @Html.Grid(Model).Named("POGrid").Columns(
+        c =>
+        {
+
+            c.Add(model => model.PONumber).Titled("PONumber").Filterable(true).SetWidth(100);
+            c.Add(model => model.Active).Titled("PO Active").Filterable(true).SetWidth(100);
+            c.Add(model => model.Subject).Titled("Subject").Filterable(true).SetWidth(100);
+            c.Add(model => model.Amount).Titled("Amount").RenderValueAs(d => d.Amount.ToString("C", CultureInfo.CreateSpecificCulture("it-It"))).Filterable(true).SetWidth(100);
+            c.Add(model => model.referringDate).Titled("Referring Date").Format("{0:MM/yyyy}").Filterable(true).SetWidth(100).SetFilterWidgetType("CustomDatePickerFilter");
+
+            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                @<b>
+                    @{
+                        if (d.IdPOStatus<2 || User.IsInRole("SuperUser"))
+                        {
+                            @Html.Raw("<div class=\"btn btn-success poedit\" id=\"poEdit_" + d.IdPO + "\"><i class=\"glyphicon glyphicon-edit\"></i > Edit</div>")
+                        }
+
+                    }
+                </b>);
+            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                @<b>
+                    @{
+                        if (!d.Active)
+                        {
+                            @Html.Raw("<div class=\"btn btn-primary podownload\" id=\"poDownload_" + d.IdPO + "\" ><i class=\"glyphicon glyphicon-download-alt\"></i > Download PO</div>")
+                        }}
+
+                </b>);
+            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                @<b>
+                    @{
+                        if (d.IdPOStatus<2 || User.IsInRole("SuperUser"))
+                        {
+                            @Html.Raw("<div class=\"btn btn-danger podelete\" id=\"poDelete_" + d.IdPO + "\" onclick=\"deleteitem('" + d.IdPO + "')\"><i class=\"glyphicon glyphicon-erase\"></i > Delete</div>")
+                        }}
+
+                </b>);
+
+        })
+
+
+</div>
+<div id="myModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="vertical-alignment-helper">
+        <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1000px;left: 300px; margin-left: 0px;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                    <h3 id="myModalLabel"></h3>
+                </div>
+                <div class="modal-body" style="max-height: 800px !important; overflow-y: auto;overflow-x:hidden;min-width: 800px !important">
+                    <div class="row">
+                        <div id="modalbody"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div style="display: none">
+    @*@using (Html.BeginForm("DownloadPO", "PurchaseOrder", FormMethod.Post, new { id = "downloadform" }))
+        {
+            <input type="text" name="idpo" id="idpo"/>
+        }*@
+    @*  @Html.ActionLink("")*@
+</div>
+@Scripts.Render("~/bundles/grid")
+<script src="~/Scripts/CustomDatePickerFilter.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/bootstrap.js"></script>
+
+<script type="text/javascript">
+    $(document).ready(function () {
+
+        //   // var filterw = pageGrids.POGrid.filterWidgets[2];
+        pageGrids.POGrid.addFilterWidget(new CustomDatePickerFilter());
+
+    });
+    $('#myModal').on('hidden.bs.modal', function () {
+        location.reload(true);
+        location.href = window.location;
+    });
+    $(".poedit").click(function () {
+        $("#myModalLabel").html("Edit Purchase Order");
+        var idpo = $(this)[0].id.split('_')[1];
+        $("#modalbody").empty();
+        var url = '@Url.Action("Edit","PurchaseOrder")?id=' + idpo;
+        $("#modalbody").load(url);
+
+        $("#myModal").modal();
+
+    });
+    $(".podownload").click(function () {
+        @*$("#myModalLabel").html("Edit Purchase Order");
+        var idpo = $(this)[0].id.split('_')[1];
+        $("#modalbody").empty();
+        var url = '@Url.Action("DownloadPO", "PurchaseOrder")?idpo='+idpo;
+        $("#modalbody").load(url);
+
+        $("#myModal").modal();*@
+        var idpo = $(this)[0].id.split('_')[1];
+        var url = '@Url.Action("DownloadPO", "PurchaseOrder")?idpo=' + idpo;
+        window.open(url);
+
+    });
+
+    function deleteitem(idpo) {
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("Delete", "PurchaseOrder")',
+            data: { 'id': idpo },
+            dataType: "JSON",
+            error: function (xhr, status, error) {
+                alert("error on creation.");
+            },
+            success: function (response) {
+                alert(response);
+                location.reload();
+            }
+        });
+    }
+
+</script>

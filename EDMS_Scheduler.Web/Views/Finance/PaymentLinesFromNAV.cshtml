@@ -1,0 +1,74 @@
+﻿@using System.Globalization
+@{
+	ViewBag.Title = "PaymentLinesFromNAV";
+	Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<link href="~/Content/fileinput.css" rel="stylesheet" />
+<div class="form-horizontal ">
+    <br/>
+    @*<span>
+cultura: <b>@CultureInfo.CurrentCulture.DisplayName.ToString()</b>
+        <br/>
+        formatt : <b>@CultureInfo.CurrentCulture.DateTimeFormat.LongDatePattern.ToString()</b>
+</span>*@
+	<div class="col-md-12 form-group row">
+		<fieldset>
+		    <div class="form-group col-md-3">
+		       
+		    </div>
+			<div class="form-group col-md-6">
+				<input id="file-1" type="file" multiple class="file" data-overwrite-initial="false" data-min-file-count="1">
+			</div>
+
+		</fieldset>
+
+	</div>
+	<div id="responsediv" class="col-md-12" style="display: none;">
+
+	</div>
+</div>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/fileupload/fileinput.js"></script>
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script type="text/javascript">
+	$("#file-1").fileinput({
+
+		uploadUrl: '/Finance/UploadFiles', // you must set a valid URL here else you will get an error
+		allowedFileExtensions: ['xlsx', 'xls'],
+		overwriteInitial: false,
+		maxFileSize: 85600,
+		maxFilesNum: 1,
+		//allowedFileTypes: ['image', 'video', 'flash'],
+		slugCallback: function (filename) {
+			return filename.replace('(', '_').replace(']', '_');
+		},
+		filebatchuploadsuccess: function (event, data, previewId, index) {
+			var dt = data;
+		}
+	});
+	$('#file-1').on('filebatchuploadsuccess', function (event, data, previewId, index) {
+		var form = data.form, files = data.files, extra = data.extra,
+         response = data.response, reader = data.reader;
+		alert(extra.bdInteli + " " + response.uploaded);
+	});
+	$(".btn-file").click(function() {
+	    $("#responsediv").html("");
+	});
+	
+	$('#file-1').on('fileuploaded', function (event, data, previewId, index) {
+	    //	var dt = data;
+	
+		var resdiv = $("<div></div>").addClass("col-md-12");
+		$.each(data.response, function (key, response) {
+			var cella1 = $("<div></div>").addClass("col-md-6").text(response.codice);
+			var cella2 = $("<div></div>").addClass("col-md-6").text(response.descrizione);
+			resdiv.append("<div class='col-md-6'>" + response.codice + "</div><div class='col-md-6'>" + response.descrizione + "</div>");
+
+		});
+		$("#responsediv").append(resdiv);
+		$("#responsediv").show();
+	
+	});
+</script>

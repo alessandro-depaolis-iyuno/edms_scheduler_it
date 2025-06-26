@@ -1,0 +1,223 @@
+﻿@using System.Globalization
+@using System.Web.Optimization
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title></title>
+    <link href="~/Content/bootstrap.css" rel="stylesheet" />
+    <style>
+        html, body, .container-table {
+            height: 100%;
+            background-color: #000000;
+        }
+
+        .container-table {
+            display: table;
+        }
+
+        .vertical-center-row {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        #logotitle {
+            background-image: url('../../Images/logomini.jpg');
+            background-repeat: no-repeat;
+            height: 95px;
+        }
+
+      
+        .modal {
+            position: absolute;
+            top: 50px;
+            bottom: 60px;
+            width: 100%;
+            font-weight: 300;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body onload=" startTime() ">
+    <div class="container container-fluid " style="background-color: #000000;">
+        <br />
+        <div class="col-md-12 col-sd-12" id="testa">
+            <div class="col-md-3">
+                <img class="img-responsive" src="~/Images/logomini.jpg" />
+            </div>
+            <div class="col-md-9">
+                  <div style="color: #F4B164; font-weight: bold; font-size: 1.8em; float: left; padding-right: 10px;" id="clock"></div>
+    
+            </div>
+          
+        </div>
+        <div class="container container-table" id="corpo">
+            <div class="row vertical-center-row">
+                <div class="col-md-12 text-center">
+                    <div style="color: #000000; background-color: #F4B164; font-weight: bold; font-size: 1.4em; border-radius: 10px;">
+                        <h3>Ready Player One - Direttore: CARLO COSOLO</h3>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="col-md-3">
+                        <img class="img-thumbnail" src="~/Images/rp1.jpg" />
+                    </div>
+                    <div class="col-md-9">
+                        <table class="table table-striped" style="background-color: #ffffff; border-radius: 10px;">
+                            <thead>
+                                <tr>
+                                    <th class="text-center" style="background-color: #F4B164; font-size: 1.4em; border-radius: 10px;">
+                                        <h4 style="color: #ffffff; font-weight: bold;">Cast List </h4>
+                                    </th>
+                                </tr>
+                                @*<tr><td>&nbsp;</td></tr>*@
+                            </thead>
+                            <tbody>
+
+                                <tr style="font-size: 1.4em; border-radius: 10px;"><td colspan=" 2">AMENDOLA ALESSIA</td></tr>
+                                <tr style="font-size: 1.4em; border-radius: 10px;"><td colspan=" 2">LENGHI LAURA</td></tr>
+                                <tr style="font-size: 1.4em; border-radius: 10px;"><td colspan=" 2">PALADINI ROBERTA</td></tr>
+                                <tr style="font-size: 1.4em; border-radius: 10px;"><td colspan=" 2">BERENGO GARDIN BARBARA</td></tr>
+                                <tr style="font-size: 1.4em; border-radius: 10px;"><td colspan=" 2">BOTTIGLIERI DAVIDE</td></tr>
+                                <tr style="font-size: 1.4em; border-radius: 10px;"><td colspan=" 2">BERTOLOTTI MONICA</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div align="center"  id="divvideo" style="display: none;">
+
+            <video  loop class="embed-responsive-item" id="videoframe" height="480" width="720">
+                <source src="@ViewBag.trailer.ToString().Replace("\\", "\\\\")" type="video/WebM">
+            </video>
+            <button id="play" Style="display:none;"></button>
+            <br/>
+            <div class="col-md-12">
+                <div class="col-md-3">
+                    <img class="img-responsive" src="~/Images/logomini.jpg" />
+                </div>
+                <div class="col-md-9">  
+                    <div class="col-md-12" style="color: #F4B164; font-weight: bold; font-size: 1.9em; float: left; padding-right: 10px;">
+
+                        <div class="col-md-3" style="font-size: 2.0em">ADR 9</div>
+                        <div class="col-md-9"><div id="clock2"></div></div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        <br />
+       <button id="fullscreen" style="display: none;"></button>
+    </div>
+
+</body>
+</html>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script>
+    //var video = document.getElementById('videoframe'); 
+    //video.addEventListener('click', function () { video.play(); }, false);
+    // var video = document.getElementById('videoframe');
+    var video = document.getElementById("videoframe");
+    var button = document.getElementById("play");
+    function vidplay() {
+       
+        if (video.paused) {
+            video.play();
+            button.textContent = "||";
+        } else {
+            video.pause();
+            button.textContent = ">";
+        }
+    }
+
+    $("#play").on('click', function () {
+        var video = document.getElementById("videoframe");
+        video.play();
+        //if (video.paused) {
+        //    video().play();
+        //} else {
+        //    video.pause();
+        //}
+    });
+    //video.addEventListener('click', function () {
+    //    if (video.paused) {
+    //        video.play();
+    //    } else {
+    //        video.pause();
+    //    }
+    //}, false);
+    (function ($) {
+        $.each(['show', 'hide'], function (i, ev) {
+            var el = $.fn[ev];
+            $.fn[ev] = function () {
+                this.trigger(ev);
+                return el.apply(this, arguments);
+            };
+        });
+    })(jQuery);
+    function startTime() {
+
+        var today = new Date();
+        var h = today.getHours();
+        var m = today.getMinutes();
+        var s = today.getSeconds();
+        @{CultureInfo ci = new CultureInfo("it-IT");}
+        var giorno = '@string.Format("{3} {0}/{1}/{2}", DateTime.Now.Day.ToString(), DateTime.Now.Month.ToString(), DateTime.Now.Year.ToString(), ci.DateTimeFormat.DayNames[(int)System.DateTime.Now.DayOfWeek].ToUpper())';
+        m = checkTime(m);
+        s = checkTime(s);
+        document.getElementById('clock').innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;" + giorno + "&nbsp;&nbsp;&nbsp;&nbsp;" +
+            h + ":" + m + ":" + s;
+        document.getElementById('clock2').innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;" + giorno + "&nbsp;&nbsp;&nbsp;&nbsp;" +
+            h + ":" + m + ":" + s;
+        var t = setTimeout(startTime, 500);
+    }
+    function checkTime(i) {
+        if (i < 10) { i = "0" + i };  // add zero in front of numbers < 10
+        return i;
+    }
+
+    setTimeout(function () {
+        //var myVideo = document.getElementById('videoframe');
+        //myVideo.play();
+        $("#play").click();
+        $('#divvideo').show();
+        $('#testa').hide();
+        $('#corpo').hide();
+
+    }, 10000);
+    $('#divvideo').on('show', function () {
+        setTimeout(function () {
+            $('#divvideo').hide();
+            $('#testa').show();
+            $('#corpo').show();
+        }, 15000);
+    });
+    $('#divvideo').on('hide', function () {
+        setTimeout(function () {
+            $('#divvideo').show();
+            $('#testa').hide();
+            $('#corpo').hide();
+        }, 10000);
+    });
+
+    addEventListener("click", function () {
+        var el = document.documentElement,
+          rfs = el.requestFullscreen
+            || el.webkitRequestFullScreen
+            || el.mozRequestFullScreen
+            || el.msRequestFullscreen
+        ;
+
+        rfs.call(el);
+    });
+    $(document).ready(function() {
+        $("#fullscreen").click();
+    })
+</script>

@@ -1,0 +1,167 @@
+﻿@using System.Configuration;
+@using EDMS_Scheduler.Web.Controllers;
+
+@{
+    Layout = null;
+    var statusCode = ViewBag.StatusCode;
+    var message = ViewBag.Message as string;
+    var stackTrace = ViewBag.StackTrace as string;
+    string staticErrorHeader = ViewBag.StaticErrorHeader;
+    string staticErrorBody = ViewBag.StaticErrorBody;
+    string version = typeof(EDMS_Scheduler.Web.MvcApplication).Assembly.GetName().Version.ToString();
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Error</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom right, #000000, #666666, #ffffff);
+            color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .main_container {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1, h2 {
+            margin: 0.5em 0;
+        }
+
+        .error-number {
+            font-size: 4em;
+            color: #F7B146;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px;
+            padding: 10px 20px;
+            font-size: 1.3em;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+
+
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+
+            .btn-success:hover {
+                background-color: #218838;
+            }
+
+        .btn-info {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+            .btn-info:hover {
+                background-color: #138496;
+            }
+
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+
+            .btn-danger:hover {
+                background-color: #c82333;
+            }
+
+        .mid_center {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+            .mid_center a {
+                flex: 1;
+                text-align: center;
+            }
+    </style>
+    @Scripts.Render("~/bundles/jquery")
+    <script>
+        $(document).ready(function () {
+            $("#logout").click(function (e) {
+                e.preventDefault();
+                var url = '@Url.Action("LogOff", "Account", new { area = "" }, null)';
+
+                $.ajax({
+                    type: "POST",
+                    url: url,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    success: function (response) {
+                        var logoutUrl = "";
+                        var logoutDispatcherUrl = "";
+                        if (response.indexOf("dispatcherToken_") > -1) {
+                            // ONLY FOR DISPATCHER INTEGRATION
+                            logoutUrl = '@Url.Action("Index", "Home", new { area = "", dispatcherTokenLogout = "1" })';
+                            logoutDispatcherUrl = '@ConfigurationManager.AppSettings["dispatcherFrontendLogoutPage"]';
+                            window.open(logoutDispatcherUrl);
+                        } else {
+                            logoutUrl = '@Url.Action("Index", "Home", new { area = "" }, null)';
+                        }
+                        location.href = logoutUrl;
+                    },
+                    error: function (xhr, status, error) {
+                        if (xhr.status == 403) {
+                            alert("You don't have permission to do this");
+                        } else {
+                            alert(error);
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+</head>
+<body>
+    <div class="main_container">
+        <div class="text-center">
+            <div class="pull-left roundedright" style="margin-top: 0px;background-color:#FFFFFF;margin-left: 0px;">
+                <a href="@Url.Action("Index", "Scheduler", new { area = "", usecookies = true, datestart = DateTime.Now.ToString("yyyy-MM-dd"), landing = true }, null)" class="navbar-brand1">
+                    <img src="~/Images/logosdioriginal.png" height="69" class="roundedright " style="margin-left: 0px;" />
+                </a>
+            </div>
+
+            <h1>Welcome to EDMS</h1>
+
+            <div class="pull-right wrapversion " style="font-family:Arial; color:white;z-index: 1000001;">
+                <p>EDMS @version &nbsp;</p>
+            </div>
+            <br>
+
+            <h2>@staticErrorHeader</h2>
+            <hr>
+            <h1 class="error-number">@statusCode</h1>
+            <h2>@message</h2>
+            <p>@(!String.IsNullOrEmpty(stackTrace) ? stackTrace : staticErrorBody)</p>
+            <div class="mid_center">
+                <a href="javascript: window.history.go(-1)" class="btn btn-success btn-lg">Back</a>
+                <a href="@Url.Action("Index", "Home")" class="btn btn-info btn-lg">Go to Home Page</a>
+                <a id="logout" href="#" class="btn btn-danger btn-lg">Disconnect</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

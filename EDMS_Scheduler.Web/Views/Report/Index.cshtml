@@ -1,0 +1,232 @@
+﻿@*@model IEnumerable<EDMS_Scheduler.Model.KPI>*@
+@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.GridViewModelKPI
+@{
+
+    //Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Styles.Render("~/Content/grid")
+
+
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<link href="~/Content/gridmvc.datepicker.css" rel="stylesheet" />
+<style>
+    /*.ui-datepicker-calendar {
+        display: none;
+    }*/
+</style>
+
+<br/>
+<div class="col-md-12">
+    
+   
+    <div class="col-md-4">
+        <div id="custom-search-input" class=" text-center">
+            <div class="input-group col-md-3 text-center">
+                <input type="text" id="data_search" class="form-control" placeholder="Select Month"/>
+
+                <span class="input-group-btn">
+                    <button class="btn btn-info " type="button" id="search">
+                        <i class="glyphicon glyphicon-search"></i>
+                    </button>
+                </span>
+            </div>
+
+        </div>
+
+    </div>
+   
+    <div class="col-md-2">
+        @*<a href="#" type="s" class="btn btn-info " style="color: white" id="xls">
+            Export to Excel <i class="glyphicon glyphicon-download"></i>
+        </a>*@
+        @using (Html.BeginForm("GridToXls", "Report", FormMethod.Post))
+        {
+            <input type="submit" class="btn btn-info " style="color: white" value=" Export to Excel" />
+
+        }
+    </div>
+
+    <br/>
+    <div class="col-md-12 text-center">
+        <br />
+        <div class="label-info text-center"><span style="color: white">&nbsp;Selected Month:&nbsp;@ViewBag.Month&nbsp;</span></div>
+    </div>
+    <br/>
+    @Html.Grid(Model.prjList).Columns(
+        c =>
+        {
+            c.Add(model => model.PrjNumber).Titled("Navision Number").Filterable(true).SetWidth(100);
+            //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+            c.Add(model => model.PrjTitle).Titled("Title").Filterable(true).SetWidth(200);
+            c.Add(model => model.StartDate).Titled("Start Date").Format("{0:dd/MM/yyyy}").Filterable(true).SetWidth(100);
+            c.Add(model => model.EndDate).Titled("End Date").Format("{0:dd/MM/yyyy}").Filterable(true).SetWidth(100);
+            c.Add(model => model.Customer).Titled("Customer").Filterable(true).SetWidth(200);
+            c.Add(model => model.DubberAmount).Titled("Amount").Filterable(false).SetWidth(50).CssCell("");
+            c.Add(model => model.DubberEnpalsAmount).Titled("Enpals Amount").Filterable(false).SetWidth(50);
+            c.Add(model => model.BookedServicesAmount).Titled("Booked Service Amount").Filterable(false).SetWidth(50);
+            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+
+                @<b>
+                    @if (d.hasunconfirmed)
+                    {
+                        @Html.ActionLink("WO List", "WoList", "Project", new { idProgetto = d.IdPrj }, new { @class = "modal-link-wolist", @title = d.PrjTitle }) <span class="glyphicon glyphicon-alert" title="Some WO are unconfirmed"></span>
+                    }
+                    else
+                    {
+                        @Html.ActionLink("WO List", "WoList", "Project", new { idProgetto = d.IdPrj }, new { @class = "modal-link-wolist", @title = d.PrjTitle })
+                    }
+                  
+                </b>);
+            //c.Add(model => model.ForecastServicesAmount).Titled("Forecast Service Amount").Filterable(true).SetWidth(50);
+    @*c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+           @<b>
+               @Html.ActionLink("Edit", "Edit", "Project", new { idProgetto = d.Id }, new { @class = "modal-link" })
+           </b>);
+        c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+
+           @<b>
+               @if (d.Active)
+               {@Html.ActionLink("Delete", "Delete", "Project", new { idProgetto = d.Id }, new { @class = "modal-link-delete" })}
+               else
+               {@Html.ActionLink("Undelete", "UnDelete", "Project", new { idProgetto = d.Id }, new { @class = "modal-link-undelete" })}
+           </b>);*@
+        }).WithPaging(10).Sortable().WithMultipleFilters()
+
+</div>
+<div id="myModal" style="display: none;">
+</div>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@*@Scripts.Render("~/bundles/jqueryui")*@
+@*@Scripts.Render("~/bundles/datetime")*@
+@*<script src="~/Scripts/bootstrap.min.js"></script>*@
+@Scripts.Render("~/bundles/grid")
+
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+
+
+
+<script type="text/javascript">
+    var mese = 0;
+    var anno = 0;
+    $(document).ready(function () {
+        
+        //$("#data_search").datepicker({
+        //    changeMonth: true,
+        //    changeYear: true,
+        //    showButtonPanel: true,
+        //    dateFormat: 'MM yy',
+           
+        //    onClose: function (dateText, inst) {
+        //        var month = jQuery("#ui-datepicker-div .ui-datepicker-month :selected").val();
+        //        var year = jQuery("#ui-datepicker-div .ui-datepicker-year :selected").val();
+        //        $("#data_search").datepicker('setDate', new Date(year, month, 1));
+        //        mese = month;
+        //        anno = year;
+        //    }
+        //});
+        $("#data_search").datepicker({
+            format: 'mm/yyyy',
+            autoclose: true,
+            viewMode: "months",
+            minViewMode: "months"
+            
+        });
+        $('#data_search').datepicker('setDate', new Date());
+        var stdate = '@ViewBag.StartDate';
+        if (stdate.length > 0) {
+            var dt = new Date(stdate.split('/')[2], stdate.split('/')[1]-1, 1);
+            $("#data_search").datepicker('setDate', dt);
+        }
+        
+        $("#search").click(function() {
+            var url = '@Url.Action("Index","Report")';
+            window.location.href = url+"?startdate=01/" + mese + "/" + anno;
+        });
+    });
+    $(".modal-link-wolist").click(function (event) {
+        event.preventDefault();
+
+        $('#myModal').removeData("modal");
+        $("#myModal").load($(this).attr("href"));
+        $('#myModal').dialog({
+            width: 900,
+            height: 550,
+            modal: true,
+            title: $(this).attr("title"),
+            //    position: { at: "right top", of: "#logo_home" },
+            close: function () {
+                location.reload(true);
+                location.href = window.location;
+            }
+        });
+
+    });
+    $("#xls").click(function() {
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("GridToXls", "Report")'
+            // data: $form.serialize(),
+           
+        });
+    });
+</script>
+
+
+
+@*<p>
+        @Html.ActionLink("Create New", "Create")
+    </p>
+    <table>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.PrjNumber)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PrjTitle)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DubberAmount)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DubberEnpalsAmount)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.BookedServicesAmount)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ForecastServicesAmount)
+            </th>
+            <th></th>
+        </tr>
+
+    @foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.PrjNumber)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PrjTitle)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DubberAmount)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DubberEnpalsAmount)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.BookedServicesAmount)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ForecastServicesAmount)
+            </td>
+            <td>
+                @Html.ActionLink("Edit", "Edit", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Details", "Details", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Delete", "Delete", new { /* id=item.PrimaryKey */ })
+            </td>
+        </tr>
+    }
+
+    </table>*@

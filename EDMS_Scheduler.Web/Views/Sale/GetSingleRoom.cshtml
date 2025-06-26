@@ -1,0 +1,242 @@
+﻿
+@using System.Globalization
+@using System.Web.Optimization
+@using EDMS_Scheduler.Model
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title></title>
+    <link href="~/Content/bootstrap.css" rel="stylesheet" />
+    <style>
+        html, body, .container-table {
+            height: 100%;
+            background-color: #000000;
+        }
+
+        .container-table {
+            display: table;
+        }
+
+        .vertical-center-row {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        #logotitle {
+            background-image: url('../../Images/logomini.jpg');
+            background-repeat: no-repeat;
+            height: 95px;
+        }
+
+
+        .modal {
+            position: absolute;
+            top: 50px;
+            bottom: 60px;
+            width: 100%;
+            font-weight: 300;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body onload="startTime()">
+
+
+    <div id="allcontent" class="" style="background-color: #000000;">
+        <br />
+        <div class="col-md-12 col-sd-12" id="testa">
+            <div class="col-md-3">
+                <img class="img-responsive" src="~/Images/logomini.jpg" />
+            </div>
+            <div class="col-md-9">
+                <div class="col-md-12" style="color: #F4B164; font-weight: bold; font-size: 1.9em; float: left; padding-right: 10px;">
+                    <div class="col-md-3" style="font-size: 2.0em; margin-top: -5px;">@ViewBag.Studio</div>
+                    <div class="col-md-9 text-right">
+                        <div class="col-md-12">
+                            <div id="clock" style="font-size:1.6em;"></div><br />
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-12" style="color: #F4B164; font-weight: bold; font-size: 2.0em; float: left; margin-top: -15px; padding-left: 25px;">
+                    <b style="font-size:1.6em;"><u id="titolo"></u></b>
+                </div>
+
+            </div>
+        </div>
+        <br />
+        <div class="col-md-12 container-table" id="corpo">
+            <div class="row vertical-center-row">
+                <div class="col-md-12 text-center">
+                    <div style="color: #000000; background-color: #F4B164; font-weight: bold; font-size: 1.4em; border-radius: 10px;">
+                        <h3 style="margin-top: 0px;" id="principalinfo"><b id="sound"></b> <b id="director"></b> <b id="assistant"></b></h3>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="col-md-3">
+
+                    </div>
+                    <div class="col-md-9">
+                        <table class="table table-striped" style="background-color: #ffffff; border-radius: 10px; display: none;" id="tabellapersonaggi">
+                            <tbody></tbody>
+                        </table>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-12 container-table" id="nodata" style="display:none;">
+                <img class="img-responsive" src="~/Images/logobw.png" style="width: 90%;height: 90%" />
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/moment.js"></script>
+
+<script src="~/Scripts/underscore.js"></script>
+<script>
+    var now = moment('@DateTime.Now');
+    var today = new Date(@System.Convert.ToInt64((DateTime.Now - new DateTime(1970, 1, 1)).TotalMilliseconds));
+    var list = [];
+    var prjs = [];
+    @{foreach (TimeLine     t in ViewBag.Tls)
+    {
+        if (t.Risorsa != null)
+        {
+            @Html.Raw("prjs.push({IdPrj:" + t.Progetto.idProgetto + ",Title:'"+ (string.IsNullOrEmpty(t.Progetto.DisplayName) ? t.Progetto.Titolo:t.Progetto.Titolo)+"',Dir:'" + t.Progetto.Director + "',Sound:'" +t.Risorsa.Cognome + " " + t.Risorsa.Nome + "',StartDate:'" + t.StartDate + "',EndDate:'" + t.EndDate + "'});");
+
+        }
+        else
+        {
+            @Html.Raw("prjs.push({IdPrj:" + t.Progetto.idProgetto + ",Title:'" + (string.IsNullOrEmpty(t.Progetto.DisplayName) ? t.Progetto.Titolo : t.Progetto.Titolo) + "',Dir:'" + t.Progetto.Director + "',Sound:'" + "" + "',StartDate:'" + t.StartDate + "',EndDate:'" + t.EndDate + "'});");
+        }
+    }}
+    function startTime() {
+        now = moment(now).add(500, 'ms');
+        //var h = today.getHours();
+        //var m = today.getMinutes();
+        //var s = today.getSeconds();
+        //m = checkTime(m);
+        //s = checkTime(s);
+        document.getElementById('clock').innerHTML = moment(now).format("HH:mm:ss");
+        //   h + ":" + m + ":" + s;
+        var t = setTimeout(startTime, 500);
+    }
+
+    function checkTime(i) {
+        if (i < 10) {
+            i = "0" + i
+        }; // add zero in front of numbers < 10
+        return i;
+    }
+
+    function fn5minc() {
+        var newnow = moment('@DateTime.Now');
+        if (moment(now).format('HH') == 8 && (moment(now).format('mm') < 5)) {
+            location.reload(true);
+        }
+        if (moment(now).format('DD') != moment(newnow).format('DD')) {
+
+            $.ajax({
+                url: '@Url.Action("getroominfo", "Sale")',
+                data: "{ IdRoom:" + JSON.stringify(@ViewBag.IdRoom) + "}",
+                type: "POST",
+
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    list = response;
+                    continue5min();
+
+                }
+
+            });
+        }
+        else {
+            continue5min();
+
+        }
+
+
+    }
+    function continue5min() {
+        $("#nodata").hide();
+        $("#tabellapersonaggi").hide();
+
+        var found = false;
+        $("#assistant").html("");
+        $("#sound").html("");
+        $("#director").html("");
+        _.each(prjs, function (p) {
+            if (moment(now).format("HH:mm") >= moment(p.StartDate).format("HH:mm") && moment(now).format("HH:mm") <= moment(p.EndDate).format("HH:mm")) {
+                found = true;
+                $("#sound").html("Sound Engineer: " + p.Sound);
+                $("#director").html("- Director: " + p.Dir + " - ");
+                if (_.any(list, function (o) { return o.IdPrjScheduler == p.IdPrj; })) {
+                    var prjlist = _.filter(list, function (o) {
+                        return o.IdPrjScheduler == p.IdPrj;
+                    });
+
+                    var $table = $("#tabellapersonaggi tbody");
+                    $($table).html("");
+                    _.each(prjlist, function (prj) {
+                        if (moment(now).format("HH:mm") >= moment(prj.datastart).format("HH:mm") && moment(now).format("HH:mm") <= moment(prj.dataend).format("HH:mm")) {
+                            var asistant = _.find(prj, function (a) { return a.qualifica == "A"; });
+                            if (asistant) {
+                                $("#assistant").html("Assistant: " + asistant.ResourceSurname + " " + asistant.ResourceName);
+                            }
+                         //   $("#titolo").html(prj.prjtitle);
+                            $("#titolo").html(p.Title);
+                            if (prj.qualifica != "A") {
+                                $($table).append("<tr style=\"font-size: 1.4em; \"><td>" + prj.ResourceSurname + "</td><td colspan=\"2\">" + prj.ResourceName + "</td></tr>");
+                            }
+                            $("#tabellapersonaggi").show();
+                            $("#corpo").show();
+                            $("#nodata").hide();
+
+                        }
+                    })
+
+                } else {
+                    //    $("#nodata").show();
+                    if ($("#titolo").html().length == 0) {
+                        $("#titolo").html(p.Title);
+                    }
+                }
+            }
+            else {
+                if ($("#titolo").html().length == 0) { $("#nodata").hide(); }
+            }
+        });
+
+        $("#allcontent").addClass("rotateIn");
+        $("allcontent").animate({ left: '250px' });
+    }
+    function startload() {
+        $.ajax({
+            url: '@Url.Action("getroominfo", "Sale")',
+            data: "{ IdRoom:" + JSON.stringify(@ViewBag.IdRoom) + "}",
+            type: "POST",
+
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                list = response;
+                fn5minc();
+                setInterval(fn5minc, 180 * 1000);
+            }
+
+        });
+    }
+
+
+    startload();
+</script>

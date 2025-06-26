@@ -1,0 +1,157 @@
+﻿@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.GridViewModelKPI
+@{
+    ViewBag.Title = "KPIList";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+
+@*<div class="col-md-12">
+    <button type="button" class="btn btn-info" >Hide Filters</button>
+</div>*@
+<br/>
+<br/>
+<div class="col-md-12" id="searchfield">
+    <div class="col-md-4">
+        <div  class=" text-center">
+            <div class="input-group col-md-3 text-center">
+             @*   <input type="text" id="startdate_search" class="form-control" placeholder="Select Month"/>*@
+                @Html.TextBoxFor(m => m.startdate, new { @class = "form-control", @placeholder = "Select Month" })
+                <span class="input-group-btn">
+                    <button class="btn btn-info " type="button" id="search">
+                        <i class="glyphicon glyphicon-search"></i>
+                    </button>
+                </span>
+            </div>
+
+        </div>
+
+    </div>
+    <div class="col-md-4">
+        <div  class=" text-center">
+            <div class="input-group col-md-3 text-center">
+                <input type="text" id="enddate_search" class="form-control" placeholder="Select Month" />
+
+                <span class="input-group-btn">
+                    <button class="btn btn-info " type="button" id="search">
+                        <i class="glyphicon glyphicon-search"></i>
+                    </button>
+                </span>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<div class="col-md-12" >
+    @*<a href="#" type="s" class="btn btn-info " style="color: white" id="xls">
+            Export to Excel <i class="glyphicon glyphicon-download"></i>
+        </a>*@
+    @using (Html.BeginForm("GridToXls", "Report", FormMethod.Post))
+    {
+        <input type="submit" class="btn btn-info " style="color: white" value=" Export to Excel" />
+
+    }
+</div>
+
+<br />
+<div class="col-md-12 text-center">
+    <br />
+    <div class="label-info text-center"><span style="color: white">&nbsp;Selected Month:&nbsp;@ViewBag.Month&nbsp;</span></div>
+</div>
+<br />
+<div class="col-md-12">
+    @Html.Grid(Model.prjList).Columns(
+        c =>
+        {
+            c.Add(model => model.PrjNumber).Titled("Navision Number").Filterable(false).SetWidth(100);
+            //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+            c.Add(model => model.PrjTitle).Titled("Title").Filterable(false).SetWidth(200);
+            c.Add(model => model.StartDate).Titled("Start Date").Format("{0:dd/MM/yyyy}").Filterable(false).SetWidth(50);
+            c.Add(model => model.EndDate).Titled("End Date").Format("{0:dd/MM/yyyy}").Filterable(false).SetWidth(50);
+            c.Add(model => model.Customer).Titled("Customer").Filterable(false).SetWidth(200);
+            c.Add(model => model.DubberAmount).Titled("Amount").Filterable(false).SetWidth(50).CssCell("");
+            c.Add(model => model.DubberEnpalsAmount).Titled("Enpals Amount").Filterable(false).SetWidth(50);
+            c.Add(model => model.BookedServicesAmount).Titled("Booked Service Amount").Filterable(false).SetWidth(100);
+            c.Add().Encoded(false).Sanitized(false).SetWidth(50).RenderValueAs(d =>
+
+                @<b>
+                    @if (d.hasunconfirmed)
+                    {
+                        @Html.ActionLink("WO List", "WoList", "Project", new { idProgetto = d.IdPrj }, new { @class = "modal-link-wolist", @title = d.PrjTitle }) <span class="glyphicon glyphicon-alert" title="Some WO are unconfirmed"></span>
+                    }
+                    else
+                    {
+                        @Html.ActionLink("WO List", "WoList", "Project", new { idProgetto = d.IdPrj }, new { @class = "modal-link-wolist", @title = d.PrjTitle })
+                    }
+
+                </b>);
+
+        }).WithPaging(10).Sortable();
+
+</div>
+
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script>
+    var mese = 0;
+    var anno = 0;
+    $("#startdate").datepicker({
+        format: 'mm/yyyy',
+        autoclose: true,
+        viewMode: "months",
+        minViewMode: "months"
+
+    });
+
+    $("#enddate_search").datepicker({
+        format: 'mm/yyyy',
+        autoclose: true,
+        viewMode: "months",
+        minViewMode: "months"
+
+    });
+    
+    //$('#data_search').datepicker('setDate', new Date());
+    $(".modal-link-wolist").click(function (event) {
+        event.preventDefault();
+
+        $('#myModal').removeData("modal");
+        $("#myModal").load($(this).attr("href"));
+        $('#myModal').dialog({
+            width: 900,
+            height: 550,
+            modal: true,
+            title: $(this).attr("title"),
+            //    position: { at: "right top", of: "#logo_home" },
+            close: function () {
+                location.reload(true);
+                location.href = window.location;
+            }
+        });
+
+    });
+    $("#search").click(function () {
+        if ($("#startdate").val().length < 3) {
+            alert("Insert start date");
+            return false;
+        }
+        var startmonth = $("#startdate").val().split('/')[0];
+        var startyear = $("#startdate").val().split('/')[1];
+              
+        var url = '@Url.Action("KPIList","Report")';
+        window.location.href = url + "?startdate=01/" + startmonth + "/" + startyear;
+    });
+    $("#xls").click(function () {
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("GridToXls", "Report")'
+            // data: $form.serialize(),
+
+        });
+    });
+</script>

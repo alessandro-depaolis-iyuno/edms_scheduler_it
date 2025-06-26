@@ -1,0 +1,192 @@
+﻿@*@model EDMS_Scheduler.Model.TimeLine*@
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+
+    @section featured {
+
+        @Styles.Render("~/Content/themes/base/css")
+        @Styles.Render("~/Content/datetime")
+
+    }
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body>
+    <div class="col-md-12">
+        <table width="100%">
+            <tr>
+                <td>
+                    <table id="tabellabs">
+                        <tr><th colspan="2">Select Dubbing Room</th></tr>
+                        @{
+                            foreach (var lab in ViewBag.ListaLabs)
+                            {
+                                <tr>
+                                    <td>@lab.Descrizione</td>
+                                    <td><input id="@lab.idLaboratorio" class="servizichk" type="checkbox" /></td>
+                                </tr>
+                            }
+                        }
+                    </table>
+                </td>
+                <td style="vertical-align: top;  ">
+                    <div>
+
+                        <b>Select days</b>
+                        <div style="text-align: right">
+                            <input type="text" id="altField" style="display: none" />
+                            <div id="datePick"></div>
+                        </div>
+
+                        <table id="selecteddates"></table>
+                        <br />
+
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <br />
+                    <input type="button" id="saveclone" value="Save" />
+
+
+                </td>
+
+            </tr>
+            <tr>
+                <td colspan="2">
+
+                    <div id="messageclone"></div>
+                </td>
+
+            </tr>
+
+        </table>
+    </div>
+    @Scripts.Render("~/bundles/jquery")
+    <script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+    @Scripts.Render("~/bundles/jqueryui")
+    @Scripts.Render("~/bundles/datetime")
+
+    <script src="~/Scripts/bootstrap.min.js"></script>
+    <script type="text/javascript">
+        $("#altField").val('');
+
+        $("#messageclone").empty();
+        $("#div_event").empty();
+        var mytable = $("#selecteddates");
+        $(mytable).empty();
+        $("#tabellabs td input:checkbox").each(function () {
+            $(this).prop('checked', false);
+        });
+        $("#messageclone").html();
+        $('#datePick').multiDatesPicker({
+            dateFormat: "dd/mm/yy",
+            altField: '#altField',
+            defaultDate: new Date(),//"01/" + (dt[0].split('-')[1]) + "/" + dt[0].split('-')[0].toString().substr(2, 2),
+            onSelect: function (date, inst) {
+                //setIndexDate(date);
+                var dates = $("#altField").val().split(',');
+                var mytable = $("#selecteddates");
+                $(mytable).empty();
+                var row = $('<tr ></tr>').appendTo(mytable);
+                var cella = "<td ><b>Click again on calendr to remove day</td>";
+                var td = $(cella).appendTo(row);
+
+                _.each(dates, function (item) {
+                    var row = $('<tr ></tr>').appendTo(mytable);
+                    var cella = "<td >" + item + "</td>";
+                    var td = $(cella).appendTo(row);
+                });
+            }
+        });
+
+        function removedt(date) {
+            var mytable = $("#selecteddates");
+            $(mytable).empty();
+            var row = $('<tr ></tr>').appendTo(mytable);
+            var cella = "<td ><b>Click again on calendr to remove day</td>";
+            var td = $(cella).appendTo(row);
+            var dates = $("#altField").val().split(',');
+            var newdates = [];
+            _.each(dates, function (item) {
+                var row = $('<tr ></tr>').appendTo(mytable);
+                var cella = "<td >" + item + "</td>";
+                var td = $(cella).appendTo(row);
+                newdates.push(item);
+            });
+            $("#altField").val(newdates.join());
+
+        }
+        $("#saveclone").click(function () {
+            var selecteddates = $("#altField").val().split(',');
+            var selectedlabs = "";
+            $("#tabellabs td input:checkbox").each(function () {
+                var $this = this;
+                if (this.checked) {
+                    if (selectedlabs.length > 0) {
+                        selectedlabs += "," + this.id;
+                    } else {
+                        selectedlabs = this.id;
+
+                    }
+
+                }
+            });
+            if (selectedlabs.length == 0) {
+                alert('Select Dubbing Room');
+                return false;
+            }
+            if ($("#altField").val().length == 0) {
+                alert('Select Days');
+                return false;
+            }
+            $("#messageclone").html();
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("Clone", "Home")',
+                data: { labs: selectedlabs, dates: $("#altField").val(), idTimeline: Number(@ViewBag.IdEvento) },
+                error: function (xhr, status, error) {
+                    $("#messageclone").css("color", response.color);
+                    $("#messageclone").html(response.message);
+                },
+                success: function (response) {
+                    //if (response.length == 1) {
+                    //    $("#messageclone").css("color", response.color);
+                    //    $("#messageclone").html(response.message);
+                    //} else {
+
+                    //  var cella = "<table><tr><th style='color:Red'>Insert FAILED</th></tr>";
+                    var i = 0;
+                    var cella = "";
+                    _.each(response, function (item) {
+                        if (i == 0) {
+                            if (item.color == "Red") {
+                                cella = "<table><tr><th style='color:Red'>Insert with WARNINGS</th></tr>";
+                            } else {
+                                cella = "<table><tr><th style='color:Green'>Insert Executed</th></tr>";
+                            }
+                            i++;
+                        }
+                        cella += "<tr><td style=\"color:" + item.color + "\">" + item.message + "</td></tr>";
+
+                    });
+                    cella += "</table>";
+                    $("#messageclone").html(cella);
+                }
+
+
+                //}
+            });
+            return false;
+        });
+    </script>
+</body>
+</html>

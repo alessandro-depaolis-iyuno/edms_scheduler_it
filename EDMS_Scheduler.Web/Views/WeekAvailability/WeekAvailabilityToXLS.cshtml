@@ -1,0 +1,28 @@
+﻿@{
+    ViewBag.Title = "WeekAvailabilityToXLS";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<h2>WeekAvailabilityToXLS</h2>
+
+<div style="text-align: center;">
+
+    <div style="float: left; width: 50%;">
+        @using (Html.BeginForm())
+        {
+            <div style="text-align: center;">
+                <b>Select Month</b>
+                &nbsp;@Html.TextBox("data_search", "", new { style = "width:150px" })
+                @* <input type="text" id="selected_date" name="month" />*@
+                <input type="hidden" id="month" name="month" />
+                <input type="hidden" id="year" name="year" />
+                <input type="submit" id="search" value="Search" style="display: none;" />&nbsp; &nbsp; &nbsp;
+
+            </div>
+        }
+    </div>
+
+</div>
+\
+

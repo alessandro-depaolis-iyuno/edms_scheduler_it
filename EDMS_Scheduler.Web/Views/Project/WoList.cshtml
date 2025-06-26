@@ -1,0 +1,105 @@
+﻿@using GridMvc.Html
+@model IEnumerable<EDMS_Scheduler.Web.Models.WOListModel>
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>WoList</title>
+    <style>
+        .grid-cell {
+            font-size: 12px;
+        }
+
+        .alpha60 {
+            background-color: rgb(0, 0, 0);
+            background-color: rgba(0, 0, 0, 0.2);
+            filter: progid:DXImageTransform.Microsoft.gradient(startColorstr=#99000000, endColorstr=#99000000);
+            -ms-filter: "progid:DXImageTransform.Microsoft.gradient(startColorstr=#99000000, endColorstr=#99000000)";
+        }
+    </style>
+</head>
+@Styles.Render("~/Content/grid")
+<link href="~/Content/font-awesome.css" rel="stylesheet" />
+
+<body style="font-size: 10px">
+    @Html.Grid(Model).Columns(
+    c =>
+    {
+        c.Add(model => model.startdate).Titled("Start DateTime").Filterable(false).SetWidth(200);
+        //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+        c.Add(model => model.enddate).Titled("End DateTime").Filterable(false).SetWidth(200);
+        c.Add(model => model.laboratory).Titled("Dub. Room").Filterable(false).SetWidth(100);
+        //c.Add(model => model.director).Titled("Director").Filterable(false).SetWidth(100);
+        c.Add(model => model.resource).Titled("Sound Engineer").Filterable(false).SetWidth(100);
+        c.Add(model => model.status).Titled("Status").Filterable(false).SetWidth(100);
+        c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+             @Html.Raw("<div  class=\"btn btn-primary modal-link\" onclick=\"editEvent(" + d.Id + ",this)\"><i class=\"glyphicon glyphicon-eye-open\"></i > </div>")
+    );
+        c.Add().Encoded(false).Titled("Change").Sanitized(false).SetWidth(100).RenderValueAs(d =>
+            @<b>
+                @*@Html.ActionLink("Action", "Action", "Project", null, new { @class = "btn btn-primary" })*@
+                @{
+                    if (d.status == "CONFIRMED")
+                    {
+                        <a href="#" onclick="changestatus(@d.Id) " class="btn" title="Change status to completed">
+                            &nbsp;
+                            <span class="glyphicon glyphicon-edit" aria-hidden="true"></span>
+                        </a>
+                    }}
+
+            </b>);
+
+    })
+    
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/jqueryui")
+    @Scripts.Render("~/bundles/grid")
+    
+    <script src="~/Scripts/bootstrap.min.js"></script>
+</body>
+
+</html>
+
+<script type="text/javascript">
+    function changestatus(id) {
+        $.ajax({
+            type: "POST",
+            url: '/Project/ChangeStatus?id=' + id,
+            // data: $form.serialize(),
+            error: function (xhr, status, error) {
+                alert(error);
+            },
+            success: function (response) {
+                alert(response);
+
+                location.href = window.location;
+            }
+        });
+    }
+    function editEvent(id, obj) {
+        debugger;
+
+        var $tr = $(obj).closest("tr");
+        $wait = '<tr id="waittr"  ><td colspan="7"><div id="waitappend"><b>WAIT LOADING...</b></div></td></tr>';
+        $($wait).insertAfter($tr);
+        $append = '<tr id="appendedtr" class=\"alpha60\" ><td colspan="7"><div id="bookingchildrenappend"></div></td></tr>';
+        if ($("#appendedtr").length > 0)
+        { $("#appendedtr").remove(); }
+        $($append).insertAfter($tr);
+        var url = '@Url.Action("Edit", "Home")?idEvent=' + id + '&editmode=false';
+        $("#bookingchildrenappend").load(url, function () {
+            var aaa = 0;
+            $("#waittr").remove();
+
+
+        });
+
+
+    }
+</script>

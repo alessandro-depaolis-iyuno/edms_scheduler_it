@@ -1,0 +1,164 @@
+{
+  "StaticErrorHeader": "It seems something went wrong. The page you're trying to reach isn't available, or an error was detected.",
+  "StaticErrorBody": "We're sorry for the inconvenience. If this issue persists, please report it to our App Support team for assistance. Thank you for your patience.",
+  "400": {
+    "message": "Bad Request",
+    "description": "The request could not be understood by the server due to malformed syntax. Please verify your request."
+  },
+  "401": {
+    "message": "Unauthorized",
+    "description": "Authentication is required and has failed or has not yet been provided. Please provide valid credentials."
+  },
+  "402": {
+    "message": "Payment Required",
+    "description": "Payment is required to proceed with the request. Please complete the payment to continue."
+  },
+  "403": {
+    "message": "Forbidden",
+    "description": "You do not have permission to access the requested resource. Please contact the administrator if you believe this is an error."
+  },
+  "404": {
+    "message": "Not Found",
+    "description": "The requested resource could not be found on the server. Please verify the URL and try again."
+  },
+  "405": {
+    "message": "Method Not Allowed",
+    "description": "The request method is not supported for the requested resource. Please check the allowed methods and try again."
+  },
+  "406": {
+    "message": "Not Acceptable",
+    "description": "The requested resource is capable of generating only content not acceptable according to the Accept headers sent in the request."
+  },
+  "407": {
+    "message": "Proxy Authentication Required",
+    "description": "Authentication with the proxy server is required. Please provide valid proxy credentials."
+  },
+  "408": {
+    "message": "Request Timeout",
+    "description": "The server timed out waiting for the request. Please try again later."
+  },
+  "409": {
+    "message": "Conflict",
+    "description": "The request could not be processed because of a conflict with the current state of the resource. Please resolve the conflict and try again."
+  },
+  "410": {
+    "message": "Gone",
+    "description": "The requested resource is no longer available and will not be available again. Please contact the administrator if you need further assistance."
+  },
+  "411": {
+    "message": "Length Required",
+    "description": "The request did not specify the length of its content, which is required by the requested resource."
+  },
+  "412": {
+    "message": "Precondition Failed",
+    "description": "The server does not meet one of the preconditions specified in the request headers."
+  },
+  "413": {
+    "message": "Payload Too Large",
+    "description": "The request entity is larger than the server is willing or able to process. Please reduce the size of the request and try again."
+  },
+  "414": {
+    "message": "URI Too Long",
+    "description": "The URI provided was too long for the server to process. Please shorten the URI and try again."
+  },
+  "415": {
+    "message": "Unsupported Media Type",
+    "description": "The request entity has a media type which the server or resource does not support."
+  },
+  "416": {
+    "message": "Range Not Satisfiable",
+    "description": "The client has asked for a portion of the file, but the server cannot supply that portion. Please check the requested range and try again."
+  },
+  "417": {
+    "message": "Expectation Failed",
+    "description": "The server cannot meet the requirements of the Expect request-header field."
+  },
+  "418": {
+    "message": "I'm a teapot",
+    "description": "This server is a teapot, not capable of brewing coffee."
+  },
+  "421": {
+    "message": "Misdirected Request",
+    "description": "The request was directed to a server that is not able to produce a response."
+  },
+  "422": {
+    "message": "Unprocessable Entity",
+    "description": "The request was well-formed but was unable to be followed due to semantic errors."
+  },
+  "423": {
+    "message": "Locked",
+    "description": "The resource that is being accessed is locked."
+  },
+  "424": {
+    "message": "Failed Dependency",
+    "description": "The request failed due to a failure of a previous request."
+  },
+  "425": {
+    "message": "Too Early",
+    "description": "The server is unwilling to risk processing a request that might be replayed."
+  },
+  "426": {
+    "message": "Upgrade Required",
+    "description": "The server refuses to perform the request using the current protocol. Please upgrade to a supported protocol and try again."
+  },
+  "428": {
+    "message": "Precondition Required",
+    "description": "The origin server requires the request to be conditional. Please ensure that the request meets the preconditions."
+  },
+  "429": {
+    "message": "Too Many Requests",
+    "description": "The user has sent too many requests in a given amount of time. Please wait before making more requests."
+  },
+  "431": {
+    "message": "Request Header Fields Too Large",
+    "description": "The server is unwilling to process the request because its header fields are too large. Please reduce the size of the request headers and try again."
+  },
+  "451": {
+    "message": "Unavailable For Legal Reasons",
+    "description": "The requested resource is unavailable due to legal reasons. Please contact the administrator if you need further assistance."
+  },
+  "500": {
+    "message": "Internal Server Error",
+    "description": "The server encountered an unexpected condition that prevented it from fulfilling the request. Please try again later or contact support."
+  },
+  "501": {
+    "message": "Not Implemented",
+    "description": "The server does not support the functionality required to fulfill the request. Please check the request and try again."
+  },
+  "502": {
+    "message": "Bad Gateway",
+    "description": "The server received an invalid response from the upstream server. Please try again later."
+  },
+  "503": {
+    "message": "Service Unavailable",
+    "description": "The server is currently unable to handle the request due to temporary overloading or maintenance of the server. Please try again later."
+  },
+  "504": {
+    "message": "Gateway Timeout",
+    "description": "The server did not receive a timely response from the upstream server or some other auxiliary server. Please try again later."
+  },
+  "505": {
+    "message": "HTTP Version Not Supported",
+    "description": "The server does not support the HTTP protocol version that was used in the request."
+  },
+  "506": {
+    "message": "Variant Also Negotiates",
+    "description": "The server has an internal configuration error. Please contact support."
+  },
+  "507": {
+    "message": "Insufficient Storage",
+    "description": "The server is unable to store the representation needed to complete the request. Please try again later."
+  },
+  "508": {
+    "message": "Loop Detected",
+    "description": "The server detected an infinite loop while processing the request. Please contact support."
+  },
+  "510": {
+    "message": "Not Extended",
+    "description": "Further extensions to the request are required for the server to fulfill it. Please check the request and try again."
+  },
+  "511": {
+    "message": "Network Authentication Required",
+    "description": "The client needs to authenticate to gain network access. Please provide valid authentication credentials."
+  }
+}

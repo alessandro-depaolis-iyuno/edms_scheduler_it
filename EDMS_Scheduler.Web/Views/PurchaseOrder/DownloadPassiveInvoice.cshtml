@@ -1,0 +1,335 @@
+﻿@using System.Globalization
+@using EDMS_Scheduler.Model
+@using Microsoft.Data.Edm
+@model EDMS_Scheduler.Model.PurchaseOrder
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width"/>
+</head>
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<style>
+    tr.border_bottom td {
+        border-bottom: 1px solid black;
+    }
+</style>
+<body style="font-family: Arial; font-size: 9.5pt; margin-top: 0px;">
+
+    <table style="width: 100%; margin-top: 0px;">
+        <tr>
+            <td>
+                <img src="http://edmsscheduler.sdimediagroup.com/Images/logosdioriginal.png" width="187" height="96" />
+            </td>
+            <td style="width: 20%"></td>
+            <td>
+                <b>Order</b><br />
+                Page 1
+            </td>
+        </tr>
+        <tr>
+
+            <td>
+                @Model.Vendor.Description<br />
+                @Model.Vendor.Contact<br />
+                @Model.Vendor.Address<br />
+                @Model.Vendor.City&nbsp;@Model.Vendor.ZipCode
+            </td>
+            <td style="width: 20%"></td>
+            <td style="font-weight: bold;">
+                Bill-to Address<br />
+
+                SDI MEDIA ITALIA SRL<br />
+                Via Privata Oslavia 17<br />
+                Milan &nbsp;&nbsp;IT-20134<br />
+                IT08431510968<br />
+            </td>
+        </tr>
+        <tr><td colspan="3" style="min-height: 1px !important;"><hr style="color: #000000" /></td></tr>
+        <tr>
+            <td>
+                &nbsp;
+            </td>
+            <td style="width: 20%"></td>
+            <td>
+
+                <b>Address for mailing purpose only</b><br /><br />
+                SDI MEDIA ITALIA SRL<br />
+                Via Privata Oslavia 17<br />
+                Milan &nbsp;&nbsp;IT-20134<br />
+                Italy<br />
+                <b>fabrizio.nisi@iyuno.com</b><br />
+            </td>
+        </tr>
+
+        <tr>
+            <td style="width: 40%">
+                <table style="width: 100%"><tr><td><br />Buy-from Vendor No.</td><td><br />@Model.Vendor.VendorNo</td></tr></table>
+            </td>
+            <td style="width: 20%"></td>
+            <td style="width: 40%">
+                <br />
+                @DateTime.Now.ToString("MMMM d,yyyy")
+
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <table style="width: 100%"><tr><td><br />VAT Reg. No.</td><td style="text-align: right"><br />@Model.Vendor.VAT </td></tr></table>
+            </td>
+            <td style="width: 20%"></td>
+            <td>
+                <table style="width: 100%"><tr><td><br />Order No.</td><td style="text-align: right"><br /><b>@Model.PONumber</b> </td></tr></table>
+            </td>
+        </tr>
+        <tr>
+            <td>Purchaser</td>
+            <td style="width: 20%"></td>
+            <td>
+                Prices Including VAT&nbsp;&nbsp;&nbsp;@if (Model.IncludeVAT)
+                {
+                    @Html.Raw("Yes")
+                }
+                else
+                {
+                    @Html.Raw("No")
+
+                }
+            </td>
+        </tr>
+    </table>
+    <div>
+        <br />
+    </div>
+    @if (!Model.Active)
+    {
+        if (Model.POResourcesInfo.Count > 0)
+        {
+            <table style="width: 100%">
+                <tr>
+                    <th style="vertical-align: bottom">Resource</th>
+                    <th style="vertical-align: bottom">Amount</th>
+                </tr>
+                <tr><td colspan="7" style="min-height: 1px !important;"><hr /></td></tr>
+                @foreach (var info in Model.POResourcesInfo)
+                {
+                    <tr>
+                        <td>@string.Format("{0} {1}", info.Risorsa.Cognome, info.Risorsa.Nome)</td>
+                        <td>@info.Amount.ToString("C", CultureInfo.CreateSpecificCulture("it-It"))</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">
+                            <table style="width: 100%; font-size: 8px;" >
+                                <tr>
+                                    <th style="vertical-align: bottom">Project Name</th>
+                                    <th style="vertical-align: bottom">Code</th>
+                                    <th style="vertical-align: bottom">Qty</th>
+                                    <th style="vertical-align: bottom">UoM</th>
+                                    <th style="vertical-align: bottom">Unit Cost</th>
+                                    <th style="vertical-align: bottom">Amount</th>
+                                </tr>
+                                @foreach (var p in Model.Projects.Where(pp => !pp.Titolo.ToUpper().Contains("ASSENZA")))
+                                {
+                                    if (p.TimeLines.Any(t => t.StartDate.Month == Model.referringMonth.Value && t.StartDate.Year == Model.referringYear.Value && t.idRisorsa == info.IdResource))
+                                    {
+                                        <tr>
+                                            <td>@p.Titolo</td>
+                                            <td>@p.WO_Number</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                        </tr>
+                                    }
+
+                                }
+                            </table>
+                        </td>
+                    </tr>
+
+                }
+            </table>
+        }
+        if (Model.PoProjectInfo.Count > 0)
+        {
+            int rows = 0;
+            <table style="width: 100%" >
+                <thead>
+                <tr>
+                    <th style="vertical-align: bottom; width: 30%;">Project Name</th>
+                    <th style="vertical-align: bottom">Code</th>
+                    <th style="vertical-align: bottom">Qty</th>
+                    <th style="vertical-align: bottom">UoM</th>
+                    <th style="vertical-align: bottom">Unit Cost</th>
+                    <th style="vertical-align: bottom">Amount</th>
+                </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Projects)
+                    {
+                        rows += 1;
+                        string bgcolor = rows % 2 == 0 ? "#f9f9f9" : "";
+                        POProjectInfo pinfo = Model.PoProjectInfo.Where(pi => pi.IdProject == p.idProgetto).SingleOrDefault();
+                        <tr bgcolor="#f9f9f9" style="border-bottom-color: rgb(128, 128, 128); border-bottom-width: 1px; border-bottom-style: solid;">
+                            <td>@p.Titolo</td>
+                            <td>@p.WO_Number</td>
+                            <td>@pinfo.Qty</td>
+                            <td>@pinfo.UoM</td>
+                            <td style="text-align: right">@pinfo.Unitprice</td>
+                            <td style="text-align: right">@pinfo.Amount</td>
+                            
+                           
+                        </tr>
+                        @*<tr><td colspan="6" style="height: 0.5px"><hr/></td></tr>*@
+
+
+                    }
+                </tbody>
+            </table>
+        }
+
+
+    }
+    @*@if (Model.Projects.Count() > 0)
+        {
+            <table style="width:100%">
+                <tr>
+                    <th style="vertical-align: bottom">Project Name</th>
+                    <th style="vertical-align: bottom">Project Code</th>
+                    <th style="vertical-align: bottom">Qty</th>
+                    <th style="vertical-align: bottom">Unit of Measure</th>
+                    <th style="vertical-align: bottom">Direct Unit Cost</th>
+                    <th style="vertical-align: bottom">Amount</th>
+                </tr>
+                <tr><td colspan="7" style="min-height: 1px !important;"><hr /></td></tr>
+                @{
+            int tot = 0;
+            decimal amount = 0;
+                }
+                @foreach (Progetto p in Model.PoProjectInfo.Select(p=>p.Progetto).ToList())
+                {
+                    <tr>
+                        <td>@p.Titolo</td>
+                        <td>@p.WO_Number</td>
+                        <td>
+                            @{
+                    string qty = string.Empty;
+
+                    if (Model.Isresource)
+                    {
+                        tot = p.TimeLines.Where(t => t.StartDate.Month == Model.referringMonth.Value && t.StartDate.Year == Model.referringYear.Value && t.idRisorsa == Model.IdVendor).Count();
+                        qty = tot > 0 ? tot.ToString() : string.Empty;
+                        amount = tot > 0 ? (Model.Amount / Model.Projects.Count()) / tot : 0;
+                        @Html.Raw(qty);
+                    }
+                            }
+                        </td>
+                        <td>Episode</td>
+
+                        <td>@amount.ToString("##.00")</td>
+                        <td>
+                            @{
+                    if (tot > 0)
+                    {
+                        @Html.Raw(amount * tot)
+                    }}
+                        </td>
+                    </tr>
+                    <tr><td colspan="6" style="min-height: 0.5px !important;"><hr /></td></tr>
+                }
+                <tr>
+                    <td colspan="2">&nbsp;</td>
+                    <td colspan="3"><b>Total Eur Excl. VAT</b></td>
+                    <td colspan="1"><b>@Model.Amount.ToString("##.00")</b></td>
+                </tr>
+                <tr>
+                    <td colspan="2">&nbsp;</td>
+
+                    <td colspan="3">22% VAT</td>
+                    <td colspan="1">@{ (Model.Amount * 0.22M).ToString("##.00"); }</td>
+                </tr>
+                <tr>
+                    <td colspan="2">&nbsp;</td>
+                    <td colspan="3"><b>Total Eur Incl. VAT</b></td>
+                    <td colspan="1"><b>@{ (Model.Amount + (Model.Amount * 0.22M)).ToString("C", CultureInfo.CreateSpecificCulture("it-IT")); }</b></td>
+                </tr>
+                <tr><td colspan="6" style="text-align: left;"><b>VAT Amount Specification</b></td></tr>
+                <tr><td colspan="6">&nbsp;</td></tr>
+
+
+
+            </table>
+        }*@
+    <span style="page-break-after: always"></span>
+    <div>
+        <img src="http://edmsscheduler.sdimediagroup.com/Images/logosdioriginal.png" width="187" height="96" />
+        <br />
+        <div style="text-align: justify">
+            This Purchase Order ("PO") is two (2) pages long and shall be governed by and incorporate the terms and conditions of the
+            applicable master services agreement, if any, between Customer and Vendor, and is subject to all its terms and conditions. All
+            defined terms shall have the same meaning as assigned to them under the applicable master services agreement unless otherwise
+            stated. In case of any conflict between the terms of this PO and the master services agreement, the PO takes precedence. Any
+            modifications or changes to the services outlined in the original PO must be approved in writing by both parties.
+            <br />
+            <br />
+            All of the Services, Final Delivery Materials and any Source Materials provided to Vendor in connection with this Project shall be
+            treated as Confidential Information unless otherwise stated. Use of all media and data files and any information files related to the
+            Project is provided to Vendor strictly for the completion of the assignment commissioned to it by Customer. Any other use of the
+            said media and data files and any related information for any purpose is strictly prohibited. Any discussion, publication, posting or
+            any other disclosure of any kind, of any information whatsoever about the Project or Vendor's services in connection with the
+            Project to any third party is strictly prohibited. Upon completion of the assignment for the Project mentioned herein, Vendor will
+            delete/destroy any and all copies of media and data files, as and when instructed by Customer.
+            <br />
+            <br />
+            <br />
+            <b>Important Notes to the Vendor</b><br /><br />
+            <b>Invoicing instructions:</b><br /><br />
+            Please note that Exhibit 3 of SDI Media Vendor Master Services Agreement lists all our invoicing instructions. According to this part
+            of the agreement, invoices will only be processed and payment released if all invoices include the following information:
+            <ol>
+                <li>
+                    Project Title (e.g. Bakugans, eps 105123)
+                </li>
+                <li>
+                    Purchase Order Number. If for some reason there is no PO, please write on the invoice "no PO"). Please request to receive
+                    a PO before you start off on an SDIcommissioned
+                    project.
+                </li>
+                <li>
+                    SDI Project Number (if you do not get a PO please
+                    put "no SDI Project Number due to lack of the PO" in the invoice. If you
+                    receive a PO and it's lacking the SDI Project Number, please request that the PO is reissued
+                    WITH the Project Number!)
+                </li>
+                <li>
+                    Description of services please be very specific here. Please indicate if this is "Broadcast" or "DVD", "Lipsynch"
+                    or "Voice over", how many voices were used (e.g. Up to 5 voices, 1115 voices), what is the per minute price (only invoices with listed PM
+                    price will be approved and processed, regardless of how you have been asked to provide your quote; so per episode price may
+                    well be there but we still would require you to put the per minute price in the invoice), if it's series, how many minutes per
+                    episode (22, 23, 45...), if a feature, how long (92mins, 104mins...) and last but not least, please also indicate if the project was
+                    one of the following: featurelive action, featureanimation, seriesdocumentary, serieslive action, seriesanimation or series animation preschool.
+                    Is this with mix or no mix. If a PO has more than one line, your invoice should also be listed in separate lines.
+                </li>
+                <li>
+                    Amount Due total
+                    on the project. Please note that if you deliver multilanguage
+                    versions, each language should be invoiced
+                    separately even if they are covered by the same PO.
+                </li>
+                <li>
+                    Bank/routing information.
+
+                </li>
+            </ol>
+            <br /><br />
+            <b>Terms of Payment:</b><br />
+            100% within Net Cash 30 Days upon SDI's receipt and approval of the Final Delivery Materials or date of Vendor's invoice
+            (whichever is the later date). See VMSA for reference.
+        </div>
+    </div>
+</body>
+</html>

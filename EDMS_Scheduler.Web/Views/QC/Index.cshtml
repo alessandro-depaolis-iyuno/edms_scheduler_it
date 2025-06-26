@@ -1,0 +1,694 @@
+﻿@using DayPilot.Web.Mvc
+@using DayPilot.Web.Mvc.Enums
+@using DayPilot.Web.Mvc.Enums.Scheduler
+@using DayPilot.Web.Mvc.Events.Scheduler
+@{
+    ViewBag.Title = "Home Page";
+}
+@section featured {
+    @Styles.Render("~/Content/daypilot")
+    @Styles.Render("~/Content/themes/base/css")
+    @Styles.Render("~/Content/datetime")
+
+
+
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<script src="~/Scripts/DayPilot/daypilot-all.min.js"></script>
+<style>
+    .box {
+        float: left;
+        margin: 0 1em 1em 0;
+    }
+</style>
+<br />
+<div class="container container-fluid">
+    <div class="col-md-12">
+
+        <div class="col-md-6">
+            <div class="col-md-12">
+                <div class="col-md-3 text-right">
+                    <span id="previous" class="btn btn-primary"><i class="glyphicon glyphicon-arrow-left"></i></span>
+                </div>
+                <div class="col-md-6">
+                    @Html.TextBox("data_search", "", new { @class = "form-control" })
+                </div>
+                <div class="col-md-3 text-left">
+                    <span id="next" class="btn btn-primary"><i class="glyphicon glyphicon-arrow-right"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">@Html.DropDownList("Zoom To", (SelectList)ViewBag.ZoomTo, new { @class = "form-control" })</div>
+        <div class="col-md-3"><span class="btn btn-primary" id="printDiv"><i class="glyphicon glyphicon-print"></i></span></div>
+    </div>
+</div>
+<br />
+
+
+
+<div>
+    @if (!User.IsInRole("User"))
+    {
+        @Html.DayPilotMenu("menu", new DayPilotMenuConfig
+   {
+       CssClassPrefix = "menu_default",
+       Items = new DayPilot.Web.Mvc.MenuItemCollection
+			{
+
+                //new DayPilot.Web.Mvc.MenuItem { Text = "Delete WO", Action = DayPilot.Web.Mvc.Enums.MenuItemAction.CallBack, Command = "Delete"},
+                new DayPilot.Web.Mvc.MenuItem { Text = "Delete WO", Action =  DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "Confirmdel(e)"},
+				new DayPilot.Web.Mvc.MenuItem { Text = "Clone WO", Action = DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "Clone(e)"},
+				new DayPilot.Web.Mvc.MenuItem { Text = "Change WO Status", Action = DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "ChangeStatus(e)"},
+
+			}
+   })
+    }
+</div>
+
+
+<div style="background-color: white; text-align: left;z-index:-500 ">
+
+    @Html.DayPilotBubble("bubble", new DayPilotBubbleConfig
+{
+    CssOnly = true,
+    Theme = "bubble_default",
+    Position = DayPilot.Web.Mvc.Enums.Bubble.BubblePosition.Mouse
+
+})
+
+    @Html.DayPilotScheduler("dps", new DayPilotSchedulerConfig
+    {
+
+        BackendUrl = @Url.Action("Backend", "Home"),
+        //Height = 600,
+        Height = 700,
+        HeightSpec = DayPilot.Web.Mvc.Enums.Scheduler.HeightSpec.Max,
+        HourNameBackColor = "#F0F0F0",
+        ContextMenu = "menu",
+        CssOnly = true,
+        Theme = "scheduler_white",
+        //  EventMoveJavaScript = "onEventMoving(args)",//"if (!confirm('Do you really want to move this event?')) {  args.preventDefault() } ",
+        //   EventMovingJavaScript = "onEventMoving(args)",
+        //EventMoveHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventMoveHandlingType.CallBack : DayPilot.Web.Mvc.Events.Scheduler.EventMoveHandlingType.Disabled,
+        //EventMoveHandling = EventMoveHandlingType.JavaScript,
+        //EventMoveJavaScript = "moveEvent()",
+        //EventResizeHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventResizeHandlingType.CallBack : DayPilot.Web.Mvc.Events.Scheduler.EventResizeHandlingType.Disabled,
+        DynamicEventRendering = DynamicEventRenderingType.Disabled,
+        //   DynamicEventRenderingCacheSweeping = true,
+        // DynamicEventRenderingMargin = 1,
+        //  ScrollDelayDynamic = 0,
+        StartDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day),
+        ShowNonBusiness = true,
+
+        //   BusinessBeginsHour = 8,
+        Days = 1,
+        CellDuration = 30,
+        EventBubble = "bubble",
+
+        // CellWidth = 45,
+        CellWidthSpec = CellWidthSpec.Auto,
+        //CellGroupBy = DayPilot.Web.Mvc.Enums.Scheduler.GroupBy.None,
+        EventHeight = 100,
+        //RowHeaderWidth = 160,
+        RowHeaderWidthAutoFit = true,
+
+        ShowToolTip = false,
+        TreeEnabled = true,
+        DurationBarVisible = true,
+        DynamicLoading = true,
+
+
+        TimeFormat = TimeFormat.Clock12Hours,
+
+        //EventClickHandling = DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript,
+
+        //EventClickHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript : DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.Disabled,
+        //DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript,
+        //EventClickJavaScript = "editEvent(e);",
+        //TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.JavaScript,
+        //TimeRangeSelectedJavaScript = "createEvent(start, end, resource)",
+        // EventBubble = "bubble",
+        //TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.CallBack,
+        //TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.JavaScript,
+        //TimeRangeSelectedJavaScript = "modal('Home/Create?start=' + start + '&end=' + end + '&resource=' + resource)",
+        //TimeRangeSelectedJavaScript = "modal(start,end,resource)",
+        Resources = (ResourceCollection)ViewBag.Litarisorse
+    })
+</div>
+
+<div id="div_event" style="display: none; z-index: 999"></div>
+<div id="myModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="width:800px">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                <h3 id="myModalLabel"></h3>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div id="eventbody"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+<div id="div_clone" style="display: none">
+    <div id="div_clone_content"></div>
+</div>
+
+<div id="div_changestatus" style="display: none;">
+    <table id="tabellaservizi" width="400">
+        @{
+            var lista = (ResourceCollection)ViewBag.Litarisorse;
+
+        }
+        @foreach (var stato in ViewBag.ListaStati)
+        {
+            <tr>
+                <td style="min-width: 16px;background-color: @stato.Colore">&nbsp;&nbsp; </td>
+                <td>&nbsp;<input id="@stato.idStato" class="servizichk" type="checkbox" onclick="changeStatus(this)" />&nbsp;@stato.Descrizione</td>
+            </tr>
+
+        }
+        <tr><td></td></tr>
+        <tr><td><input type="checkbox" id="expandperiod" /></td><td>Expand to all WO's in Lab</td></tr>
+        <tr><td colspan="2"><input type="button" id="savestatus" value="Save" /></td></tr>
+        <tr><td colspan="2"><div id="message"></div></td></tr>
+    </table>
+
+</div>
+
+<script src="~/Scripts/jquery-3.7.1.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/datetime")
+
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/clockpicker.js"></script>
+<script type="text/javascript">
+    var logErrorUrl = '@Url.Action("LogJavaScriptError", "Error")';
+</script>
+<script src="@Url.Content("~/Scripts/errorhandler.js")" type="text/javascript"></script>
+<script type="text/javascript">
+    @*function onEventMoving(args) {
+        var move = '@User.IsInRole("User")' != "True";
+        if (!move) {
+            alert("Move WO is not allowed");
+            args.allowed = false;
+            dps.clearSelection();
+
+        }
+        if (!confirm("Do you really want to move this event?")) {
+            args.allowed = false;
+            dps.clearSelection();
+
+        } else {
+            dps.commandCallBack('move', args);
+            dps.clearSelection();
+        }
+
+    };*@
+    //function onEventMoving(args) {
+    //    if (!confirm("Do you really want to move this event?")) {
+    //        args.allowed = false;
+    //        dps.clearSelection();
+
+    //    }
+    //}
+</script>
+<script type="text/javascript">
+
+    Date.prototype.yyyymmdd = function () {
+        var yyyy = this.getFullYear().toString();
+        var mm = (this.getMonth() + 1).toString(); // getMonth() is zero-based
+        var dd = this.getDate().toString();
+        return (dd[1] ? dd : "0" + dd[0]) + "/" + (mm[1] ? mm : "0" + mm[0]) + "/" + yyyy; // padding
+    };
+    try {
+        var eventchanged = null;
+        function Confirmdel(e) {
+            if (confirm('Delete this WO?')) {
+                dps.commandCallBack('delete', e);
+                dps.clearSelection();
+            } else {
+                return false;
+            }
+        }
+        function changeStatus(id) {
+
+
+            $("#tabellaservizi td input:checkbox").each(function (item) {
+
+                if (this.id != id.id) {
+                    $(this).attr('checked', false);
+                }
+            });
+            $(id).attr('checked', true);
+
+        }
+        /* Event editing helpers - modal dialog */
+        function editEvent(id) {
+
+
+            //$("#div_event").empty();
+            //$("#div_event").load("Home/Edit?idEvent=" + id.value());
+            //$('#div_event').dialog({
+            //    width: 900,
+            //    height: 850,
+            //    modal: true,
+            //    //position: { at: "right top", of: "#data_search" },
+            //    close: function (e) {
+
+            //        dps.commandCallBack('refresh', id.start());
+            //        dps.clearSelection();
+            //        var dd = new Date(id.start());
+            //        $("#data_search").val(dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear());
+            //        //$("#data_search").val(dps.startDate.getYear() + "-" + (dps.startDate.getMonth() + 1) + "-" + dps.startDate.getDay());
+            //    }
+            //});
+            $("#eventbody").empty();
+            var url = "Home/Edit?idEvent=" + id.value();
+            $("#myModalLabel").html("Edit WorkOrder");
+            $("#eventbody").load(url);
+            $('#myModal').modal();
+            $('#myModal').on('hidden.bs.modal', function () {
+                dps.commandCallBack('refresh', id.start());
+
+                dps.clearSelection();
+                var dd = new Date(id.start());
+
+                // $("#data_search").val(dps.startDate.getYear() + "-" + (dps.startDate.getMonth() + 1) + "-" + dps.startDate.getDay());
+                $("#data_search").val(dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear());
+            });
+
+        }
+
+
+
+        function modal(start, end, resource) {
+            var url = '/Home/Create?dtstart=' + start.value.split('T')[0] + '&timestart=' + start.value.split('T')[1] + '&dtend=' + end.value.split('T')[0] + '&timeend=' + end.value.split('T')[1] + '&resource=' + resource;
+            $("#myModalLabel").html("New WorkOrder");
+            $("#eventbody").empty();
+            $("#eventbody").load(url);
+            $('#myModal').modal();
+            $('#myModal').on('hidden.bs.modal', function () {
+                dps.commandCallBack('refresh', start);
+
+                dps.clearSelection();
+                var dd = new Date(start);
+
+                // $("#data_search").val(dps.startDate.getYear() + "-" + (dps.startDate.getMonth() + 1) + "-" + dps.startDate.getDay());
+                $("#data_search").val(dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear());
+            });
+
+            // var url = 'Home/Create?start=' + start + '&end=' + end + '&resource=' + resource;
+            var url = 'Home/Create?dtstart=' + start.value.split('T')[0] + '&timestart=' + start.value.split('T')[1] + '&dtend=' + end.value.split('T')[0] + '&timeend=' + end.value.split('T')[1] + '&resource=' + resource;
+            ////  alert(url);
+            //$("#div_event").empty();
+            //$("#div_event").load(url);//"Home/Edit?resource=" + id + "&start" + dtstart + "&end" + dtend);
+            //$('#div_event').dialog({
+            //    width: 800,
+            //    height: 850,
+            //    modal: true,
+            //    //position: { at: "right top", of: "#data_search" },
+            //    close: function () {
+            //        dps.commandCallBack('refresh', start);
+
+            //        dps.clearSelection();
+            //        var dd = new Date(start);
+
+            //        // $("#data_search").val(dps.startDate.getYear() + "-" + (dps.startDate.getMonth() + 1) + "-" + dps.startDate.getDay());
+            //        $("#data_search").val(dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear());
+            //    }
+            //});
+        }
+
+        function clear() {
+            var filterBox = document.getElementById("TextBoxFilter");
+            filterBox.value = '';
+            filter();
+        }
+
+        function filter() {
+            var filterBox = document.getElementById("TextBoxFilter");
+            var filterText = filterBox.value;
+
+            dps.clientState = { "filter": filterText };
+            dps.commandCallBack("filter");
+        }
+
+        function key(e) {
+            var keynum = (window.event) ? event.keyCode : e.keyCode;
+
+            if (keynum === 13) {
+                filter();
+                return false;
+            }
+
+            return true;
+        }
+
+        var that = this;
+        var dt = dps.startDate.toString().split('T');
+
+        //$('#datePick').multiDatesPicker({
+        //    dateFormat: "dd/mm/yy",
+        //    altField: '#altField',
+        //    defaultDate: "01/" + (dt[0].split('-')[1]) + "/" + dt[0].split('-')[0].toString().substr(2, 2),
+        //    onSelect: function (date, inst) {
+        //        //setIndexDate(date);
+        //        var dates = $("#altField").val().split(',');
+        //        var mytable = $("#selecteddates");
+        //        $(mytable).empty();
+        //        var row = $('<tr ></tr>').appendTo(mytable);
+        //        var cella = "<td ><b>Click again on calendr to remove day</td>";
+        //        var td = $(cella).appendTo(row);
+
+        //        _.each(dates, function (item) {
+        //            var row = $('<tr ></tr>').appendTo(mytable);
+        //            var cella = "<td >" + item + "</td>";
+        //            var td = $(cella).appendTo(row);
+        //        });
+        //    }
+        //});
+
+        //function removedt(date) {
+        //    var mytable = $("#selecteddates");
+        //    $(mytable).empty();
+        //    var row = $('<tr ></tr>').appendTo(mytable);
+        //    var cella = "<td ><b>Click again on calendr to remove day</td>";
+        //    var td = $(cella).appendTo(row);
+        //    var dates = $("#altField").val().split(',');
+        //    var newdates = [];
+        //    _.each(dates, function (item) {
+        //        var row = $('<tr ></tr>').appendTo(mytable);
+        //        var cella = "<td >" + item + "</td>";
+        //        var td = $(cella).appendTo(row);
+        //        newdates.push(item);
+        //    });
+        //    $("#altField").val(newdates.join());
+
+        //}
+
+
+        $(document).ready(function () {
+
+            var test = $(".scheduler_white_corner").children()[1];
+            var test1 = $(test).html();
+            $(test).html('');
+
+
+
+        });
+        $(document).ready(function () {
+
+            $("#data_search").val(dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear());
+            if ($("#data_search").val().length > 0) {
+                datast = $("#data_search").val();
+            }
+
+        });
+
+        $("#data_search").datepicker({
+            format: 'dd/M/yyyy',
+            autoclose: true,
+            orientation: "botom",
+            setDate: new Date(),
+            language: 'it'
+        });
+        $('#data_search').datepicker('setDate', new Date());
+        $('#data_search').datepicker('update', new Date());
+        $('#data_search').datepicker().on('changeDate', function (ev) {
+
+            //var dt = new Date($('#data_search').val().split('/')[2], $('#data_search').val().split('/')[1] - 1, $('#data_search').val().split('/')[0], 8, 0, 0);
+            //alert(ev);
+            var mese = Number(ev.date.getMonth()) + 1;
+            var giorno = Number(ev.date.getDate());
+            var datatest = mese + "/" + $('#data_search').val().split('/')[0] + "/" + $('#data_search').val().split('/')[2];
+            var dt = new Date(datatest);
+            alert(dt);
+            //   alert(dt);
+            var anno = dt.getFullYear();
+            var mese = dt.getMonth();
+            var giorno = dt.getUTCDate();
+
+            var datet = new Date(Date.UTC(anno, mese, giorno));
+            // alert(datet);
+            dps.commandCallBack('navigate', dt);
+            dps.clearSelection();
+
+        });
+        Date.prototype.yyyymmdd = function () {
+            var yyyy = this.getFullYear().toString();
+            var mm = (this.getMonth() + 1).toString(); // getMonth() is zero-based
+            var dd = this.getDate().toString();
+            return (dd[1] ? dd : "0" + dd[0]) + "/" + (mm[1] ? mm : "0" + mm[0]) + "/" + yyyy; // padding
+        };
+
+        $(document).ready(function () {
+            $("#next").click(function () {
+                //   alert(dps.startDate);
+                dps.commandCallBack('navigate_next', dps.startDate);
+
+                dps.clearSelection();
+
+
+                //var dt = new Date((dps.startDate.getMonth() + 1) + "/" + (dps.startDate.getDay()) + "/" + dps.startDate.getYear());
+                var dt = new Date(dps.startDate);
+                var newdt = new Date(dt.setDate(dt.getDate() + 1));
+                $('#data_search').datepicker('setDate', newdt);
+                return false;
+                var nd = new Date(dt.setDate(dt.getDate() + 1));
+
+                $("#data_search").val(nd.yyyymmdd());
+                $('#data_search').datepicker('setDate', nd.yyyymmdd());
+
+                return false;
+            });
+            $("#previous").click(function () {
+                dps.commandCallBack('navigate_prev', dps.startDate);
+                dps.clearSelection();
+
+                //   var dt = new Date((dps.startDate.getMonth() + 1) + "/" + (dps.startDate.getDay()) + "/" + dps.startDate.getYear());
+                var dt = new Date(dps.startDate);
+                var newdt = new Date(dt.setDate(dt.getDate() - 1));
+                $('#data_search').datepicker('setDate', newdt);
+                return false;
+                //var nd = new Date(dt.setDate(dt.getDate() - 1));
+
+                //$("#data_search").val(nd.yyyymmdd());
+                //dps.commandCallBack('navigate_prev', dps.startDate);
+                //dps.clearSelection();
+                //$('#data_search').datepicker('setDate', nd.yyyymmdd());
+                ////location.href = '/Home/Index?startdate=' + nd.yyyymmdd();
+                //return false;
+            });
+            var datastampa = dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear();
+            $('#printDiv').click(function (e) {
+                datastampa = $("#data_search").val();
+                var url = '@Url.Action("NewPrint", "Home")?datastart =' + datastampa;
+                window.open(url);
+
+            });
+
+            $("#Views").change(function () {
+                var that = $(this);
+                $.ajax({
+                    type: "Get",
+                    url: '@Url.Action("Index", "Home")',
+                    data: { ViewType: that.val() },
+                    success: function () {
+                        dps.commandCallBack('reload');
+                    }
+                });
+            });
+            $('#Zoom_To').change(function () {
+                if ($('#Zoom_To').val() > 1) {
+                    $('#printgrid').hide();
+                } else {
+                    $('#printgrid').show();
+
+                }
+                var url = '@Url.Action("Index", "Scheduler")?Days=' + $('#Zoom_To').val();
+                window.location = url;
+
+                //dps.Days = $('#Zoom_To').val();
+                //if ($('#Zoom_To').val() > 1) {
+                //    dps.CellDuration = 60;
+                //}
+                //dps.commandCallBack('navigate_to', $('#Zoom_To').val());
+
+                //dps.clearSelection();
+            });
+        });
+    }
+    catch (err) {
+        debugger;
+        logError(err, null);
+        //if (arguments != null && arguments.callee != null && arguments.callee.trace)
+        //    logError(err, arguments.callee.trace());
+    }
+</script>
+<script language="javascript" type="text/javascript">
+    var eventchanged = null;
+    $(document).ready(function (e) {
+        $('div[style="padding: 2px; left: 1px; top: 0px; color: white; position: absolute; background-color: rgb(255, 102, 0);"]').remove();//.html("");
+
+
+    });
+
+
+
+    function Clone(evento) {
+        var dt = dps.startDate.toString().split('T');
+        //$("#altField").val('');
+        //$("#messageclone").empty();
+        //$("#div_event").empty();
+        //var mytable = $("#selecteddates");
+        //$(mytable).empty();
+        //$("#tabellabs td input:checkbox").each(function () {
+        //    $(this).prop('checked', false);
+        //});
+        //$("#messageclone").html();
+
+
+        $("#div_clone_content").load('/Home/FillDivClone?idevento=' + evento.id());
+        $("#div_clone").dialog(
+        {
+            title: 'Clone WO',
+            width: 700,
+            height: 650,
+            modal: true,
+            close: function (event, ui) {
+
+                //var mytable = $("#selecteddates");
+                //$(mytable).empty();
+                //$("#altField").val();
+                dps.commandCallBack('refresh', evento.start());
+                dps.clearSelection();
+            }
+        });
+        eventchanged = evento;
+    }
+    function ChangeStatus(evento) {
+        $("#div_changestatus").dialog({
+            modal: true,
+            title: 'Change WO Status',
+            close: function (e) {
+
+                dps.commandCallBack('refresh', evento.start());
+                dps.clearSelection();
+
+            }
+
+        });
+        eventchanged = evento;
+    }
+    $(document).ready(function () {
+
+        $("#savestatus").click(function () {
+            var selectedValue;
+            var extended = $("#expandperiod").prop("checked");
+            //var zoomval = $("#Zoom_To option:selected").val().length > 0 ? $("#Zoom_To option:selected").val() : 0;
+            var zoomval = $("#Zoom_To option:selected").val() != 1 ? $("#Zoom_To option:selected").val() : 0;
+
+            $("#tabellaservizi td input:checkbox").each(function () {
+                if (this.id != "expandperiod" && this.checked) {
+                    selectedValue = this.id;
+
+                }
+            });
+            var idWO = 0;
+            if (!extended) {
+                idWO = eventchanged.data.id;
+            }
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("ChangeStatus", "Home")',
+                data: { stateId: selectedValue, setAll: extended, period: zoomval, idLab: eventchanged.data.resource, WOId: idWO },
+                error: function (xhr, status, error) {
+
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+                },
+                success: function (response) {
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+
+
+                }
+            });
+
+            return false;
+        });
+    });
+    $("#saveclone").click(function () {
+        var selecteddates = $("#altField").val().split(',');
+        var selectedlabs = "";
+        $("#tabellabs td input:checkbox").each(function () {
+            var $this = this;
+            if (this.checked) {
+                if (selectedlabs.length > 0) {
+                    selectedlabs += "," + this.id;
+                } else {
+                    selectedlabs = this.id;
+
+                }
+
+            }
+        });
+        if (selectedlabs.length == 0) {
+            alert('Select Dubbing Room');
+            return false;
+        }
+        if ($("#altField").val().length == 0) {
+            alert('Select Days');
+            return false;
+        }
+        $("#messageclone").html();
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("Clone", "Home")',
+            data: { labs: selectedlabs, dates: $("#altField").val(), idTimeline: Number(eventchanged.data.id) },
+            error: function (xhr, status, error) {
+                $("#messageclone").css("color", response.color);
+                $("#messageclone").html(response.message);
+            },
+            success: function (response) {
+                //if (response.length == 1) {
+                //    $("#messageclone").css("color", response.color);
+                //    $("#messageclone").html(response.message);
+                //} else {
+
+                //  var cella = "<table><tr><th style='color:Red'>Insert FAILED</th></tr>";
+                var i = 0;
+                var cella = "";
+                _.each(response, function (item) {
+                    if (i == 0) {
+                        if (item.color == "Red") {
+                            cella = "<table><tr><th style='color:Red'>Insert FAILED</th></tr>";
+                        } else {
+                            cella = "<table><tr><th style='color:Green'>Insert Executed</th></tr>";
+                        }
+                        i++;
+                    }
+                    cella += "<tr><td style=\"color:" + item.color + "\">" + item.message + "</td></tr>";
+
+                });
+                cella += "</table>";
+                $("#messageclone").html(cella);
+            }
+
+
+            //}
+        });
+        return false;
+    });
+
+</script>

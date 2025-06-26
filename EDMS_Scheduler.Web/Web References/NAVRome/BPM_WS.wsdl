@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<definitions xmlns:tns="urn:microsoft-dynamics-schemas/codeunit/BPM_WS" targetNamespace="urn:microsoft-dynamics-schemas/codeunit/BPM_WS" xmlns="http://schemas.xmlsoap.org/wsdl/">
+  <types>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/sdi/xmlports/SearchPrefix" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/sdi/xmlports/SearchPrefix" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="prefix" mixed="true">
+        <sequence />
+        <attribute name="fieldName" type="string" use="required" />
+      </complexType>
+      <complexType name="contains" mixed="true">
+        <sequence />
+        <attribute name="fieldName" type="string" use="required" />
+      </complexType>
+      <complexType name="search" mixed="true">
+        <sequence>
+          <element minOccurs="0" maxOccurs="unbounded" name="prefix" type="tns:prefix" />
+          <element minOccurs="0" maxOccurs="unbounded" name="contains" type="tns:contains" />
+        </sequence>
+      </complexType>
+      <element name="search" type="tns:search" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/ProjectList" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/ProjectList" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="project">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="no" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="description" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="description2" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="billToCustomerNo" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="billToCustomerName" type="string" />
+          <element minOccurs="1" maxOccurs="unbounded" name="projectManager" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="projects" mixed="true">
+        <sequence>
+          <element minOccurs="0" maxOccurs="unbounded" name="project" type="tns:project" />
+        </sequence>
+      </complexType>
+      <element name="projects" type="tns:projects" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/JobTaskRequest" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/JobTaskRequest" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="jobtasksrequest" mixed="true">
+        <sequence>
+          <element minOccurs="1" maxOccurs="unbounded" name="jobno" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="getheadings" type="string" />
+        </sequence>
+      </complexType>
+      <element name="jobtasksrequest" type="tns:jobtasksrequest" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/jobTasksList" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/jobTasksList" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="jobtask">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="no" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="description" type="string" />
+          <element minOccurs="1" maxOccurs="unbounded" name="type" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="jobtasks" mixed="true">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="jobno" type="string" />
+          <element minOccurs="0" maxOccurs="unbounded" name="jobtask" type="tns:jobtask" />
+        </sequence>
+      </complexType>
+      <element name="jobtasks" type="tns:jobtasks" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/VendorList" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/VendorList" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="vendor">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="id" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="name" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="searchname" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="city" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="country" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="postCode" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="address" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="address2" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="vendors" mixed="true">
+        <sequence>
+          <element minOccurs="0" maxOccurs="unbounded" name="vendor" type="tns:vendor" />
+        </sequence>
+      </complexType>
+      <element name="vendors" type="tns:vendors" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/InvoiceDocumentNo" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/InvoiceDocumentNo" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="InvoiceDocumentNumber">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="PreAssignedNo" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="PostedDocumentNo" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="ErrorText" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="InvoiceDocumentNumbers" mixed="true">
+        <sequence>
+          <element minOccurs="0" maxOccurs="unbounded" name="InvoiceDocumentNumber" type="tns:InvoiceDocumentNumber" />
+        </sequence>
+      </complexType>
+      <element name="InvoiceDocumentNumbers" type="tns:InvoiceDocumentNumbers" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/VatProductPostingGroups" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/VatProductPostingGroups" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="VatProdPostingGroup">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="Code" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="Description" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="VatProdPositngGroups" mixed="true">
+        <sequence>
+          <element minOccurs="0" maxOccurs="unbounded" name="VatProdPostingGroup" type="tns:VatProdPostingGroup" />
+        </sequence>
+      </complexType>
+      <element name="VatProdPositngGroups" type="tns:VatProdPositngGroups" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/EdmsInvoice" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/EdmsInvoice" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="Header" mixed="true">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="EdmsID" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="OperationType" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="WitholdTaxCode" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="VendorNo" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="PayToVendorNo" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="CurrencyCode" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="PostingDate" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="DocumentDate" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="DueDate" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="VendorInvoiceNo" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="PostingDescription" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="EnpalsAmount" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="UnionAmount" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="TotalAmount" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="TotalVATAmount" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="Data" mixed="true">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="ProjectNo" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="JobTaskNo" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="Quantity" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="DirectUnitCost" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="VatProdPostingGroup" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="DirecUnitCostWithVat" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="VatAmount" type="string" />
+          <element minOccurs="1" maxOccurs="1" name="VatPercent" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="Line">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="Description" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="Data" type="tns:Data" />
+        </sequence>
+      </complexType>
+      <complexType name="Lines" mixed="true">
+        <sequence>
+          <element minOccurs="1" maxOccurs="unbounded" name="Line" type="tns:Line" />
+        </sequence>
+      </complexType>
+      <complexType name="Invoice" mixed="true">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="Header" type="tns:Header" />
+          <element minOccurs="1" maxOccurs="1" name="Lines" type="tns:Lines" />
+        </sequence>
+      </complexType>
+      <complexType name="Invoices" mixed="true">
+        <sequence>
+          <element minOccurs="1" maxOccurs="unbounded" name="Invoice" type="tns:Invoice" />
+        </sequence>
+      </complexType>
+      <element name="Invoices" type="tns:Invoices" />
+    </schema>
+    <schema xmlns:tns="urn:microsoft-dynamics-nav/xmlports/EdmsInvoiceResponce" elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-nav/xmlports/EdmsInvoiceResponce" xmlns="http://www.w3.org/2001/XMLSchema">
+      <complexType name="Responce">
+        <sequence>
+          <element minOccurs="1" maxOccurs="1" name="EdmsID" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="PreAssignedNo" type="string" />
+          <element minOccurs="0" maxOccurs="1" name="ErrorText" type="string" />
+        </sequence>
+      </complexType>
+      <complexType name="Responces" mixed="true">
+        <sequence>
+          <element minOccurs="0" maxOccurs="unbounded" name="Responce" type="tns:Responce" />
+        </sequence>
+      </complexType>
+      <element name="Responces" type="tns:Responces" />
+    </schema>
+    <schema elementFormDefault="qualified" targetNamespace="urn:microsoft-dynamics-schemas/codeunit/BPM_WS" xmlns="http://www.w3.org/2001/XMLSchema">
+      <element name="GetProjectsByPrefix">
+        <complexType>
+          <sequence>
+            <element xmlns:q1="urn:microsoft-dynamics-nav/sdi/xmlports/SearchPrefix" minOccurs="1" maxOccurs="1" name="p_searchPrefix" type="q1:search" />
+            <element xmlns:q2="urn:microsoft-dynamics-nav/xmlports/ProjectList" minOccurs="1" maxOccurs="1" name="p_projectList" type="q2:projects" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetProjectsByPrefix_Result">
+        <complexType>
+          <sequence>
+            <element xmlns:q3="urn:microsoft-dynamics-nav/xmlports/ProjectList" minOccurs="1" maxOccurs="1" name="p_projectList" type="q3:projects" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetJobTask">
+        <complexType>
+          <sequence>
+            <element xmlns:q4="urn:microsoft-dynamics-nav/xmlports/JobTaskRequest" minOccurs="1" maxOccurs="1" name="p_request" type="q4:jobtasksrequest" />
+            <element xmlns:q5="urn:microsoft-dynamics-nav/sdi/xmlports/SearchPrefix" minOccurs="1" maxOccurs="1" name="p_searchPrefix" type="q5:search" />
+            <element xmlns:q6="urn:microsoft-dynamics-nav/xmlports/jobTasksList" minOccurs="1" maxOccurs="1" name="p_jobTaskList" type="q6:jobtasks" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetJobTask_Result">
+        <complexType>
+          <sequence>
+            <element xmlns:q7="urn:microsoft-dynamics-nav/xmlports/jobTasksList" minOccurs="1" maxOccurs="1" name="p_jobTaskList" type="q7:jobtasks" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetVendorByPrefix">
+        <complexType>
+          <sequence>
+            <element xmlns:q8="urn:microsoft-dynamics-nav/sdi/xmlports/SearchPrefix" minOccurs="1" maxOccurs="1" name="p_search" type="q8:search" />
+            <element xmlns:q9="urn:microsoft-dynamics-nav/xmlports/VendorList" minOccurs="1" maxOccurs="1" name="p_vendorList" type="q9:vendors" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetVendorByPrefix_Result">
+        <complexType>
+          <sequence>
+            <element xmlns:q10="urn:microsoft-dynamics-nav/xmlports/VendorList" minOccurs="1" maxOccurs="1" name="p_vendorList" type="q10:vendors" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetPostedPurchaseInvoiceNo">
+        <complexType>
+          <sequence>
+            <element xmlns:q11="urn:microsoft-dynamics-nav/xmlports/InvoiceDocumentNo" minOccurs="1" maxOccurs="1" name="p_preAssignedInvoiceNo" type="q11:InvoiceDocumentNumbers" />
+            <element xmlns:q12="urn:microsoft-dynamics-nav/xmlports/InvoiceDocumentNo" minOccurs="1" maxOccurs="1" name="p_postedInvoiceNo" type="q12:InvoiceDocumentNumbers" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetPostedPurchaseInvoiceNo_Result">
+        <complexType>
+          <sequence>
+            <element xmlns:q13="urn:microsoft-dynamics-nav/xmlports/InvoiceDocumentNo" minOccurs="1" maxOccurs="1" name="p_postedInvoiceNo" type="q13:InvoiceDocumentNumbers" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetVatProdPostingGroups">
+        <complexType>
+          <sequence>
+            <element xmlns:q14="urn:microsoft-dynamics-nav/xmlports/VatProductPostingGroups" minOccurs="1" maxOccurs="1" name="p_vatProductPostingGroups" type="q14:VatProdPositngGroups" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="GetVatProdPostingGroups_Result">
+        <complexType>
+          <sequence>
+            <element xmlns:q15="urn:microsoft-dynamics-nav/xmlports/VatProductPostingGroups" minOccurs="1" maxOccurs="1" name="p_vatProductPostingGroups" type="q15:VatProdPositngGroups" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="CreatePurchaseInvoice">
+        <complexType>
+          <sequence>
+            <element xmlns:q16="urn:microsoft-dynamics-nav/xmlports/EdmsInvoice" minOccurs="1" maxOccurs="1" name="p_edmsInvoice" type="q16:Invoices" />
+            <element xmlns:q17="urn:microsoft-dynamics-nav/xmlports/EdmsInvoiceResponce" minOccurs="1" maxOccurs="1" name="p_responce" type="q17:Responces" />
+          </sequence>
+        </complexType>
+      </element>
+      <element name="CreatePurchaseInvoice_Result">
+        <complexType>
+          <sequence>
+            <element xmlns:q18="urn:microsoft-dynamics-nav/xmlports/EdmsInvoiceResponce" minOccurs="1" maxOccurs="1" name="p_responce" type="q18:Responces" />
+          </sequence>
+        </complexType>
+      </element>
+    </schema>
+  </types>
+  <message name="GetProjectsByPrefix">
+    <part name="parameters" element="tns:GetProjectsByPrefix" />
+  </message>
+  <message name="GetProjectsByPrefix_Result">
+    <part name="parameters" element="tns:GetProjectsByPrefix_Result" />
+  </message>
+  <message name="GetJobTask">
+    <part name="parameters" element="tns:GetJobTask" />
+  </message>
+  <message name="GetJobTask_Result">
+    <part name="parameters" element="tns:GetJobTask_Result" />
+  </message>
+  <message name="GetVendorByPrefix">
+    <part name="parameters" element="tns:GetVendorByPrefix" />
+  </message>
+  <message name="GetVendorByPrefix_Result">
+    <part name="parameters" element="tns:GetVendorByPrefix_Result" />
+  </message>
+  <message name="GetPostedPurchaseInvoiceNo">
+    <part name="parameters" element="tns:GetPostedPurchaseInvoiceNo" />
+  </message>
+  <message name="GetPostedPurchaseInvoiceNo_Result">
+    <part name="parameters" element="tns:GetPostedPurchaseInvoiceNo_Result" />
+  </message>
+  <message name="GetVatProdPostingGroups">
+    <part name="parameters" element="tns:GetVatProdPostingGroups" />
+  </message>
+  <message name="GetVatProdPostingGroups_Result">
+    <part name="parameters" element="tns:GetVatProdPostingGroups_Result" />
+  </message>
+  <message name="CreatePurchaseInvoice">
+    <part name="parameters" element="tns:CreatePurchaseInvoice" />
+  </message>
+  <message name="CreatePurchaseInvoice_Result">
+    <part name="parameters" element="tns:CreatePurchaseInvoice_Result" />
+  </message>
+  <portType name="BPM_WS_Port">
+    <operation name="GetProjectsByPrefix">
+      <input name="GetProjectsByPrefix" message="tns:GetProjectsByPrefix" />
+      <output name="GetProjectsByPrefix_Result" message="tns:GetProjectsByPrefix_Result" />
+    </operation>
+    <operation name="GetJobTask">
+      <input name="GetJobTask" message="tns:GetJobTask" />
+      <output name="GetJobTask_Result" message="tns:GetJobTask_Result" />
+    </operation>
+    <operation name="GetVendorByPrefix">
+      <input name="GetVendorByPrefix" message="tns:GetVendorByPrefix" />
+      <output name="GetVendorByPrefix_Result" message="tns:GetVendorByPrefix_Result" />
+    </operation>
+    <operation name="GetPostedPurchaseInvoiceNo">
+      <input name="GetPostedPurchaseInvoiceNo" message="tns:GetPostedPurchaseInvoiceNo" />
+      <output name="GetPostedPurchaseInvoiceNo_Result" message="tns:GetPostedPurchaseInvoiceNo_Result" />
+    </operation>
+    <operation name="GetVatProdPostingGroups">
+      <input name="GetVatProdPostingGroups" message="tns:GetVatProdPostingGroups" />
+      <output name="GetVatProdPostingGroups_Result" message="tns:GetVatProdPostingGroups_Result" />
+    </operation>
+    <operation name="CreatePurchaseInvoice">
+      <input name="CreatePurchaseInvoice" message="tns:CreatePurchaseInvoice" />
+      <output name="CreatePurchaseInvoice_Result" message="tns:CreatePurchaseInvoice_Result" />
+    </operation>
+  </portType>
+  <binding name="BPM_WS_Binding" type="tns:BPM_WS_Port">
+    <binding transport="http://schemas.xmlsoap.org/soap/http" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+    <operation name="GetProjectsByPrefix">
+      <operation soapAction="urn:microsoft-dynamics-schemas/codeunit/BPM_WS:GetProjectsByPrefix" style="document" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      <input name="GetProjectsByPrefix">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </input>
+      <output name="GetProjectsByPrefix_Result">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </output>
+    </operation>
+    <operation name="GetJobTask">
+      <operation soapAction="urn:microsoft-dynamics-schemas/codeunit/BPM_WS:GetJobTask" style="document" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      <input name="GetJobTask">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </input>
+      <output name="GetJobTask_Result">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </output>
+    </operation>
+    <operation name="GetVendorByPrefix">
+      <operation soapAction="urn:microsoft-dynamics-schemas/codeunit/BPM_WS:GetVendorByPrefix" style="document" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      <input name="GetVendorByPrefix">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </input>
+      <output name="GetVendorByPrefix_Result">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </output>
+    </operation>
+    <operation name="GetPostedPurchaseInvoiceNo">
+      <operation soapAction="urn:microsoft-dynamics-schemas/codeunit/BPM_WS:GetPostedPurchaseInvoiceNo" style="document" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      <input name="GetPostedPurchaseInvoiceNo">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </input>
+      <output name="GetPostedPurchaseInvoiceNo_Result">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </output>
+    </operation>
+    <operation name="GetVatProdPostingGroups">
+      <operation soapAction="urn:microsoft-dynamics-schemas/codeunit/BPM_WS:GetVatProdPostingGroups" style="document" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      <input name="GetVatProdPostingGroups">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </input>
+      <output name="GetVatProdPostingGroups_Result">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </output>
+    </operation>
+    <operation name="CreatePurchaseInvoice">
+      <operation soapAction="urn:microsoft-dynamics-schemas/codeunit/BPM_WS:CreatePurchaseInvoice" style="document" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      <input name="CreatePurchaseInvoice">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </input>
+      <output name="CreatePurchaseInvoice_Result">
+        <body use="literal" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+      </output>
+    </operation>
+  </binding>
+  <service name="BPM_WS">
+    <port name="BPM_WS_Port" binding="tns:BPM_WS_Binding">
+      <address location="http://plp-enavap-us01.eu.sdimediagroup.com:5047/NAV_EMEA_IT_WS/WS/32451%20SDI%20Media%20Italia%20SRL/Codeunit/BPM_WS" xmlns="http://schemas.xmlsoap.org/wsdl/soap/" />
+    </port>
+  </service>
+</definitions>

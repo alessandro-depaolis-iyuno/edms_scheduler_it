@@ -1,0 +1,119 @@
+﻿@{
+    ViewBag.Title = "Index";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    .chart {
+        width: 100%;
+        min-height: 450px;
+    }
+    #chart_div {
+ overflow-x: scroll; 
+ overflow-y: hidden;     
+ width: 800px;
+ height: 600px;
+}
+
+</style>
+
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<div class="container">
+    <br />
+    <div class="col-md-12 text-center">
+        <div class="col-md-12">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <div class="input-group date pull-center" id="div_datepicker_st">
+                        <input type="text" id="dt_st" class="form-control" placeholder="Select Date" />
+                        <span class="input-group-addon">
+                            <span class="glyphicon glyphicon-calendar"></span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="col-md-3 btn btn-primary" style="display: none;" id="btn_search">Search</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-md-offset-4">
+        <hr />
+    </div>
+    <div class="clearfix"></div>
+    <div class="col-md-12">
+        <div id="chart_div" class="chart col-md-12"></div>
+    </div>
+
+</div>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/FullCalendar/moment.min.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script type="text/javascript">
+    $('#div_datepicker_st').datepicker({
+        format: 'mm-yyyy',
+        viewMode: "months",
+        minViewMode: "months"
+    }).on('changeDate', function (ev) {
+        // alert($("#dt_st").val());
+        $("#btn_search").show();
+    });
+    var jsondata = [];
+    function drawChart() {
+        var data = google.visualization.arrayToDataTable([
+            ['Year', 'Sales', 'Expenses', 'Profit'],
+            ['2014', 1000, 400, 200],
+            ['2015', 1000, 400, 200],
+            ['2016', 1000, 400, 200],
+            ['2017', 1000, 400, 200],
+            ['2018', 1000, 400, 200],
+            ['2019', 1170, 460, 250],
+            ['2020', 660, 1120, 300],
+            ['2021', 1030, 540, 350]
+        ]);
+
+        var options = {
+            chart: {
+                title: 'Company Performance',
+                subtitle: 'Sales, Expenses, and Profit: 2014-2017'
+            },
+            bars: 'horizontal', // Required for Material Bar Charts.
+            hAxis: { format: 'decimal' },
+            height: 400,
+            colors: ['#1b9e77', '#d95f02', '#7570b3']
+        };
+
+        var chart = new google.charts.Bar(document.getElementById('chart_div'));
+
+        chart.draw(data, google.charts.Bar.convertOptions(options));
+
+        
+    }
+    $("#btn_search").click(function () {
+        var searchmonth = $("#dt_st").val().split('-')[0];
+        var searchyear = $("#dt_st").val().split('-')[1];
+        var searchdate = new Date(searchyear, searchmonth - 1, 1);
+       
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("GetChartData", "Chart")',
+            data: { searchdate: searchdate.toISOString() },
+            dataType: "json",
+            error: function (xhr, status, error) {
+
+            },
+            success: function (response) {
+                jsondata = response;
+                google.charts.load('current', { 'packages': ['bar'] });
+                google.charts.setOnLoadCallback(drawChart);
+
+            
+            }
+        });
+
+    });
+
+</script>

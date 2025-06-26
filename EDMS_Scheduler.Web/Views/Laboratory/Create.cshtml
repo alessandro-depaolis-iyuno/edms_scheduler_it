@@ -1,0 +1,72 @@
+﻿@model EDMS_Scheduler.Model.Laboratorio
+
+@{
+    
+    Layout = null;
+}
+
+
+
+@using (Html.BeginForm()) {
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+
+    <fieldset>
+        <legend>Dubbing Room</legend>
+
+        <div class="editor-label">
+            @Html.Label("Description")
+        </div>
+        <div class="editor-field">
+            @Html.EditorFor(model => model.Descrizione)
+            @Html.ValidationMessageFor(model => model.Descrizione)
+        </div>
+
+        <div class="editor-label">
+            @Html.Label("Active")
+        </div>
+        <div class="editor-field">
+            @Html.EditorFor(model => model.isActive)
+            @Html.ValidationMessageFor(model => model.isActive)
+        </div>
+
+        <p>
+            <input type="submit" value="Create" id="Create" />
+        </p>
+        <br />
+        <div id="message"></div>
+    </fieldset>
+}
+
+
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}
+<script type="text/javascript">
+    $(document).ready(function () {
+        $("#Create").click(function () {
+            var $form = $(this).parents('form');
+
+            $.ajax({
+                type: "POST",
+                url: $form.attr('action'),
+                data: $form.serialize(),
+                error: function (xhr, status, error) {
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+                },
+                success: function (response) {
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+
+                }
+            });
+
+            return false;
+        });
+    }
+          );
+
+
+</script>

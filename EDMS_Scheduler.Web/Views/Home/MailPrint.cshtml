@@ -1,0 +1,134 @@
+﻿@using System.Globalization
+@{
+    Layout = null;
+}
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+          "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+
+<html>
+<head>
+    <style>
+        .sdifontlabel {
+            font-size: 1em;
+            /*font-family: "Segoe UI", Verdana, Helvetica, Sans-Serif;*/
+            font-family: ModaerneHeavy;
+        }
+
+        .sdifont {
+            font-size: 0.9em;
+            /*font-family: "Segoe UI", Verdana, Helvetica, Sans-Serif;*/
+            font-family: ModaerneHeavy;
+        }
+    </style>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <meta name="viewport" content="width=device-width" />
+    <title>NewPrint</title>
+    <script src="~/Scripts/jquery-2.1.4.js"></script>
+    <script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+
+    <script language="javascript" type="text/javascript">
+
+
+        $(document).ready(function () {
+
+            @*var imageUrl = '@Url.Action("Print", "Home", new {datastart = ViewBag.datastart})';*@
+            var imageUrl = '@Url.Action("MailPrint", "Home")';
+            var imgs = null;
+            if ($.browser.msie) {
+                var browserMsg = "Your browser does not support Base64 image"
+                $("#divBrowserInfo").html(browserMsg);
+
+
+            }
+
+            var displayImage = function (base64Data) {
+                var imag = "<img "
+                    + "src='" + "data:image/jpg;base64,"
+                    + base64Data + "'/>";
+
+                $("#divImageHolder").html(imag);
+                // window.print();
+                //window.close();
+            };
+
+
+            if (imgs != null) {
+                displayImage(imgs.base64imgage);
+                return;
+            }
+
+            $.ajax({
+                cache: false,
+                type: "GET",
+                url: imageUrl,
+                contentType: 'application/json',
+                dataType: "json",
+                success: function (data) {
+                    imgs = data;
+                    displayImage(imgs.base64imgage);
+                },
+                error: function (xhr) {
+                    alert("Error occurred while loading the image. "
+                        + xhr.responseText);
+                }
+            });
+
+
+        });
+    </script>
+</head>
+<body>
+    <br /><br />
+    <div style="text-align: right" class="col-md-12" id="divprint">
+
+        <div style="text-align: right" class="col-md-3">
+            <a href="#" id="print" class="btn btn-success"><span class="glyphicon glyphicon-print"> Print</span></a>
+            <br />
+        </div>
+        <div class="col-md-9 text-center">
+
+            <h2 class="">
+                @ViewBag.Dataprint
+            </h2>
+
+        </div>
+    </div>
+    <br /><br />
+    <div id="divBrowserInfo"></div>
+    <div id="divImageHolder"></div>
+
+</body>
+<script>
+    (function () {
+
+        var beforePrint = function () {
+            $("#divprint").hide();
+        };
+
+        var afterPrint = function () {
+            $("#divprint").show();
+        };
+
+        if (window.matchMedia) {
+            var mediaQueryList = window.matchMedia('print');
+            mediaQueryList.addListener(function (mql) {
+                if (mql.matches) {
+                    beforePrint();
+                } else {
+                    afterPrint();
+                }
+            });
+        }
+
+        window.onbeforeprint = beforePrint;
+        window.onafterprint = afterPrint;
+
+    }());
+    $("#print").click(function () {
+
+        window.print();
+    });
+</script>
+</html>

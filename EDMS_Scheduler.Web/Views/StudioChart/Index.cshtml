@@ -1,0 +1,1057 @@
+﻿@{
+    ViewBag.Title = "Studio Capacity by Office";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<link href="~/Content/fontawesome6/css/all.css" rel="stylesheet" />
+<link href="~/Content/Fullcalendar/fullcalendar.css" rel="stylesheet" />
+<link href="~/Scripts/DataTables_Full/DataTables-1.10.22/css/dataTables.bootstrap.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/Select/css/select.dataTables.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/FixedHeader/css/fixedHeader.dataTables.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/Buttons/css/buttons.dataTables.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+
+<style>
+    /* Classe personalizzata per input di dimensione extra small */
+    .input-xs {
+        height: 24px;
+        padding: 1px 5px;
+        font-size: 12px;
+        line-height: 1.5;
+        border-radius: 3px;
+    }
+
+    /* Ridimensiona i datepicker in particolare */
+    .date-picker.input-xs {
+        width: 100px;
+    }
+
+    /* Adatta anche il dropdown del datepicker */
+    .datepicker-dropdown {
+        font-size: 12px;
+    }
+    /* Stile per pulsanti più piccoli */
+    .fc-toolbar .btn-primary {
+        padding: 3px 8px;
+        font-size: 12px;
+    }
+
+    .fc-toolbar .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    /* Stile per il pulsante "list" che appare sull'ultima riga */
+    .fc-toolbar .fc-listMonth-button {
+        margin-top: 2px;
+    }
+
+    /* Stile per i pulsanti prev/next */
+    .fc-toolbar .fc-prev-button,
+    .fc-toolbar .fc-next-button {
+        padding: 3px 6px;
+    }
+
+    body, html {
+        /*background: #181E24;*/
+    }
+
+    .btn-primary.active {
+        background-color: #f10505 !important;
+        border-color: #f10505 !important;
+    }
+
+    .pointer {
+        cursor: pointer;
+    }
+
+    .office-panel {
+        margin-bottom: 20px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .office-header {
+        background-color: #f5f5f5;
+        padding: 10px 15px;
+        cursor: pointer;
+        border-bottom: 1px solid #ddd;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .office-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .office-body {
+        padding: 15px;
+        display: none; /* Nascosto di default */
+    }
+
+        .office-body.show {
+            display: block;
+        }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-bottom: 20px;
+    }
+
+    .datatable-container {
+        margin-top: 15px;
+        overflow-x: auto;
+    }
+
+    canvas {
+        background: #fff;
+    }
+
+    /* Stile per l'icona di espansione/collasso */
+    .toggle-icon {
+        transition: transform 0.3s ease;
+    }
+
+    .collapsed .toggle-icon {
+        transform: rotate(-90deg);
+    }
+
+    /* Stile per lo spinner di caricamento */
+    #loading-spinner {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(255, 255, 255, 0.7);
+        z-index: 9999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+    }
+
+    .spinner {
+        border: 6px solid #f3f3f3;
+        border-top: 6px solid #3498db;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        animation: spin 1s linear infinite;
+        margin-bottom: 10px;
+    }
+
+    .spinner-text {
+        font-size: 16px;
+        color: #333;
+    }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Stili per il datepicker */
+    .date-range-container {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+
+    .date-picker-group {
+        margin-right: 15px;
+        display: flex;
+        align-items: center;
+    }
+
+        .date-picker-group label {
+            margin-right: 5px;
+            margin-bottom: 0;
+        }
+
+    .date-picker {
+        width: 120px;
+    }
+
+    .apply-dates {
+        margin-left: 10px;
+    }
+</style>
+<div class="col-md-12">
+    <div class="col-md-6">
+        <h2>Studio Capacity by Office </h2>
+    </div>
+    <!-- Data Range Picker -->
+    <div class="col-md-6">
+        <div class="col-md-12" style="margin-top:20px;">
+            <div class="date-range-container">
+                <div class="date-picker-group">
+                    <label for="startDate">Data Inizio:</label>
+                    <input type="text" id="startDate" class="form-control date-picker input-xs" autocomplete="off">
+                </div>
+                <div class="date-picker-group">
+                    <label for="endDate">Data Fine:</label>
+                    <input type="text" id="endDate" class="form-control date-picker input-xs" autocomplete="off">
+                </div>
+                <button id="applyDates" class="btn btn-primary apply-dates btn-xs">Applica</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Spinner di caricamento -->
+<div id="loading-spinner">
+    <div class="spinner"></div>
+    <div class="spinner-text">Caricamento dati in corso...</div>
+</div>
+
+<div class="col-md-12">
+    <div class="fc-toolbar fc-header-toolbar">
+        <div class="fc-left">
+            <div class="btn-group">
+                <button type="button" class="fc-prev-button btn btn-primary pointer" aria-label="prev" id="prev">
+                    <span class="fa fa-chevron-left"></span>
+                </button>
+                <button type="button" class="fc-next-button btn btn-primary pointer" aria-label="next" id="next">
+                    <span class="fa fa-chevron-right"></span>
+                </button>
+            </div>
+        </div>
+        <div class="fc-right">
+            <div class="btn-group">
+                <button type="button" style="margin-left:2px" class="fc-month-button btn btn-primary pointer" id="year">Year</button>
+                <button type="button" style="margin-left:2px" class="fc-month-button btn btn-primary pointer" id="sixmonth">6 Monts</button>
+                <button type="button" style="margin-left:2px" class="fc-month-button btn btn-primary pointer" id="threemonth">3 Mnths</button>
+                <button type="button" style="margin-left:2px" class="fc-month-button btn btn-primary pointer" id="onemonth">Month</button>
+                <button type="button" style="margin-left:2px" class="fc-agendaWeek-button btn btn-primary pointer" id="twoweek">2 Week</button>
+                <button type="button" style="margin-left:2px" class="fc-agendaWeek-button btn btn-primary active pointer" id="week">Week</button>
+                <button type="button" style="margin-left:2px" class="fc-listMonth-button btn btn-primary pointer">list</button>
+            </div>
+        </div>
+        <div class="fc-center"><h4 id="date"></h4></div>
+        <div class="fc-clear"></div>
+    </div>
+
+</div>
+<!-- 1. POSIZIONARE QUESTO CODICE HTML dopo la div con classe "fc-toolbar fc-header-toolbar" e prima del container degli uffici -->
+<div class="col-md-12" style="margin-bottom: 15px;">
+    <div class="chart-type-selector pull-right">
+        <label for="chartType" style="margin-right: 5px; display: inline-block;">Tipo di Grafico:</label>
+        <select id="chartType" class="form-control input-xs" style="width: auto; display: inline-block;">
+            <option value="bar">Barre</option>
+            <option value="line">Linee</option>
+            <option value="radar">Radar</option>
+            <option value="pie">Torta</option>
+            <option value="polarArea">Area Polare</option>
+        </select>
+        <button id="applyChartType" class="btn btn-primary btn-xs" style="margin-left: 5px;">Applica</button>
+    </div>
+</div>
+
+
+<!-- Container for offices panels -->
+<div class="col-md-12" id="offices-container">
+    <!-- Office panels will be dynamically inserted here -->
+</div>
+
+<script src="~/Scripts/moment.js"></script>
+<script src="~/Scripts/bootstrap.js"></script>
+<script src="~/Scripts/chart.min.js"></script>
+<script src="~/Scripts/DataTables/media/js/jquery.dataTables.js"></script>
+<script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/dataTables.bootstrap.js"></script>
+<script src="~/Scripts/DataTables/extensions/Select/js/dataTables.select.js"></script>
+<script src="~/Scripts/DataTables/extensions/FixedHeader/js/fixedHeader.dataTables.js"></script>
+<script src="~/Scripts/DataTables/extensions/Buttons/js/dataTables.buttons.js"></script>
+<script src="~/Scripts/DataTables/extensions/Buttons/js/buttons.html5.js"></script>
+<script src="~/Scripts/DataTables/extensions/JSZip/jszip.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+
+<script>
+    // Variabile globale per il tipo di grafico
+    var currentChartType = 'bar';
+    var lastResponse = null;
+    // Global variables
+    const today = moment();
+    var fromdate = today.startOf('isoWeek').format("YYYY-MM-DD");
+    var todate = today.endOf('isoWeek').format("YYYY-MM-DD");
+    var days = 7;
+    var chartsMap = {}; // Store chart instances by office ID
+    var tablesMap = {}; // Store datatables instances by office ID
+
+    let activities = [
+        { type: 'year',      UOM: 'years', Unit: 1, Days: 2080 },
+        { type: 'sixmonth',  UOM: 'months', Unit: 6, Days: 22*6 },
+        { type: 'threemonth', UOM: 'months', Unit: 3, Days: 22*3 },
+        { type: 'onemonth',   UOM: 'months', Unit: 1, Days: 22 },
+        { type: 'twoweek',    UOM: 'days', Unit: 10, Days: 14 },
+        { type: 'week',       UOM: 'days', Unit: 5, Days: 7 }
+    ];
+
+    $(document).ready(function () {
+        // Inizializza i datepicker
+        initializeDatepickers();
+        $('#applyChartType').click(function () {
+            const newChartType = $('#chartType').val();
+            if (newChartType !== currentChartType) {
+                updateAllCharts(newChartType);
+            }
+        });
+
+        // Get data and populate panels
+        getdata();
+        // Funzione semplificata per aggiornare tutti i grafici con il nuovo tipo
+        function updateAllCharts(newChartType) {
+            // Salva il nuovo tipo di grafico
+            currentChartType = newChartType;
+
+            // Visualizza lo spinner di caricamento
+            showLoading();
+
+            // Destroy all existing charts
+            Object.values(chartsMap).forEach(chart => chart.destroy());
+            chartsMap = {};
+
+            // Ricrea i grafici con il nuovo tipo usando i dati esistenti
+            lastResponse.OfficeData.forEach(officeItem => {
+                const officeId = officeItem.OfficeId;
+                const officeData = officeItem.Data;
+
+                if (officeData.Labels && officeData.Labels.length > 0) {
+                    createChartForOffice(officeId, officeData);
+                }
+            });
+
+            hideLoading();
+        }
+        // Gestione globale dei clic sui pannelli
+        $(document).on('click', '.office-header', function() {
+            var targetBody = $(this).next('.office-body');
+            var isVisible = targetBody.hasClass('show');
+
+            // Toggle della classe show
+            if (isVisible) {
+                targetBody.removeClass('show');
+                $(this).addClass('collapsed');
+            } else {
+                targetBody.addClass('show');
+                $(this).removeClass('collapsed');
+            }
+
+            // Refresh chart dopo che il pannello è visibile
+            var officeId = $(this).data('office-id');
+            if (!isVisible && chartsMap[officeId]) {
+                setTimeout(function() {
+                    if (chartsMap[officeId].resize) {
+                        chartsMap[officeId].resize();
+                    }
+                }, 100);
+            }
+        });
+
+        // Event handler per il pulsante di applicazione date
+        $('#applyDates').click(function() {
+            var startDate = $('#startDate').datepicker('getDate');
+            var endDate = $('#endDate').datepicker('getDate');
+
+            if (startDate && endDate) {
+                fromdate = moment(startDate).format("YYYY-MM-DD");
+                todate = moment(endDate).format("YYYY-MM-DD");
+
+                // Destroy all charts
+                Object.values(chartsMap).forEach(chart => chart.destroy());
+                chartsMap = {};
+
+                // Get fresh data
+                getdata();
+            } else {
+                alert("Seleziona entrambe le date per applicare il filtro");
+            }
+        });
+    });
+
+    function initializeDatepickers() {
+        // Imposta il formato dei datepicker
+        $('.date-picker').datepicker({
+            format: 'dd/mm/yyyy',
+            autoclose: true,
+            todayHighlight: true,
+            language: 'it',
+            weekStart: 1
+        });
+
+        // Imposta le date iniziali
+        $('#startDate').datepicker('setDate', moment(fromdate).toDate());
+        $('#endDate').datepicker('setDate', moment(todate).toDate());
+    }
+
+    //function createOfficePanels(offices) {
+    //    const container = $('#offices-container');
+    //    container.empty();
+
+    //    offices.forEach((office, index) => {
+    //        const panel = $(`
+    //            <div class="office-panel" data-office-id="${office.id}">
+    //                <div class="office-header ${index > 0 ? 'collapsed' : ''}" data-office-id="${office.id}">
+    //                    <h3 class="office-title">${office.name}</h3>
+    //                    <i class="fa fa-angle-down toggle-icon"></i>
+    //                </div>
+    //                <div class="office-body ${index === 0 ? 'show' : ''}">
+    //                    <div class="chart-container">
+    //                        <canvas id="chart-${office.id}"></canvas>
+    //                    </div>
+    //                    <div class="datatable-container">
+    //                        <div id="grid-${office.id}"></div>
+    //                    </div>
+    //                </div>
+    //            </div>
+    //        `);
+
+    //        container.append(panel);
+    //    });
+    //}
+        function createOfficePanels(offices) {
+            const container = $('#offices-container');
+            container.empty();
+
+            // Ordina gli uffici per posizione
+            offices.sort((a, b) => a.position - b.position);
+
+            offices.forEach((office, index) => {
+                const panel = $(`
+            <div class="office-panel" data-office-id="${office.id}">
+                <div class="office-header ${index > 0 ? 'collapsed' : ''}" data-office-id="${office.id}">
+                    <h3 class="office-title">${office.name}</h3>
+                    <i class="fa fa-angle-down toggle-icon"></i>
+                </div>
+                <div class="office-body ${index === 0 ? 'show' : ''}">
+                    <div class="chart-container">
+                        <canvas id="chart-${office.id}"></canvas>
+                    </div>
+                    <div class="datatable-container">
+                        <div id="grid-${office.id}"></div>
+                    </div>
+                </div>
+            </div>
+        `);
+
+                container.append(panel);
+            });
+        }
+    function showLoading() {
+        $('#loading-spinner').show();
+    }
+
+    function hideLoading() {
+        $('#loading-spinner').hide();
+    }
+
+
+function logDataForDebugging(response) {
+    console.log("Offices in ordine di Position:",
+        response.Offices.map(o => `${o.name} (Position: ${o.position})`));
+
+    // Verifica i servizi nel primo ufficio
+    if (response.OfficeData && response.OfficeData.length > 0) {
+        const firstOffice = response.OfficeData[0];
+        console.log(`Servizi per ${response.Offices.find(o => o.id === firstOffice.OfficeId)?.name}:`);
+
+        console.log("ServicesBgColor (dovrebbero essere ordinati per Position):",
+            firstOffice.Data.ServicesBgColor.map(s => `${s.Service} (Position: ${s.Position})`));
+
+        // Verifica i laboratori e i loro servizi
+        console.log("Studios (ordinati per Position):",
+            firstOffice.Data.Labels.map(l => `${l.Name} (Position: ${l.Position}, ServicePosition: ${l.ServicePosition})`));
+
+        // Verifica i dati per il primo studio
+        if (firstOffice.Data.DataSet && firstOffice.Data.DataSet.length > 0) {
+            const firstStudio = firstOffice.Data.DataSet[0];
+            console.log(`Valori per ${firstStudio.Label}:`,
+                firstStudio.values.map(v => `${v.key} (Position: ${v.position}): ${v.values}`));
+        }
+    }
+}
+// Modifica anche la funzione getdata() per memorizzare i dati
+function getdata() {
+    showLoading();
+
+    $.ajax({
+        type: "POST",
+        url: '@Url.Action("getstudiokpisbyoffice", "StudioChart", new{area= "Charts" })',
+        data: {
+            from: fromdate,
+            to: todate
+        },
+        success: function (response) {
+            // Memorizza la risposta per poterla riutilizzare
+            lastResponse = response;
+
+            const formattedStartDate = moment(fromdate).format("DD/MM/YYYY");
+            const formattedEndDate = moment(todate).format("DD/MM/YYYY");
+            $("#date").html(formattedStartDate + " - " + formattedEndDate);
+
+            // Crea pannelli per ogni ufficio
+            createOfficePanels(response.Offices);
+
+            // Crea grafici e tabelle per ogni ufficio
+            response.OfficeData.forEach(officeItem => {
+                const officeId = officeItem.OfficeId;
+                const officeData = officeItem.Data;
+
+                if (officeData.Labels && officeData.Labels.length > 0) {
+                    createChartForOffice(officeId, officeData);
+                    createTableForOffice(officeId, officeData);
+                } else {
+                    // No data for this office
+                    $(`#chart-${officeId}`).parent().html('<div class="alert alert-info">No studio data available for this office</div>');
+                }
+            });
+
+            hideLoading();
+        },
+        error: function (xhr, status, error) {
+            hideLoading();
+            console.error("Error details:", xhr, status, error);
+            if (xhr.status == 403) {
+                alert("You don't have the permission to do this");
+            } else {
+                alert("Error loading data: " + error);
+            }
+        }
+    });
+}
+    // Modifica la funzione getdata per includere il logging
+    function getdataold() {
+        showLoading();
+
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("getstudiokpisbyoffice", "StudioChart", new{area= "Charts" })',
+            data: {
+                from: fromdate,
+                to: todate
+            },
+            success: function (response) {
+                const formattedStartDate = moment(fromdate).format("DD/MM/YYYY");
+                const formattedEndDate = moment(todate).format("DD/MM/YYYY");
+                $("#date").html(formattedStartDate + " - " + formattedEndDate);
+
+                // Aggiungi logging per debug
+                console.log("Risposta completa dal server:", response);
+                logDataForDebugging(response);
+
+                // Crea pannelli per ogni ufficio
+                createOfficePanels(response.Offices);
+
+                // Crea grafici e tabelle per ogni ufficio
+                response.OfficeData.forEach(officeItem => {
+                    const officeId = officeItem.OfficeId;
+                    const officeData = officeItem.Data;
+
+                    if (officeData.Labels && officeData.Labels.length > 0) {
+                        // Log per verificare l'ordine dei servizi
+                        console.log(`Servizi per ufficio ${officeId} (prima della creazione grafico):`,
+                            officeData.ServicesBgColor.map(s => `${s.Service} (Position: ${s.Position})`));
+
+                        createChartForOffice(officeId, officeData);
+                        createTableForOffice(officeId, officeData);
+                    } else {
+                        // No data for this office
+                        $(`#chart-${officeId}`).parent().html('<div class="alert alert-info">No studio data available for this office</div>');
+                    }
+                });
+
+                hideLoading();
+            },
+            error: function (xhr, status, error) {
+                hideLoading();
+                console.error("Error details:", xhr, status, error);
+                if (xhr.status == 403) {
+                    alert("You don't have the permission to do this");
+                } else {
+                    alert("Error loading data: " + error);
+                }
+            }
+        });
+    }
+
+    // Modifica alla funzione createChartForOffice per assicurarsi che l'ordinamento sia corretto
+    function createChartForOffice(officeId, officeData) {
+        console.log(`Creazione grafico per ufficio ${officeId} di tipo ${currentChartType}`);
+
+        // Clean up previous chart if exists
+        if (chartsMap[officeId]) {
+            chartsMap[officeId].destroy();
+        }
+
+        const ctx = document.getElementById(`chart-${officeId}`);
+        if (!ctx) {
+            console.error(`Canvas element chart-${officeId} not found`);
+            return;
+        }
+
+        const context2d = ctx.getContext('2d');
+
+        // Ordina Labels per ServicePosition e poi per Position
+        officeData.Labels.sort((a, b) => {
+            if (a.ServicePosition !== b.ServicePosition) {
+                return a.ServicePosition - b.ServicePosition;
+            }
+            return a.Position - b.Position;
+        });
+
+        // Aggiorna anche l'ordinamento dei dataset
+        officeData.DataSet.sort((a, b) => {
+            const labelA = officeData.Labels.find(l => l.Name === a.Label);
+            const labelB = officeData.Labels.find(l => l.Name === b.Label);
+
+            if (!labelA || !labelB) return 0;
+
+            if (labelA.ServicePosition !== labelB.ServicePosition) {
+                return labelA.ServicePosition - labelB.ServicePosition;
+            }
+            return labelA.Position - labelB.Position;
+        });
+
+        // Ordina i servizi per Position
+        officeData.ServicesBgColor.sort((a, b) => a.Position - b.Position);
+
+        // Configurazione dati e opzioni in base al tipo di grafico
+        let chartData = {};
+        let chartOptions = {};
+
+        // Per grafici a torta e area polare, organizziamo i dati diversamente
+        if (currentChartType === 'pie' || currentChartType === 'polarArea') {
+            // In questi grafici, mostriamo i servizi per un solo studio alla volta
+            // Prendiamo il primo studio per default
+            const firstStudio = officeData.DataSet[0];
+
+            chartData = {
+                labels: officeData.ServicesBgColor.map(s => s.Service),
+                datasets: [{
+                    label: firstStudio ? firstStudio.Label : 'Servizi',
+                    data: [],
+                    backgroundColor: officeData.ServicesBgColor.map(s => s.BgColor),
+                    borderColor: officeData.ServicesBgColor.map(s => s.BgColor),
+                    borderWidth: 1
+                }]
+            };
+
+            // Popoliamo i dati per ogni servizio
+            officeData.ServicesBgColor.forEach(serviceInfo => {
+                if (firstStudio) {
+                    const serviceValue = firstStudio.values.find(v => v.key === serviceInfo.Service);
+                    chartData.datasets[0].data.push(serviceValue ? serviceValue.values : 0);
+                }
+            });
+
+            chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                return `${label}: ${value.toFixed(1)} ore`;
+                            }
+                        }
+                    }
+                }
+            };
+        } else {
+            // Per grafici a barre, linee e radar
+            chartData = {
+                labels: officeData.Labels.map(studio => studio.Name),
+                datasets: []
+            };
+
+            // Crea un dataset per ogni servizio nell'ordine corretto
+            officeData.ServicesBgColor.forEach(serviceInfo => {
+                const dataset = {
+                    label: serviceInfo.Service,
+                    data: [],
+                    backgroundColor: serviceInfo.BgColor,
+                    borderColor: serviceInfo.BgColor,
+                    borderWidth: 1,
+                    position: serviceInfo.Position,
+                    // Configurazioni specifiche per tipo di grafico
+                    fill: currentChartType === 'line' ? false : true,
+                    tension: currentChartType === 'line' ? 0.4 : 0
+                };
+
+                // Per ogni studio, trova il valore di questo servizio
+                officeData.DataSet.forEach(studioData => {
+                    const serviceValue = studioData.values.find(v => v.key === serviceInfo.Service);
+                    dataset.data.push(serviceValue ? serviceValue.values : 0);
+                });
+
+                chartData.datasets.push(dataset);
+            });
+
+            // Assicurati che i dataset nel grafico mantengano l'ordine corretto dei servizi
+            chartData.datasets.sort((a, b) => a.position - b.position);
+
+            // Prima di creare il grafico, calcola il valore massimo per la scala
+            let maxValue = 0;
+            officeData.DataSet.forEach(studioData => {
+                const studioTotal = studioData.values.reduce((sum, v) => sum + v.values, 0);
+                if (studioTotal > maxValue) maxValue = studioTotal;
+            });
+
+            // Arrotonda il massimo al multiplo di 50 superiore per una scala ordinata
+            maxValue = Math.ceil(maxValue / 50) * 50;
+
+            chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            sort: function (a, b) {
+                                const datasetA = chartData.datasets.find(d => d.label === a.text);
+                                const datasetB = chartData.datasets.find(d => d.label === b.text);
+                                return (datasetA?.position || 0) - (datasetB?.position || 0);
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                const label = context.dataset.label || '';
+                                const value = context.raw || 0;
+                                return `${label}: ${value.toFixed(1)} ore`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: currentChartType === 'bar',
+                        title: {
+                            display: true,
+                            text: 'Studios'
+                        }
+                    },
+                    y: {
+                        stacked: currentChartType === 'bar',
+                        max: maxValue,
+                        title: {
+                            display: true,
+                            text: 'Ore'
+                        }
+                    }
+                }
+            };
+
+            // Per i grafici radar non usiamo le scale x e y
+            if (currentChartType === 'radar') {
+                delete chartOptions.scales;
+            }
+        }
+
+        // Create chart
+        chartsMap[officeId] = new Chart(context2d, {
+            type: currentChartType,
+            data: chartData,
+            options: chartOptions
+        });
+    }
+    function createChartForOfficeOld(officeId, officeData) {
+        console.log(`Creazione grafico per ufficio ${officeId}`);
+
+        // Clean up previous chart if exists
+        if (chartsMap[officeId]) {
+            chartsMap[officeId].destroy();
+        }
+
+        const ctx = document.getElementById(`chart-${officeId}`);
+        if (!ctx) {
+            console.error(`Canvas element chart-${officeId} not found`);
+            return;
+        }
+
+        const context2d = ctx.getContext('2d');
+
+        // IMPORTANTE: Log per verificare l'ordinamento prima di creare il grafico
+        console.log("Labels prima dell'ordinamento:",
+            officeData.Labels.map(l => `${l.Name} (Position: ${l.Position})`));
+        console.log("ServicesBgColor prima dell'ordinamento:",
+            officeData.ServicesBgColor.map(s => `${s.Service} (Position: ${s.Position})`));
+
+        // Ordina Labels per ServicePosition e poi per Position
+    officeData.Labels.sort((a, b) => {
+        if (a.ServicePosition !== b.ServicePosition) {
+            return a.ServicePosition - b.ServicePosition;
+        }
+        return a.Position - b.Position;
+    });
+
+    // Aggiorna anche l'ordinamento dei dataset
+    officeData.DataSet.sort((a, b) => {
+        const labelA = officeData.Labels.find(l => l.Name === a.Label);
+        const labelB = officeData.Labels.find(l => l.Name === b.Label);
+
+        if (!labelA || !labelB) return 0;
+
+        if (labelA.ServicePosition !== labelB.ServicePosition) {
+            return labelA.ServicePosition - labelB.ServicePosition;
+        }
+        return labelA.Position - labelB.Position;
+    });
+
+        // 3. Ordina i servizi per Position
+        officeData.ServicesBgColor.sort((a, b) => a.Position - b.Position);
+
+        // Log dopo l'ordinamento
+        console.log("Labels dopo l'ordinamento:",
+            officeData.Labels.map(l => `${l.Name} (Position: ${l.Position})`));
+        console.log("ServicesBgColor dopo l'ordinamento:",
+            officeData.ServicesBgColor.map(s => `${s.Service} (Position: ${s.Position})`));
+
+        // Ottieni l'elenco dei servizi nell'ordine corretto
+        const orderedServices = officeData.ServicesBgColor.map(s => s.Service);
+
+        // Prepara i dati del grafico
+        const chartData = {
+            labels: officeData.Labels.map(studio => studio.Name),
+            datasets: []
+        };
+
+        // Crea un dataset per ogni servizio nell'ordine corretto
+        officeData.ServicesBgColor.forEach(serviceInfo => {
+            const dataset = {
+                label: serviceInfo.Service,
+                backgroundColor: serviceInfo.BgColor,
+                data: [],
+                position: serviceInfo.Position // Memorizza position per l'ordinamento
+            };
+
+            // Per ogni studio, trova il valore di questo servizio
+            officeData.DataSet.forEach(studioData => {
+                // Cerca il valore per questo servizio
+                const serviceValue = studioData.values.find(v => v.key === serviceInfo.Service);
+                dataset.data.push(serviceValue ? serviceValue.values : 0);
+            });
+
+            chartData.datasets.push(dataset);
+        });
+
+        // Assicurati che i dataset nel grafico mantengano l'ordine corretto dei servizi
+        chartData.datasets.sort((a, b) => a.position - b.position);
+
+        // Log dei dataset prima di creare il grafico
+        console.log("Dataset ordinati prima di creare il grafico:",
+            chartData.datasets.map(ds => `${ds.label} (Position: ${ds.position})`));
+        // Prima di creare il grafico, calcola il valore massimo dai dati
+        let maxValue = 0;
+        officeData.DataSet.forEach(studioData => {
+            const studioTotal = studioData.values.reduce((sum, v) => sum + v.values, 0);
+            if (studioTotal > maxValue) maxValue = studioTotal;
+        });
+        // Arrotonda il massimo al multiplo di 50 superiore per una scala ordinata
+        maxValue = Math.ceil(maxValue / 50) * 50;
+        // Create chart
+        chartsMap[officeId] = new Chart(context2d, {
+            type: 'bar',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        stacked: true,
+                    },
+                    y: {
+                        stacked: true,
+                        max: maxValue//23 * activities.find(act => act.type == $(".active").attr("id")).Days
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        // Assicurati che l'ordine della legenda corrisponda all'ordine dei servizi
+                        labels: {
+                            sort: function(a, b) {
+                                const datasetA = chartData.datasets.find(d => d.label === a.text);
+                                const datasetB = chartData.datasets.find(d => d.label === b.text);
+                                return (datasetA?.position || 0) - (datasetB?.position || 0);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    function createTableForOffice(officeId, officeData) {
+            const container = $(`#grid-${officeId}`);
+            if (!container.length) {
+                console.error(`Grid container grid-${officeId} not found`);
+                return;
+            }
+
+            container.empty();
+
+            // Create table element
+            const table = $('<table class="table table-striped table-bordered" style="width:100%"></table>');
+            container.append(table);
+
+            // Ordina i servizi per Position
+            const orderedServiceObjects = [...officeData.ServicesBgColor].sort((a, b) => a.Position - b.Position);
+            const services = orderedServiceObjects.map(s => s.Service);
+
+            // Create headers
+            const thead = $('<thead></thead>');
+            const headerRow = $('<tr></tr>');
+            headerRow.append('<th>Studio</th>');
+
+            services.forEach(service => {
+                headerRow.append(`<th>${service}</th>`);
+            });
+
+            headerRow.append('<th>Total</th>'); // Aggiungi la colonna del totale
+
+            thead.append(headerRow);
+            table.append(thead);
+
+            // Create table body
+            const tbody = $('<tbody></tbody>');
+
+            // Ordina i laboratori prima per ServicePosition e poi per Position
+            const orderedStudios = [...officeData.DataSet].sort((a, b) => {
+                const labelA = officeData.Labels.find(l => l.Name === a.Label);
+                const labelB = officeData.Labels.find(l => l.Name === b.Label);
+
+                if (!labelA || !labelB) return 0;
+
+                // Prima ordinamento per ServicePosition
+                if (labelA.ServicePosition !== labelB.ServicePosition) {
+                    return labelA.ServicePosition - labelB.ServicePosition;
+                }
+
+                // Poi ordinamento per Position all'interno dello stesso servizio
+                return labelA.Position - labelB.Position;
+            });
+
+            orderedStudios.forEach(studioData => {
+                const row = $('<tr></tr>');
+                row.append(`<td>${studioData.Label}</td>`);
+
+                let totalHours = 0;
+
+                // Aggiungi i valori per ogni servizio nell'ordine corretto
+                services.forEach(service => {
+                    // Ordina i valori per position del servizio
+                    const orderedValues = [...studioData.values].sort((a, b) => a.position - b.position);
+
+                    // Trova il valore per questo servizio
+                    const serviceData = orderedValues.find(v => v.key === service);
+                    const value = serviceData ? serviceData.values : 0;
+                    totalHours += value;
+                    row.append(`<td>${value.toFixed(1)}</td>`);
+                });
+
+                // Aggiungi la cella del totale
+                row.append(`<td><strong>${totalHours.toFixed(1)}</strong></td>`);
+
+                tbody.append(row);
+            });
+
+            table.append(tbody);
+
+            // Initialize DataTable
+            if (tablesMap[officeId]) {
+                tablesMap[officeId].destroy();
+            }
+
+            tablesMap[officeId] = table.DataTable({
+                paging: false,
+                searching: true,
+                info: true,
+                dom: 'Bfrtip',
+                buttons: [
+                    'copy', 'excel', 'pdf'
+                ],
+                order: [] // Disabilita l'ordinamento iniziale per mantenere l'ordine preimpostato
+            });
+        }
+
+    $(".pointer").click(function () {
+        $(".active").removeClass("active");
+        $(this).toggleClass("active");
+        var mydata = activities.find(act => act.type == $(this).attr("id"));
+
+        // Update date range based on selected period
+        fromdate = today.clone().startOf('isoWeek').format("YYYY-MM-DD");
+        todate = today.clone().add(mydata.Unit, mydata.UOM).endOf('isoWeek').format("YYYY-MM-DD");
+
+        // Aggiorna i datepicker
+        $('#startDate').datepicker('setDate', moment(fromdate).toDate());
+        $('#endDate').datepicker('setDate', moment(todate).toDate());
+
+        // Destroy all charts
+        Object.values(chartsMap).forEach(chart => chart.destroy());
+        chartsMap = {};
+
+        // Get fresh data
+        getdata();
+    });
+
+    // Add event handlers for next/prev buttons
+    $("#next").click(function() {
+        const activeButton = $(".active").attr("id");
+        const mydata = activities.find(act => act.type === activeButton);
+
+        // Move to next period
+        fromdate = moment(fromdate).add(mydata.Unit, mydata.UOM).format("YYYY-MM-DD");
+        todate = moment(todate).add(mydata.Unit, mydata.UOM).format("YYYY-MM-DD");
+
+        // Aggiorna i datepicker
+        $('#startDate').datepicker('setDate', moment(fromdate).toDate());
+        $('#endDate').datepicker('setDate', moment(todate).toDate());
+
+        // Destroy all charts
+        Object.values(chartsMap).forEach(chart => chart.destroy());
+        chartsMap = {};
+
+        // Get fresh data
+        getdata();
+    });
+
+    $("#prev").click(function() {
+        const activeButton = $(".active").attr("id");
+        const mydata = activities.find(act => act.type === activeButton);
+
+        // Move to previous period
+        fromdate = moment(fromdate).subtract(mydata.Unit, mydata.UOM).format("YYYY-MM-DD");
+        todate = moment(todate).subtract(mydata.Unit, mydata.UOM).format("YYYY-MM-DD");
+
+        // Aggiorna i datepicker
+        $('#startDate').datepicker('setDate', moment(fromdate).toDate());
+        $('#endDate').datepicker('setDate', moment(todate).toDate());
+
+        // Destroy all charts
+        Object.values(chartsMap).forEach(chart => chart.destroy());
+        chartsMap = {};
+
+        // Get fresh data
+        getdata();
+    });
+</script>

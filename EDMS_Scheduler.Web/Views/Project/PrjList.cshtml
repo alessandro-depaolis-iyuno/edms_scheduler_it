@@ -1,0 +1,203 @@
+﻿@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.GridViewModel
+
+@{
+    ViewBag.Title = "PrjList";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Styles.Render("~/Content/grid")
+<link href="~/Content/themes/base/jquery-ui.css" rel="stylesheet" />
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datetimepicker.css" rel="stylesheet" />
+<link href="~/Content/gridmvc.datepicker.css" rel="stylesheet"/>
+<style >
+    .modal-content {
+        width: inherit;
+        height: inherit;
+        margin: 0 auto;
+        max-height: 98vh;
+    }
+    .modal.modal-wide .modal-dialog {
+  width: 90%;
+}
+.modal-wide .modal-body {
+  overflow-y: auto;
+}
+#myModal .modal-body p { margin-bottom: 900px }
+</style>
+<div class="container-fluid">
+    
+    @Html.Grid(Model.prjList).Columns(
+        c =>
+        {
+            c.Add(model => model.Office).Titled("Office").Filterable(true).SetWidth(100);
+            c.Add(model => model.Titolo).Titled("Title").Filterable(true).SetWidth(100);
+            //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+            c.Add(model => model.Ciente).Titled("Customer").Filterable(true).SetWidth(100);
+            c.Add(model => model.Director).Titled("Director").Filterable(true).SetWidth(100);
+            c.Add(model => model.WO_Number).Titled("Prj Number").Filterable(true).SetWidth(100);
+            c.Add(model => model.CreationDate).Titled("Creation Date").Format("{0:dd/MM/yyyy}").Filterable(true).SetWidth(100);
+            c.Add(model => model.StartDate).Titled("Start Date").Format("{0:dd/MM/yyyy}").Filterable(true).SetWidth(100);
+            c.Add(model => model.EndDate).Titled("End Date").Format("{0:dd/MM/yyyy}").Filterable(true).SetWidth(100);
+            c.Add(model => model.IsClosed).Titled("Closed").Filterable(true).SetWidth(100);
+
+            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                @<b>
+                   @* @Html.ActionLink("Edit", "Edit", "Project", new {idProgetto = d.Id}, new {@class = "modal-link"})*@
+                     @Html.Raw("<div title=\""+d.Titolo + "-" + d.WO_Number+"\" class=\"btn btn-success modal-link\" id=\"PjEdit_" + d.Id + "\"><i class=\"glyphicon glyphicon-edit\"></i > Edit</div>")
+                </b>);
+            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                @<b>
+                    @*@Html.ActionLink("WO List", "WoList", "Project", new {idProgetto = d.Id}, new {@class = "modal-link-wolist",@title=d.Titolo})*@
+                     @Html.Raw("<div title=\"" + d.Titolo + " - " + d.WO_Number + "\" class=\"btn btn-info modal-link-wolist\" id=\"" + d.Id + "\"><i class=\"glyphicon glyphicon-list\"></i > WO List</div>")
+                </b>);
+            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+
+                @<b>
+                    @if (d.Active)
+                    {
+                        @*@Html.ActionLink("Delete", "Delete", "Project", new {idProgetto = d.Id}, new {@class = "modal-link-delete"})*@
+                            @Html.Raw("<div class=\"btn btn-danger modal-link-delete\" id=\"" + d.Id + "\"><i class=\"glyphicon glyphicon-erase\"></i > Delete</div>")
+                    }
+                    else
+                    {
+                        @Html.ActionLink("Undelete", "UnDelete", "Project", new {idProgetto = d.Id}, new {@class = "modal-link-undelete"})
+                    }
+                </b>);
+        }).WithPaging(10).Sortable().WithMultipleFilters()
+
+    @*<div id="myModal" style="display: none;">
+    </div>*@
+    
+</div>
+<div id="myModal" class="modal modal-wide fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="vertical-alignment-helper">
+        <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1000px;left: 300px; margin-left: 0px;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                    <h3 id="myModalLabel"></h3>
+                </div>
+                <div class="modal-body" style="max-height: 800px !important; overflow-y: auto; overflow-x: hidden; min-width: 800px !important">
+                    <div class="col-md-12 text-center" id="modalwait"><img src="~/Images/laoding.gif" style="width: 90px;" /></div>
+                    <div class="row">
+                        <div id="modalbody">
+
+
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/grid")
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script>
+    $('#myModal').on('hidden.bs.modal', function () {
+               location.reload(true);
+                location.href = window.location;
+    });
+    //this script reset modal each time when you click on the link:
+    $(".modal-link").click(function (event) {
+        event.preventDefault();
+        //$("#myModalLabel").html("Edit Project");
+        $("#myModalLabel").html("Edit Project");
+        var url = '@Url.Action("Edit","Project")?idProgetto=' + $(this)[0].id.split('_')[1];
+        $("#modalbody").html("");
+        $("#modalwait").show();
+        $("#modalbody").load(url, function () { $("#modalwait").hide(); });
+        $('#myModal').modal();
+        //$('#myModal').dialog({
+        //    width: 700,
+        //    height: 550,
+        //    modal: true,
+        //    //    position: { at: "right top", of: "#logo_home" },
+        //    close: function() {
+        //        location.reload(true);
+        //        location.href = window.location;
+        //    }
+        //});
+
+    });
+    $(".modal-link-wolist").click(function (event) {
+        event.preventDefault();
+        $("#myModalLabel").html("Work Orders List: " + $(this).attr("title"));
+        $("#modalbody").html("");
+        $("#modalwait").show();
+        var url = '@Url.Action("WoList", "Project")?idProgetto=' + $(this)[0].id;
+        $("#modalbody").load(url, function () { $("#modalwait").hide(); });
+        $('#myModal').modal();
+
+        //$('#myModal').removeData("modal");
+        //$("#myModal").load($(this).attr("href"));
+        //$('#myModal').dialog({
+        //    width: 900,
+        //    height: 550,
+        //    modal: true,
+        //    title: $(this).attr("title"),
+        //    //    position: { at: "right top", of: "#logo_home" },
+        //    close: function() {
+        //        location.reload(true);
+        //        location.href = window.location;
+        //    }
+        //});
+
+    });
+    $(function() {
+
+        $(".modal-link-delete").click(function(event) {
+            if (!confirm('Delete this project? All events will be deleted!')) {
+                return false;
+            }
+
+            event.preventDefault();
+            var url = '@Url.Action("Delete", "Project")?idProgetto=' + $(this)[0].id;
+            $.ajax({
+                type: "POST",
+                url: url,//$(this).attr("href"),
+                // data: $form.serialize(),
+                error: function(xhr, status, error) {
+                    alert(error);
+                },
+                success: function(response) {
+                    alert(response);
+
+                    location.href = window.location;
+                }
+            });
+
+        });
+        $(".modal-link-undelete").click(function(event) {
+            if (!confirm('Undelete this project? All events will be undeleted!')) {
+                return false;
+            }
+
+            event.preventDefault();
+
+            $.ajax({
+                type: "POST",
+                url: $(this).attr("href"),
+                // data: $form.serialize(),
+                error: function(xhr, status, error) {
+                    alert(error);
+                },
+                success: function(response) {
+                    alert(response);
+
+                    location.href = window.location;
+                }
+            });
+
+        });
+    })
+
+</script>

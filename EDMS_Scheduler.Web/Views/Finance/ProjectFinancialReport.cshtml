@@ -1,0 +1,188 @@
+﻿@model IEnumerable<EDMS_Scheduler.Web.Controllers.FinancialReportDTO>
+@using System.Globalization
+@using GridMvc.Html
+@{
+    ViewBag.Title = "ProjectFinancialReport";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<link href="~/Content/themes/base/jquery-ui.css" rel="stylesheet" />
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<style type="text/css">
+    @@media only screen and (max-width: 800px) {
+
+        /* Force table to not be like tables anymore */
+        #no-more-tables table,
+        #no-more-tables thead,
+        #no-more-tables tbody,
+        #no-more-tables th,
+        #no-more-tables td,
+        #no-more-tables tr {
+            display: block;
+        }
+
+            /* Hide table headers (but not display: none;, for accessibility) */
+            #no-more-tables thead tr {
+                position: absolute;
+                top: -9999px;
+                left: -9999px;
+            }
+
+        #no-more-tables tr {
+            border: 1px solid #ccc;
+        }
+
+        #no-more-tables td {
+            /* Behave  like a "row" */
+            border: none;
+            border-bottom: 1px solid #eee;
+            position: relative;
+            padding-left: 50%;
+            white-space: normal;
+            text-align: left;
+        }
+
+            #no-more-tables td:before {
+                /* Now like a table header */
+                position: absolute;
+                /* Top/left values mimic padding */
+                top: 6px;
+                left: 6px;
+                width: 45%;
+                padding-right: 10px;
+                white-space: nowrap;
+                text-align: left;
+                font-weight: bold;
+            }
+
+            /*
+    Label the data
+    */
+            #no-more-tables td:before {
+                content: attr(data-title);
+            }
+    }
+</style>
+@Styles.Render("~/Content/grid")
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/grid")
+
+<script src="~/Scripts/bootstrap.min.js"></script>
+<fieldset>
+    <div class="container">
+        @using (Html.BeginForm("FinancialReportXLS", "Finance", FormMethod.Post, new
+        {
+            @class = "form-horizontal"
+        }))
+        {
+            <div class="form-group row">
+                <br/>
+                <div class="col-md-12">
+                    <button type="submit" class="btn btn-success form-control">Download excel</button>
+                </div>
+            </div>
+        }
+
+    </div>
+    <hr/>
+    
+    <div class="col-md-12 form-group row">
+        <div class="col-md-12">
+            @{
+                
+            }
+            @Html.Grid(Model.ToList()).Columns(
+                c =>
+                {
+                    c.Add(model => model.NavCode).Titled("Navision Code").Filterable(true).Sortable(true).SetWidth(200);
+                    c.Add(model => model.prjcreationdate).Titled("Creation Date").Format("{0:dd/MM/yyyy}").Filterable(true).Sortable(true).SetWidth(100);
+                    //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+                    c.Add(model => model.Customer).Titled("Customer").Filterable(false).SetWidth(200).Sortable(true);
+                    c.Add(model => model.Title).Titled("Title").Filterable(false).SetWidth(100).Sortable(true);
+
+                    c.Add().Encoded(false).Titled("Services").Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                        @<b>
+                            @foreach (var service in d.Services)
+                            {
+                                @Html.Raw("<div>" + service.ServiceDescription + "</div>")
+                            }
+
+                        </b>);
+                    c.Add(model => model.Amount).Titled("Amount").Filterable(false).SetWidth(100).Sortable(true).Filterable(true).RenderValueAs(i => i.Amount.Value.ToString("C", CultureInfo.CreateSpecificCulture("it-IT")));
+                    c.Add(model => model.EDMSCost).Titled("Cost").Filterable(false).SetWidth(100).Sortable(true).Filterable(true).RenderValueAs(i => i.EDMSCost.Value.ToString("C", CultureInfo.CreateSpecificCulture("it-IT")));
+                @*c.Add().Encoded(false).Sanitized(false).Titled("Amount").Filterable(true).SetWidth(100).Sortable(true).RenderValueAs(d =>
+                    @<b>
+                        @Html.Raw(d.Amount.HasValue ? d.Amount.Value.ToString("C", CultureInfo.CreateSpecificCulture("it-IT")) : "0")
+                    </b>
+                    );
+                c.Add().Encoded(false).Sanitized(false).Titled("Costs").Filterable(true).SetWidth(100).Sortable(true).RenderValueAs(d =>
+                    @<b>
+                        @Html.Raw(d.EDMSCost.HasValue ? d.EDMSCost.Value.ToString("C", CultureInfo.CreateSpecificCulture("it-IT")) : "0")
+                    </b>
+                    );*@
+
+                    c.Add(model => model.Status).Titled("Status").Filterable(true).SetWidth(100).Sortable(false);
+                    c.Add(model => model.User).Titled("User").Filterable(true).SetWidth(100).Sortable(false);
+                    c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                        @<b>
+                            @Html.ActionLink("Payment Lines", "PlList", "Finance", new {idProgetto = d.Idprj}, new {@class = "modal-link-wolist"})
+                        </b>);
+                }).WithPaging(30).Sortable()
+            ;
+        </div>
+    </div>
+    <div id="myModal" style="display: none;">
+    </div>
+
+
+</fieldset>
+
+
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/grid")
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/bootstrap.min.js"></script>
+
+<script type="text/javascript">
+    //var tableToExcel = (function() {
+    //    var uri = 'data:application/vnd.ms-excel;base64,', template = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x = "urn:schemas-microsoft-com:office:excel" xmlns = "http://www.w3.org/TR/REC-html40" >  < head > <!--[if gte mso9]><xml >  < x:ExcelWorkbook >  < x:ExcelWorksheets > < x:ExcelWorksheet >  < x:Name > { worksheet } < /x:Name > < x:WorksheetOptions >  < x:DisplayGridlines /  >  < /x:WorksheetOptions > < /x:ExcelWorksheet></x:ExcelWorksheets >  < /x:ExcelWorkbook > < /xml><![endif]--></head >  < body > < table > { table } < /table></body >  < /html > ', base64 = function(s) { return window.btoa(unescape(encodeURIComponent(s))) }, format = function(s, c) { return s.replace(/{(\w+)}/g, function(m, p) { return c[p]; }) }
+    //    return function(table, name) {
+    //        if (!table.nodeType) table = document.getElementById(table);
+    //        var ctx = { worksheet: name || 'Worksheet', table: table.innerHTML }
+    //        window.location.href = uri + base64(format(template, ctx));
+    //    }
+    //})();
+    $("#toxls").click(function () {
+
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("FinancialReportXLS", "Finance")',
+            error: function (xhr, status, error) {
+
+            },
+            success: function (response) {
+
+
+            }
+        });
+    });
+    $(".modal-link-wolist").click(function (event) {
+        event.preventDefault();
+
+        $('#myModal').removeData("modal");
+        $("#myModal").load($(this).attr("href"));
+        $('#myModal').dialog({
+            width: 900,
+            height: 550,
+            modal: true,
+            //title: $(this).attr("title"),
+            //    position: { at: "right top", of: "#logo_home" },
+            close: function () {
+                //location.reload(true);
+                //location.href = window.location;
+            }
+        });
+
+    });
+</script>

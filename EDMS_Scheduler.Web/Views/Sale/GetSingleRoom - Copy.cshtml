@@ -1,0 +1,339 @@
+﻿@model EDMS_Scheduler.Web.Controllers.SingleRoomInfo
+@using System.Globalization
+@using System.Web.Optimization
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title></title>
+    <link href="~/Content/bootstrap.css" rel="stylesheet" />
+    <style>
+        html, body, .container-table {
+            height: 100%;
+            background-color: #000000;
+        }
+
+        .container-table {
+            display: table;
+        }
+
+        .vertical-center-row {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        #logotitle {
+            background-image: url('../../Images/logomini.jpg');
+            background-repeat: no-repeat;
+            height: 95px;
+        }
+
+
+        .modal {
+            position: absolute;
+            top: 50px;
+            bottom: 60px;
+            width: 100%;
+            font-weight: 300;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body onload=" startTime() ">
+
+
+    <div id="divcountdown" class="col-md-12 col-sd-12 text-center" style="color: #000000; background-color: #F4B164; display: none; font-weight: bold; font-size: 1.4em; border-radius: 10px;">Back to current in: <span id="countdown"></span></div>
+    <div id="alternate" style="display: none" class="container container-fluid ">
+
+    </div>
+    <div id="allcontent" class="container container-fluid " style="background-color: #000000;">
+        <br />
+        <div class="col-md-12 col-sd-12" id="testa">
+            <div class="col-md-3">
+             
+                @if (@Model.Resources.Count > 0)
+                {   <img class="img-responsive" src="~/Images/logomini.jpg" />
+                    @*@Html.Raw("<img class=\"img-responsive\" src=\"~/Images/logomini.jpg\" />")*@
+                }
+            </div>
+            <div class="col-md-9">
+                <div class="col-md-12" style="color: #F4B164; font-weight: bold; font-size: 1.9em; float: left; padding-right: 10px;">
+                    <div class="col-md-3" style="font-size: 2.0em; margin-top: -5px;">@Model.Asset</div>
+                    <div class="col-md-9 text-right">
+                        <div class="col-md-12">
+                            <div id="clock"></div><br />
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-12" style="color: #F4B164; font-weight: bold; font-size: 2.0em; float: left; margin-top: -15px; padding-left: 25px;">
+                    @if (@Model.Resources.Count > 0)
+{
+                        @Html.Raw("<b><u>"+@Model.Title+"</u></b>");
+}
+                </div>
+            </div>
+        </div>
+        <div class="container container-table" id="corpo">
+            @if (@Model.Resources.Count > 0)
+            {
+                <div class="row vertical-center-row">
+                    <div class="col-md-12 text-center">
+                        <div style="color: #000000; background-color: #F4B164; font-weight: bold; font-size: 1.4em; border-radius: 10px;">
+                            <h3 style="margin-top: 0px;">Dubbing Director: @Model.Director - Sound Engineer: @Model.SoundEngineer</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="col-md-3">
+                            @*@if (@Model.imgbase64 != null)
+                                {
+                                    <img class="img-thumbnail" src="~/Images/rp1.jpg" />
+                                }
+                                else
+                                {
+
+                                }*@
+                        </div>
+                        <div class="col-md-9">
+                            <table class="table table-striped" style="background-color: #ffffff; border-radius: 10px;">
+                                <tbody>
+                                    @if (@Model.Resources.Count > 10)
+                                    {
+                                        int ncol = 2;
+                                        int col = 1;
+                                        int rows = Model.Resources.Count / 2;
+                                        int row = 0;
+                                        foreach (string r in @Model.Resources)
+                                        {
+                                            if (row < rows)
+                                            {
+                                                if (col % 2 == 1)
+                                                {
+                                                    @Html.Raw("<tr style=\"font-size: 1.4em; border-radius: 10px;\"><td>" + r.ToUpper() + "</td>")
+                                                }
+                                                else
+                                                {
+                                                    @Html.Raw("<td colspan=\"2\">" + r.ToUpper() + "</td></tr>")
+
+                                                }
+                                            }
+                                            else
+                                            {
+                                                @Html.Raw("<tr style=\"font-size: 1.4em; border-radius: 10px;\"><td colspan=\"2\">" + r.ToUpper() + "</td></tr>")
+                                            }
+                                            col++;
+                                            row++;
+                                        }
+
+                                    }
+
+                                    else
+                                    {
+                                        foreach (string r in @Model.Resources)
+                                        {
+                                            @Html.Raw("<tr style=\"font-size: 1.4em; border-radius: 10px;\"><td colspan=\"2\">" + r.ToUpper() + "</td></tr>")
+                                        }
+
+                                    }
+
+
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @*<img class="img-thumbnail" src="~/Images/rp1.jpg" />
+                    if (@Model.imgbase64 != null)
+                    {
+                        <img class="img-thumbnail" src="~/Images/rp1.jpg" />
+                    }*@
+                <img class="img-responsive" src="~/Images/logobw.png" style="width: 90%;height: 90%" />
+            }
+        </div>
+
+
+        <div align="center" id="divvideo" style="display: none">
+
+            <video loop preload="auto" class="embed-responsive-item" id="videoframe" height="480" width="720">
+                <source src="@ViewBag.trailer.ToString().Replace("\\", "\\\\")" type="video/WebM">
+            </video>
+            <button id="play" style="display: none;"></button>
+            <br />
+            <div class="col-md-12">
+                <div class="col-md-3">
+                    <img class="img-responsive" src="~/Images/logomini.jpg" />
+                </div>
+                <div class="col-md-9">
+                    <div class="col-md-12" style="color: #F4B164; font-weight: bold; font-size: 1.9em; float: left; padding-right: 10px;">
+
+                        <div class="col-md-3" style="font-size: 2.0em">ADR 9</div>
+                        <div class="col-md-9">
+                            <div id="clock2"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        <br />
+
+    </div>
+
+
+</body>
+</html>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/moment.js"></script>
+<script>
+    var today = new Date(@System.Convert.ToInt64((DateTime.Now - new DateTime(1970, 1, 1)).TotalMilliseconds));
+    var h = today.getUTCHours();
+    var m = today.getUTCMinutes();
+    var s = today.getUTCSeconds();
+    //var video = document.getElementById("videoframe");
+    //var button = document.getElementById("play");
+    //setTimeout(function () {
+
+    //    $("#play").click();
+    //    $('#divvideo').show();
+    //    $('#testa').hide();
+    //    $('#corpo').hide();
+    cisc
+    //}, 10000);
+    //$('#divvideo').on('show', function () {
+    //    setTimeout(function () {
+    //        $('#divvideo').hide();
+    //        $('#testa').show();
+    //        $('#corpo').show();
+    //    }, 15000);
+    //});
+    //$('#divvideo').on('hide', function () {
+    //    setTimeout(function () {
+    //        $('#divvideo').show();
+    //        $('#testa').hide();
+    //        $('#corpo').hide();
+    //    }, 10000);
+    //});
+    //function vidplay() {
+
+    //    if (video.paused) {
+    //        video.play();
+    //        button.textContent = "||";
+    //    } else {
+    //        video.pause();
+    //        button.textContent = ">";
+    //    }
+    //}
+
+    //$("#play").on('click', function () {
+    //    var video = document.getElementById("videoframe");
+    //    video.play();
+
+    //});
+    (function ($) {
+        $.each(['show', 'hide'], function (i, ev) {
+            var el = $.fn[ev];
+            $.fn[ev] = function () {
+                this.trigger(ev);
+                return el.apply(this, arguments);
+            };
+        });
+    })(jQuery);
+    function startTime() {
+
+        @*var adesso = new Date(@System.Convert.ToInt64((@DateTime.Now.ToLocalTime()- new DateTime(1970, 1, 1)).TotalMilliseconds));*@
+        // var today = new Date(); @*new Date(@System.Convert.ToInt64((DateTime.Now - new DateTime(1970, 1, 1)).TotalMilliseconds));*@
+        //var h = today.getUTCHours();
+        //var m = today.getUTCMinutes();
+        //var s = today.getUTCSeconds();
+        @{CultureInfo ci = new CultureInfo("it-IT");}
+        var giorno = '@string.Format("{3} {0}/{1}/{2}", DateTime.Now.Day.ToString(), DateTime.Now.Month.ToString(), DateTime.Now.Year.ToString(), ci.DateTimeFormat.DayNames[(int)System.DateTime.Now.DayOfWeek].ToUpper())';
+        s += 1;
+        m = checkMinute(s, m);
+      //  m = m.length > 2 ? m.substring(0, 2) : m;
+        h = checkHour(m, h);
+        var ms = checkTime(s);
+        var md = checkTime(m);
+        h = checkTime(h);
+        //$("#clock").html("&nbsp;&nbsp;&nbsp;&nbsp;" + giorno + "&nbsp;&nbsp;&nbsp;&nbsp;" + h + ":" + m + ":" + s);
+        $("#clock").html("&nbsp;&nbsp;&nbsp;&nbsp;" + giorno + "&nbsp;&nbsp;&nbsp;&nbsp;" + h + ":" + md + ":" + ms);
+        //$("#clock2").html("&nbsp;&nbsp;&nbsp;&nbsp;" + giorno + "&nbsp;&nbsp;&nbsp;&nbsp;" + h + ":" + m + ":" + s);
+        //document.getElementById('clock').innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;" + giorno + "&nbsp;&nbsp;&nbsp;&nbsp;" +
+        //h + ":" + m + ":" + s;
+        //document.getElementById('clock2').innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;" + giorno + "&nbsp;&nbsp;&nbsp;&nbsp;" +
+        //    h + ":" + m;// + ":" + s;
+        var t = setTimeout(startTime, 1000);
+    }
+    function checkTime(i) {
+        if (i < 10) { i = "0" + i };  // add zero in front of numbers < 10
+        return i;
+    }
+
+    $(document).ready(function () {
+        setTimeout(function () {
+
+            var url = '@Url.Action("EffectRoom","Sale",new{ idRoom=Model.idRoom})';
+            $("#alternate").load(url, function () {
+                $('#allcontent').hide();
+                $("#divcountdown").show();
+                document.getElementById('countdown').innerHTML = 01 + ":" + 00;
+                startTimer();
+
+                $("#alternate").show();
+            });
+            $("#alternate").show();
+            setTimeout(function () {
+                $('#alternate').fadeToggle(1200, function () { location.reload(); });
+            }, 60000);
+            // $('#allcontent').fadeToggle(1200, function () { location.reload(); });
+            //setTimeout(function() {
+            //    $('#allcontent').show();
+            //    $(".x").hide();
+            //    $('#allcontent').fadeToggle(1200, function () { location.reload(); });
+            //}, 30000);
+
+
+        }, 60000);
+    });
+    function startTimer() {
+        var presentTime = document.getElementById('countdown').innerHTML;
+        var timeArray = presentTime.split(/[:]+/);
+        var m = timeArray[0];
+        var s = checkSecond((timeArray[1] - 1));
+        if (s == 59) { m = m - 1 }
+        //if(m<0){alert('timer completed')}
+
+        document.getElementById('countdown').innerHTML =
+            m + ":" + s;
+        setTimeout(startTimer, 1000);
+    }
+    function checkMinute(sec, min) {
+        if (sec <= 59) {
+            return min;
+        } else {
+            s = 0;
+            return (min + 1);
+        }
+
+    }
+    function checkHour(min, hour) {
+        var ret = min <= 59 ? hour : (hour + 1);
+        // alert(ret);
+        //if (ret.length >= 2) { ret = ret.substring(0,2) };
+        return Number(ret);
+        //return min <= 59 ? hour : (hour + 1);
+    }
+    function checkSecond(sec) {
+        if (sec < 10 && sec >= 0) { sec = "0" + sec }; // add zero in front of numbers < 10
+        if (sec < 0) { sec = "59" };
+        return sec;
+    }
+</script>

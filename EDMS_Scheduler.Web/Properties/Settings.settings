@@ -1,0 +1,48 @@
+﻿<?xml version='1.0' encoding='utf-8'?>
+<SettingsFile xmlns="http://schemas.microsoft.com/VisualStudio/2004/01/settings" CurrentProfile="(Default)" GeneratedClassNamespace="EDMS_Scheduler.Web.Properties" GeneratedClassName="Settings">
+  <Profiles />
+  <Settings>
+    <Setting Name="EDMS_Scheduler_Web_GetSoundEngineer_GetSoundEngineer" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">https://battlenavy.iyuno.com/GetSoundEngineer.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_GetSoundEngineer2_GetSoundEngineer" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">https://battlenavy.iyuno.com/GetSoundEngineer.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_BillingFromExt_BillingFromExt" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">https://battlenavy.iyuno.com/BillingFromExt.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_GetResourcesFromEDMS_GetResources" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">https://battlenavy.iyuno.com/GetResources.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_localhost_GetResources" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://localhost:6072/GetResources.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_GetChartProjectData_GetProjectsData" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://localhost:6072/GetProjectsData.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_RetrieveWOInfoMilan_RetrieveWOInfo" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://edmsmilan.sdimediagroup.com/RetrieveWOInfo.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_NAVRome_BPM_WS" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://plp-enavap-us01.eu.sdimediagroup.com:5047/NAV_EMEA_IT_WS/WS/32451%20SDI%20Media%20Italia%20SRL/Codeunit/BPM_WS</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_GetResourcesFromeEDMSMILAN_GetResources" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://edmsmilan.sdimediagroup.com/GetResources.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_RetrieveWOInfoTest_RetrieveWOInfo" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://localhost:6002/RetrieveWOInfo.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_ResourcesForDayRome_ResourcesForDay" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">https://battlenavy.iyuno.com/resourcesforday.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_Resourcefordaytest_ResourcesForDay" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://localhost:6072/ResourcesForDay.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_ResourcesForDayMilan_ResourcesForDay" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://edmsmilan.sdimediagroup.com/ResourcesForDay.asmx</Value>
+    </Setting>
+    <Setting Name="EDMS_Scheduler_Web_retrievewoinfodemo_RetrieveWOInfo" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">http://edmsdemo.sdimediagroup.com/retrievewoinfo.asmx</Value>
+    </Setting>
+  </Settings>
+</SettingsFile>

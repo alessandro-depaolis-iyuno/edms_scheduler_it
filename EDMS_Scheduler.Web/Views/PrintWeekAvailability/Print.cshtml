@@ -1,0 +1,50 @@
+﻿@using DayPilot.Web.Mvc
+@using DayPilot.Web.Mvc.Data
+@using DayPilot.Web.Mvc.Enums
+@using DayPilot.Web.Mvc.Enums.Scheduler
+@using DayPilot.Web.Mvc.Events.Scheduler
+
+@Styles.Render("~/Content/daypilot")
+@Styles.Render("~/Content/themes/base/css")
+@Styles.Render("~/Content/datetime")
+<script src="~/Scripts/DayPilot/daypilot-all.min.js"></script>
+ <div style="text-align: center;">
+     @Html.DayPilotScheduler("dpsprint", new DayPilotSchedulerConfig
+     {
+         ViewType = DayPilot.Web.Mvc.Enums.Scheduler.ViewType.Resources,
+         BackendUrl = @Url.Action("Backend", "WeekAvailability"),
+         //Height = 1024,
+         HeightSpec = DayPilot.Web.Mvc.Enums.Scheduler.HeightSpec.Auto,
+         HourNameBackColor = "#F0F0F0",
+         CellDuration = 1440,
+         CssOnly = true,
+         CssClassPrefix = "scheduler_white",
+         StartDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day),
+         Days = 7,
+         Width = "2000",
+         CellWidth = 200,
+         EventHeight = 70,
+         //RowHeaderWidth = 160,
+         // ShowToolTip = false,
+         // TreeEnabled = true,
+         DurationBarVisible = true,
+         // Height = 500,
+         CellGroupBy = GroupBy.None,	
+
+         //TimeHeaders = new TimeHeaderCollection
+         //                {
+
+         //                    new TimeHeader(GroupBy.Month)
+         //                },
+         // TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.JavaScript,
+         //TimeRangeSelectedJavaScript = "modal('Home/Create?start=' + start + '&end=' + end + '&resource=' + resource)",
+     Resources = (ResourceCollection)ViewBag.Litarisorse
+     })
+ </div>
+@* <script src="~/Scripts/jquery-2.1.0.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+<script src="~/Scripts/jquery.PrintArea.js"></script>*@
+<script>  
+ //   $('#dpsprint').printElement();
+ 
+  </script>

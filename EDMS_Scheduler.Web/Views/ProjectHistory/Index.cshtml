@@ -1,0 +1,76 @@
+﻿ 
+@{
+    ViewBag.Title = "Home Page";
+}
+@section featured {
+ 
+    @Styles.Render("~/Content/themes/base/css")
+    @Styles.Render("~/Content/datetime")
+
+
+}
+
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<link href="~/Content/typeahead.css" rel="stylesheet" />
+
+<br/>
+<div class="container container-fluid">
+    <div class="col-md-12">
+        <div class="col-md-9">
+            <input type="text" id="search_prj" class="form-control" value="@ViewBag.PrjTitle" placeholder="Select Project"/> <input type="hidden" id="idprj" value="@ViewBag.Idprj"/>
+        </div>
+        <div class="col-md-3">
+            @{
+                if (ViewBag.ViewGrid)
+                {
+                    @Html.DropDownList("Zoom To", (SelectList) ViewBag.ZoomTo, new {@class = "form-control"})
+
+
+                }}
+        </div>
+    </div>
+</div>
+@{
+    
+       <div id="grid"></div>
+    
+}
+ 
+
+<script src="~/Scripts/bootstrap3-typeahead.js"></script>
+<script type="text/javascript">
+    $("#search_prj").typeahead({
+
+        source: function (query, process) {
+            var resources = [];
+            map = {};
+
+            // This is going to make an HTTP post request to the controller
+            return $.get('/Scheduler/GetProgetti', { query: query }, function (data) {
+
+                // Loop through and push to the array
+                $.each(data, function (i, res) {
+                    map[res.Text] = res;
+                    resources.push(res.Text);
+                });
+
+
+                process(resources);
+            });
+        },
+        updater: function (item) {
+
+
+            $("#idprj").val(map[item].ID);
+            return item;
+        },
+        afterSelect: function (obj) {
+            alert('Selected ' + obj);
+            var url = '@Url.Action("HistoryIndex","ProjectHistory")' + "?id=" + $("#idprj").val();
+           // $.post(url);
+            $("#grid").load(url);
+        }
+
+    });
+</script>

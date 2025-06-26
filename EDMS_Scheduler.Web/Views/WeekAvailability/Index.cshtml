@@ -1,0 +1,192 @@
+﻿@using DayPilot.Web.Mvc
+@using DayPilot.Web.Mvc.Data
+@using DayPilot.Web.Mvc.Enums
+@using DayPilot.Web.Mvc.Enums.Scheduler
+@using DayPilot.Web.Mvc.Events.Scheduler
+
+
+@{
+    ViewBag.Title = "Availability";
+}
+@section featured {
+
+}
+@Styles.Render("~/Content/daypilot")
+@Styles.Render("~/Content/themes/base/css")
+@Styles.Render("~/Content/datetime")
+<script src="~/Scripts/DayPilot/daypilot-all.min.js"></script>
+
+<div style="text-align: center;">
+    <table style="width: 100%">
+        <tr>
+            <td style="text-align: right;"><a href="#" id="previous" style="text-decoration: none;">
+                <img src="~/Images/previous.png" /></a>&nbsp;<b>Previous Week</b></td>
+            <td><a class="btnPrint" href="#" id="printDiv">Print</a>
+
+
+            </td>
+            <td style="text-align: left;"><b>Next Week</b>&nbsp;<a href="#" id="next" style="text-decoration: none;">
+                <img src="~/Images/next.png" /></a></td>
+        </tr>
+    </table>
+
+
+</div>
+<div style="background-color: white; text-align: left;">
+
+    @Html.DayPilotBubble("bubble", new DayPilotBubbleConfig
+{
+    CssOnly = true,
+    Theme = "bubble_default",
+    Position = DayPilot.Web.Mvc.Enums.Bubble.BubblePosition.Mouse
+})
+    @Html.DayPilotScheduler("dps", new DayPilotSchedulerConfig
+{
+    BackendUrl = @Url.Action("Backend", "WeekAvailability"),
+  
+    HeightSpec = DayPilot.Web.Mvc.Enums.Scheduler.HeightSpec.Max,
+    HourNameBackColor = "#F0F0F0",
+    ContextMenu = "menu",
+    CssOnly = true,
+    Theme = "scheduler_white",
+    EventMoveHandling = DayPilot.Web.Mvc.Events.Scheduler.EventMoveHandlingType.CallBack,
+    EventResizeHandling = DayPilot.Web.Mvc.Events.Scheduler.EventResizeHandlingType.CallBack,
+    StartDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day),
+    Days = 7,
+    CellDuration = 1440,
+    EventBubble = "bubble",
+
+    CellWidth = 200,
+    EventHeight = 80,
+   
+    ShowToolTip = false,
+     
+    DurationBarVisible = true,
+
+  //  Height = 500,
+    EventClickHandling = DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript,
+    
+    Resources = (ResourceCollection)ViewBag.Litarisorse
+})
+</div>
+
+<div id="printarea" style="display: none;">
+</div>
+ 
+<script src="~/Scripts/jquery-2.1.4.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+ <script src="~/Scripts/bootstrap.min.js"></script>
+<script type="text/javascript">
+   
+    $(document).ready(function () {
+        var datastampa = dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear();
+        $("#next").click(function () {
+            dps.commandCallBack('navigate_next', dps.startDate);
+            dps.clearSelection();
+            datastampa = dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear();
+            return false;
+        });
+        $("#previous").click(function () {
+            dps.commandCallBack('navigate_prev', dps.startDate);
+            dps.clearSelection();
+            datastampa = dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear();
+            return false;
+        });
+        $('#printDiv').click(function (e) {
+             
+            var url = '@Url.Action("NewPrint", "WeekAvailability")?datastart =' + datastampa;
+            window.open(url);
+           
+        });
+
+    });
+    $(document).ready(function (e) {
+        $('div[style="padding: 2px; left: 1px; top: 0px; color: white; position: absolute; background-color: rgb(255, 102, 0);"]').remove();//.html("");
+        $('#print').click(function (e) {
+
+            var divElements = $('.scheduler_white_main').html();
+            //Get the HTML of whole page
+            var oldPage = document.body.innerHTML;
+
+            //Reset the page's HTML with div's HTML only
+            document.body.innerHTML =
+              "<html><head><title></title></head><body>" +
+
+
+
+'<link href="/Content/Sheduler_themes/Themes/areas.css" rel="stylesheet"/>                      ' +
+'<link href="/Content/Sheduler_themes/Themes/bubble_default.css" rel="stylesheet"/>             ' +
+'<link href="/Content/Sheduler_themes/Themes/calendar_blue.css" rel="stylesheet"/>              ' +
+'<link href="/Content/Sheduler_themes/Themes/calendar_green.css" rel="stylesheet"/>             ' +
+'<link href="/Content/Sheduler_themes/Themes/calendar_transparent.css" rel="stylesheet"/>       ' +
+'<link href="/Content/Sheduler_themes/Themes/calendar_white.css" rel="stylesheet"/>             ' +
+'<link href="/Content/Sheduler_themes/Themes/menu_default.css" rel="stylesheet"/>               ' +
+'<link href="/Content/Sheduler_themes/Themes/month_blue.css" rel="stylesheet"/>                 ' +
+'<link href="/Content/Sheduler_themes/Themes/month_green.css" rel="stylesheet"/>                ' +
+'<link href="/Content/Sheduler_themes/Themes/month_transparent.css" rel="stylesheet"/>          ' +
+'<link href="/Content/Sheduler_themes/Themes/month_white.css" rel="stylesheet"/>                ' +
+'<link href="/Content/Sheduler_themes/Themes/navigator_8.css" rel="stylesheet"/>                ' +
+'<link href="/Content/Sheduler_themes/Themes/navigator_blue.css" rel="stylesheet"/>             ' +
+'<link href="/Content/Sheduler_themes/Themes/navigator_green.css" rel="stylesheet"/>            ' +
+'<link href="/Content/Sheduler_themes/Themes/navigator_transparent.css" rel="stylesheet"/>      ' +
+'<link href="/Content/Sheduler_themes/Themes/navigator_white.css" rel="stylesheet"/>            ' +
+'<link href="/Content/Sheduler_themes/Themes/scheduler_8.css" rel="stylesheet"/>                ' +
+'<link href="/Content/Sheduler_themes/Themes/scheduler_blue.css" rel="stylesheet"/>             ' +
+'<link href="/Content/Sheduler_themes/Themes/scheduler_green.css" rel="stylesheet"/>            ' +
+'<link href="/Content/Sheduler_themes/Themes/scheduler_transparent.css" rel="stylesheet"/>      ' +
+'<link href="/Content/Sheduler_themes/Themes/scheduler_white.css" rel="stylesheet"/>            ' +
+'<link href="/Content/Sheduler_themes/Themes/traditional.css" rel="stylesheet"/>                ' +
+'<link href="/Content/Sheduler_themes/Media/elements.css" rel="stylesheet"/>                    ' +
+'<link href="/Content/Sheduler_themes/Media/layout.css" rel="stylesheet"/>                      ' +
+              divElements + "</body>";
+
+            //Print Page
+            window.print();
+
+            //Restore orignal HTML
+            document.body.innerHTML = oldPage;
+            location.reload();
+        });
+
+    });
+    //function print(url)
+    // {
+    //    $(".print").live('click', function (e) {
+    //        e.preventDefault();
+
+    //        // remove old printframe
+    //        $("#printframe").remove();
+
+    //        // create new printframe
+    //        var iFrame = $('<iframe></iframe>');
+    //        iFrame
+    //        .attr("id", "printframe")
+    //        .attr("name", "printframe")
+    //        .attr("src", "about:blank")
+    //        .css("width", "0")
+    //        .css("height", "0")
+    //        .css("position", "absolute")
+    //        .css("left", "-9999px")
+    //        .appendTo($("body:first"));
+
+    //        // load printframe
+    //       // var url = $(this).attr("href");
+    //        if (iFrame != null && url != null) {
+    //            iFrame.attr('src', url);
+    //            iFrame.load(function () {
+    //                // nasty hack to be able to print the frame
+    //                var tempFrame = $('#printframe')[0];
+    //                var tempFrameWindow = tempFrame.contentWindow ? tempFrame.contentWindow : tempFrame.contentDocument.defaultView;
+    //                tempFrameWindow.focus();
+    //                tempFrameWindow.print();
+    //            });
+    //        }
+    //    });
+    //}
+
+    
+
+
+
+
+</script>

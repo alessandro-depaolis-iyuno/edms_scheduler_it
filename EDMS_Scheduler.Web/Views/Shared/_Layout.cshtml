@@ -1,0 +1,1303 @@
+﻿@using EDMS_Scheduler.Web.CustomMembership
+@using Web.CustomMembership
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta http-equiv="cache-control" content="max-age=0" />
+    <meta http-equiv="cache-control" content="no-cache" />
+    <meta http-equiv="expires" content="0" />
+    <meta http-equiv="expires" content="Tue, 01 Jan 1980 1:00:00 GMT" />
+    <meta http-equiv="pragma" content="no-cache" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta charset="utf-8" />
+    <title>EDMS Scheduler</title>
+    @*<link href="~/favicon.ico" rel="shortcut icon" type="image/x-icon" />*@
+    <link href="@{ string.Format("{0}://{1}{2}/favicon.ico", Request.Url.Scheme , Request.Url.Authority , Request.ApplicationPath.TrimEnd('/') ); }" rel="shortcut icon" type="image/x-icon" />
+
+    <meta name="viewport" content="width=device-width" />
+    @Styles.Render("~/Content/css")
+    @*  @Styles.Render("~/Content/themes/base/css")*@
+    @Scripts.Render("~/bundles/modernizr")
+    @Styles.Render("~/Content/toastr")
+    <link href="~/Content/bootstrap.css" rel="stylesheet" />
+    <link href="~/Content/font-awesome.css" rel="stylesheet" />
+    @RenderSection("scripts", required: false)
+    @*<style>
+            .ui-dialog-titlebar {
+                float: right;
+                border: 0;
+                padding: 0;
+            }
+
+            .ui-dialog-titlebar-close {
+                top: 0;
+                right: 0;
+                margin: 0;
+                z-index: 999;
+            }
+        </style>*@
+    <style>
+
+        .wrapversion {
+            /*height: 200px;*/
+            /*width: 200px;*/
+            /*border: 1px solid #aaa;*/
+            margin: 10px;
+            display: flex;
+        }
+
+            .wrapversion p {
+                padding-top: 25px;
+                align-self: flex-end;
+                font-size: 10px;
+                font-family: " Helvetica Neue, Helvetica, Arial, sans-serif";
+            }
+        #cover-spin {
+            position: fixed;
+            width: 100%;
+            left: 0;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background-color: rgba(255,255,255,0.7);
+            z-index: 9999;
+            display: none;
+        }
+
+
+            #cover-spin::after {
+                content: '';
+                display: block;
+                position: absolute;
+                left: 48%;
+                top: 40%;
+                width: 40px;
+                height: 40px;
+                border-style: solid;
+                border-color: black;
+                border-top-color: transparent;
+                border-width: 4px;
+                border-radius: 50%;
+                -webkit-animation: spin .8s linear infinite;
+                animation: spin .8s linear infinite;
+            }
+        #jokemodal.modal {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            overflow: hidden;
+        }
+
+        #jokemodal.modal-dialog {
+            position: fixed;
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+        }
+
+        #jokemodal.modal-content {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            border: 2px solid #3c7dcf;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        #jokemodal.modal-header {
+            position: absolute;
+            top: 0;
+            right: 0;
+            left: 0;
+            height: 50px;
+            padding: 10px;
+            background: #6598d9;
+            border: 0;
+        }
+
+        #jokemodal.modal-title {
+            font-weight: 300;
+            font-size: 2em;
+            color: #fff;
+            line-height: 30px;
+        }
+
+        #jokemodal.modal-body {
+            position: absolute;
+            top: 50px;
+            bottom: 60px;
+            width: 100%;
+            font-weight: 300;
+            overflow: auto;
+        }
+
+        #jokemodal.modal-footer {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            height: 60px;
+            padding: 10px;
+            background: #f1f3f5;
+        }
+
+        .modal-dialog {
+            position: absolute;
+            left: 1%;
+            /* now you must set a margin left under zero - value is a half width your window */
+            /*margin-left: -312px;*/
+            /* this same situation is with height - example */
+            /*height: 500px;*/
+        }
+
+        .notul {
+            display: block;
+            background: #45619D;
+            list-style: none;
+            margin: 0;
+            padding: 12px 10px;
+            height: 21px;
+        }
+
+            .notul li {
+                float: left;
+                font: 13px helvetica;
+                font-weight: bold;
+                margin: 3px 0;
+            }
+
+                .notul li a {
+                    color: #FFF;
+                    text-decoration: none;
+                    padding: 6px 15px;
+                    cursor: pointer;
+                }
+
+                    .notul li a:hover {
+                        background: #425B90;
+                        text-decoration: none;
+                        cursor: pointer;
+                    }
+
+        #noti_Container {
+            position: relative;
+        }
+
+        /* A CIRCLE LIKE BUTTON IN THE TOP MENU. */
+        /*#noti_Button {
+            width: 22px;
+            height: 22px;
+            line-height: 22px;
+            border-radius: 50%;
+            -moz-border-radius: 50%;
+            -webkit-border-radius: 50%;
+            background: #FFF;
+            margin: -3px 10px 0 10px;
+            cursor: pointer;
+        }*/
+
+        /* THE POPULAR RED NOTIFICATIONS COUNTER. */
+        #noti_Counter {
+            display: block;
+            position: absolute;
+            background: #E1141E;
+            color: #FFF;
+            font-size: 12px;
+            font-weight: normal;
+            padding: 1px 3px;
+            margin: -8px 0 0 25px;
+            border-radius: 2px;
+            -moz-border-radius: 2px;
+            -webkit-border-radius: 2px;
+            z-index: 1;
+        }
+
+        /* THE NOTIFICAIONS WINDOW. THIS REMAINS HIDDEN WHEN THE PAGE LOADS. */
+        #notifications {
+            display: none;
+            width: 430px;
+            position: absolute;
+            top: 30px;
+            left: 0;
+            background: #FFF;
+            border: solid 1px rgba(100, 100, 100, .20);
+            -webkit-box-shadow: 0 3px 8px rgba(0, 0, 0, .20);
+            z-index: 0;
+        }
+            /* AN ARROW LIKE STRUCTURE JUST OVER THE NOTIFICATIONS WINDOW */
+            #notifications:before {
+                content: '';
+                display: block;
+                width: 0;
+                height: 0;
+                color: transparent;
+                border: 10px solid #CCC;
+                border-color: transparent transparent #FFF;
+                margin-top: -20px;
+                margin-left: 10px;
+            }
+
+        .notih3 {
+            display: block;
+            color: #333;
+            background: #FFF;
+            font-weight: bold;
+            font-size: 13px;
+            padding: 8px;
+            margin: 0;
+            border-bottom: solid 1px rgba(100, 100, 100, .30);
+        }
+
+        .seeAll {
+            background: #F6F7F8;
+            padding: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            border-top: solid 1px rgba(100, 100, 100, .30);
+            text-align: center;
+        }
+
+            .seeAll a {
+                color: #3b5998;
+            }
+
+                .seeAll a:hover {
+                    background: #F6F7F8;
+                    color: #3b5998;
+                    text-decoration: underline;
+                }
+    </style>
+    <style type="text/css">
+        .notificationcontainer {
+            position: absolute;
+            /*top: 50%;*/
+            top: 50px;
+            left: 50%;
+            margin-right: -50%;
+            -webkit-transform: translate(-50%, -50%);
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+
+        /* Notifications */
+
+        .notification {
+            display: inline-block;
+            position: relative;
+            padding: 0.6em;
+            background: #3498db;
+            border-radius: 0.2em;
+            font-size: 1.3em;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+            .notification::before,
+            .notification::after {
+                color: #fff;
+                text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            }
+
+            .notification::before {
+                display: block;
+                content: "\f0f3";
+                font-family: "FontAwesome";
+                transform-origin: top center;
+                position: absolute;
+            }
+
+            .notification::after {
+                font-family: Arial;
+                font-size: 0.7em;
+                font-weight: 700;
+                position: absolute;
+                top: -15px;
+                /*right: -15px;*/
+                right: 25px;
+                padding: 5px 8px;
+                line-height: 100%;
+                border: 2px #fff solid;
+                border-radius: 60px;
+                background: #3498db;
+                opacity: 0;
+                content: attr(data-count);
+                opacity: 0;
+                -webkit-transform: scale(1);
+                transform: scale(1);
+                transition: transform, opacity;
+                transition-duration: 0.3s;
+                transition-timing-function: ease-out;
+            }
+
+            .notification.notify::before {
+                -webkit-animation: ring 1.5s ease;
+                animation: ring 1.5s ease;
+            }
+
+            .notification.show-count::after {
+                -webkit-transform: scale(1);
+                transform: scale(1);
+                opacity: 1;
+            }
+
+        @@-webkit-keyframes ring {
+            0% {
+                -webkit-transform: rotate(35deg);
+            }
+
+            12.5% {
+                -webkit-transform: rotate(-30deg);
+            }
+
+            25% {
+                -webkit-transform: rotate(25deg);
+            }
+
+            37.5% {
+                -webkit-transform: rotate(-20deg);
+            }
+
+            50% {
+                -webkit-transform: rotate(15deg);
+            }
+
+            62.5% {
+                -webkit-transform: rotate(-10deg);
+            }
+
+            75% {
+                -webkit-transform: rotate(5deg);
+            }
+
+            100% {
+                -webkit-transform: rotate(0deg);
+            }
+        }
+
+        @@keyframes ring {
+            0% {
+                -webkit-transform: rotate(35deg);
+                transform: rotate(35deg);
+            }
+
+            12.5% {
+                -webkit-transform: rotate(-30deg);
+                transform: rotate(-30deg);
+            }
+
+            25% {
+                -webkit-transform: rotate(25deg);
+                transform: rotate(25deg);
+            }
+
+            37.5% {
+                -webkit-transform: rotate(-20deg);
+                transform: rotate(-20deg);
+            }
+
+            50% {
+                -webkit-transform: rotate(15deg);
+                transform: rotate(15deg);
+            }
+
+            62.5% {
+                -webkit-transform: rotate(-10deg);
+                transform: rotate(-10deg);
+            }
+
+            75% {
+                -webkit-transform: rotate(5deg);
+                transform: rotate(5deg);
+            }
+
+            100% {
+                -webkit-transform: rotate(0deg);
+                transform: rotate(0deg);
+            }
+        }
+
+        .dropdown-submenu {
+            position: relative;
+        }
+
+            .dropdown-submenu > .dropdown-menu {
+                top: 0;
+                left: 100%;
+                margin-top: -6px;
+                margin-left: -1px;
+                -webkit-border-radius: 0 6px 6px 6px;
+                -moz-border-radius: 0 6px 6px 6px;
+                border-radius: 0 6px 6px 6px;
+            }
+
+            .dropdown-submenu:hover > .dropdown-menu {
+                display: block;
+            }
+
+            .dropdown-submenu > a:after {
+                display: block;
+                content: " ";
+                float: right;
+                width: 0;
+                height: 0;
+                border-color: transparent;
+                border-style: solid;
+                border-width: 5px 0 5px 5px;
+                border-left-color: #cccccc;
+                margin-top: 5px;
+                margin-right: -10px;
+            }
+
+            .dropdown-submenu:hover > a:after {
+                border-left-color: #ffffff;
+            }
+
+            .dropdown-submenu.pull-left {
+                float: none;
+            }
+
+                .dropdown-submenu.pull-left > .dropdown-menu {
+                    left: -100%;
+                    margin-left: 10px;
+                    -webkit-border-radius: 6px 0 6px 6px;
+                    -moz-border-radius: 6px 0 6px 6px;
+                    border-radius: 6px 0 6px 6px;
+                }
+
+        .navbar-default1 {
+            background-color: #000000;
+            border-color: #E7E7E7;
+        }
+
+            .navbar-default1 .navbar-brand1 {
+                color: #F4B164;
+            }
+
+            .navbar-default1 .navbar-brand:hover,
+            .navbar-default1 .navbar-brand:focus {
+                color: #5E5E5E;
+            }
+
+            .navbar-default1 .navbar-nav > li > a {
+                /*color: #777;*/
+                color: #ffffff;
+            }
+
+                .navbar-default1 .navbar-nav > li > a:hover,
+                .navbar-default1 .navbar-nav > li > a:focus {
+                    color: #333;
+                }
+
+            .navbar-default1 .navbar-nav > .active > a,
+            .navbar-default1 .navbar-nav > .active > a:hover,
+            .navbar-default1 .navbar-nav > .active > a:focus {
+                color: #FFFFFF;
+                background-color: #F4B164;
+            }
+
+            .navbar-default1 .navbar-nav > .open > a,
+            .navbar-default1 .navbar-nav > .open > a:hover,
+            .navbar-default1 .navbar-nav > .open > a:focus {
+                color: #555;
+                background-color: #D5D5D5;
+            }
+            /* caret */
+            .navbar-default1 .navbar-nav > .dropdown > a .caret {
+                border-top-color: #777;
+                border-bottom-color: #777;
+            }
+
+            .navbar-default1 .navbar-nav > .dropdown > a:hover .caret,
+            .navbar-default1 .navbar-nav > .dropdown > a:focus .caret {
+                border-top-color: #333;
+                border-bottom-color: #333;
+            }
+
+            .navbar-default1 .navbar-nav > .open > a .caret,
+            .navbar-default1 .navbar-nav > .open > a:hover .caret,
+            .navbar-default1 .navbar-nav > .open > a:focus .caret {
+                border-top-color: #555;
+                border-bottom-color: #555;
+            }
+            /* mobile version */
+            .navbar-default1 .navbar-toggle {
+                border-color: #DDD;
+            }
+
+                .navbar-default1 .navbar-toggle:hover,
+                .navbar-default1 .navbar-toggle:focus {
+                    background-color: #DDD;
+                }
+
+                .navbar-default1 .navbar-toggle .icon-bar {
+                    background-color: #CCC;
+                }
+
+        .roundedright {
+            border: 1px solid #;
+            border-bottom-right-radius: 8px;
+            -moz-border-bottom-right-radius: 8px;
+            -webkit-border-bottom-right-radius: 8px;
+            border-top-right-radius: 8px;
+            -moz-border-top-right-radius: 8px;
+            -webkit-border-top-right-radius: 8px;
+        }
+
+        .roundedleft {
+            border: 1px solid #;
+            border-bottom-left-radius: 8px;
+            -moz-border-bottom-left-radius: 8px;
+            -webkit-border-bottom-left-radius: 8px;
+            border-top-left-radius: 8px;
+            -moz-border-top-left-radius: 8px;
+            -webkit-border-top-left-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="cover-spin"></div>
+    <script type="text/C#">
+        @functions{
+
+            public string GetAntiForgeryToken()
+            {
+                string cookieToken, formToken;
+                AntiForgery.GetTokens(null, out cookieToken, out formToken);
+                return cookieToken + "," + formToken;
+            }
+
+        }
+                @{
+            string version = typeof(EDMS_Scheduler.Web.MvcApplication).Assembly.GetName().Version.ToString();
+        }
+    </script>
+    <div class="navbar-wrapper">
+        <div class="visible-lg" style="max-height: 80px">
+            <div class="pull-left roundedright" style="margin-top: 0px;background-color:#FFFFFF;margin-left: 0px;">
+                <a href="@Url.Action("Index","Home")">
+                    <img src="~/Images/Logos/logosdioriginal.png" width="100" height="80" class="roundedright " style="margin-left: 0px;" />
+                </a>
+            </div>
+
+            <div class="pull-right roundedleft" style="z-index: 1000001;background-color: #ffffff">
+
+                <a href="@Url.Action("Index", "Home")" style="z-index: 1000001;background-color: #ffffff">
+
+
+                    <img id="logo_home" src="~/Images/LOGO_EDMS.png" height="80" width="59" class="roundedleft" style="margin-right: 0px;" />&nbsp;
+
+                </a>
+
+
+            </div>
+            <div class="pull-right wrapversion " style="font-family:Arial; color:white;z-index: 1000001;">
+                <p>EDMS @version &nbsp;</p>
+            </div>
+        </div>
+
+        <!-- Static navbar -->
+        <nav class="navbar1 navbar-default1 ">
+            <div class="container-fluid">
+                <div class="navbar-header">
+                    <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
+                        <span class="sr-only">Toggle navigation</span>
+                        <span class="icon-bar"></span>
+                        <span class="icon-bar"></span>
+                        <span class="icon-bar"></span>
+                    </button>
+
+                </div>
+
+                <div id="navbar" class="navbar-collapse collapse text-center">
+
+                    <ul class="nav navbar-nav" style="height: 55px; margin-top: 15px;">
+                        <li>&nbsp;</li>
+                        <li class="visible-lg">
+                            <div class="notification" style="margin-top: 1.5px; margin-right: 10px">
+                                <div id="noti_Button" class="glyphicon glyphicon-bell" role="button" data-toggle="not_dropdown" data-target="#" style="color: white"></div>
+                            </div>
+                            <div>
+
+
+                                <div id="notifications" style="z-index: 100000000000000000000000000000; margin-top: 18px; overflow-y: scroll; max-height: 300px;">
+                                    @* <h3 class="text-center">Notifications</h3>*@
+                                    <div class="col-md-12">
+                                        <div class="label label-danger col-md-12 text-center">
+                                            <h5>Missed NAV Code</h5>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-12"></div>
+                                    <div style="min-height: 300px; z-index: 100000000000000000000000000000" id="navcodemsg"></div>
+
+                                </div>
+
+                                <br />
+                                <br />
+                            </div>
+                        </li>
+                        <li></li>
+
+                        <li>@Html.ActionLink("Home", "Index", "Home")</li>
+                        <li class="dropdown  @(ViewContext.RouteData.Values["Controller"].ToString() == "Home" ? "active" : "")">
+                            <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Scheduler <span class="caret"></span></a>
+                            <ul class="dropdown-menu">
+                                <li>  <a href="#" id="weeklydisney">Disney Weekly planning</a></li>
+                                <li>
+                                    <a href="~/Home/TransferView?DateStart=@DateTime.Now.ToString("yyyy-MM-dd")">TRANSFER</a>
+                                </li>
+                                <li>@Html.ActionLink("View Transfer", "TransferView", "Home")</li>
+                                <li>@Html.ActionLink("View by Room", "Index", "Home")</li>
+                                <li>@Html.ActionLink("View by Resource", "Index", "Home", new { ViewType = "2" }, htmlAttributes: null)</li>
+
+                                <li class='dropdown-submenu'>
+                                    <a href='#' class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><span style="color: #F4B164">View by Project</span></a>
+                                    <ul class="dropdown-menu">
+                                        <li>@Html.ActionLink("Single Project History", "Index", "ProjectHistory")</li>
+                                        <li>@Html.ActionLink("View by Project", "Index", "Home", new { area = "", ViewType = "3" }, htmlAttributes: null)</li>
+
+                                    </ul>
+                                </li>
+                                <li>@Html.ActionLink("View by Quality Checker", "Index", "QC")</li>
+                                <li>@Html.ActionLink("View Dubbers", "DailyDubbingShifts", "Scheduler")</li>
+
+                            </ul>
+                        </li>
+                        @{if (User.IsInRole("SuperUser") || User.IsInRole("Administrator") || User.IsInRole("Client Manager"))
+                            {
+
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "Project" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Projects <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li><a href="#" id="createprj" data-toggle="modal" data-target="#div_createproject">Create</a></li>
+                                        @*<li>@Html.ActionLink("New Project", "Create", "Project")</li>*@
+                                        <li>@Html.ActionLink("Project management", "PrjList", "Project")</li>
+                                        <li>@Html.ActionLink("Export List", "PrjExportList", "Project")</li>
+                                    </ul>
+                                </li>
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "PurchaseOrder" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Purchase Order <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li class="dropdown-submenu">
+                                            @*@Html.ActionLink("PO Management", "Index", "PurchaseOrder")*@
+                                            <a href='#' class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">PO Management </a>
+                                            <ul class="dropdown-menu">
+                                                <li>@Html.ActionLink("Customer", "Index", "PurchaseOrder", new { ViewType = "1" }, htmlAttributes: null)</li>
+                                                <li>@Html.ActionLink("Vendor", "Index", "PurchaseOrder", new { ViewType = "0" }, htmlAttributes: null)</li>
+
+                                            </ul>
+                                        </li>
+
+                                        <li>@Html.ActionLink("Create", "Create", "PurchaseOrder")</li>
+
+                                    </ul>
+                                </li>
+
+                                <li class="dropdown  @(ViewContext.RouteData.Values["Controller"].ToString() == "Laboratory" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Dubbing Rooms <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li><a href="#" id="new_lab">New Dubbing Room</a></li>
+                                        <li>@Html.ActionLink("Dubbing Rooms management", "LabList", "Laboratory")</li>
+                                        <li>@Html.ActionLink("User ADR", "Index", "UserADR")</li>
+                                    </ul>
+                                </li>
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "Customer" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Customers <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li><a href="#" id="new_cust">New Customer</a></li>
+                                        <li>@Html.ActionLink("Customers management", "CustList", "Customer")</li>
+                                    </ul>
+                                </li>
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "WeekAvailability" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Availability <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li>@Html.ActionLink("Week Availability", "Index", "WeekAvailability")</li>
+                                        <li>@Html.ActionLink("Week Availability to XLS", "WeekAvailabilityToXLS", "WeekAvailability")</li>
+                                    </ul>
+                                </li>
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "Resource" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Resources <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li><a href="#" id="new_res">New Resource</a></li>
+                                        <li>@Html.ActionLink("Resources management", "ResList", "Resource")</li>
+                                    </ul>
+                                </li>
+
+                            }}
+                        @{if (User.IsInRole("Vulnerability"))
+                            {
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "Project" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Projects <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li><a href="#" id="createprj" data-toggle="modal" data-target="#div_createproject">Create</a></li>
+                                        @*<li>@Html.ActionLink("New Project", "Create", "Project")</li>*@
+                                        <li>@Html.ActionLink("Project management", "PrjList", "Project")</li>
+                                        <li>@Html.ActionLink("Export List", "PrjExportList", "Project")</li>
+                                    </ul>
+                                </li>
+
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "WeekAvailability" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Availability <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li>@Html.ActionLink("Week Availability", "Index", "WeekAvailability")</li>
+                                        <li>@Html.ActionLink("Week Availability to XLS", "WeekAvailabilityToXLS", "WeekAvailability")</li>
+                                    </ul>
+                                </li>
+
+                            }}
+
+                        @{
+                            if (User.Identity.IsAuthenticated)
+                            {
+                                if (User.IsInRole("SuperUser") || User.IsInRole("Administrator") || User.IsInRole("Client Manager"))
+                                {
+                                    <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "Tools" ? "active" : "")">
+                                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools <span class="caret"></span></a>
+                                        <ul class="dropdown-menu">
+                                            <li>@Html.ActionLink("Set National Holidays", "Index", "Tools")</li>
+                                            <li>@Html.ActionLink("XLS for billing", "Index", "Billing")</li>
+                                            <li>@Html.ActionLink("Show billing", "MonthlyBilling", "Billing")</li>
+                                        </ul>
+                                    </li>
+                                }
+                            }
+                        }
+
+                        <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "Finance" ? "active" : "")">
+                            <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Finance <span class="caret"></span></a>
+                            <ul class="dropdown-menu">
+                                <li>@Html.ActionLink("Payment Lines List", "PLListAll", "Finance")</li>
+                                @{
+                                    if (User.Identity.IsAuthenticated)
+                                    {
+                                        if (User.IsInRole("SuperUser") || User.IsInRole("Administrator"))
+                                        {
+                                            <li>@Html.ActionLink("Project's Financial Report", "ProjectFinancialReport", "Finance")</li>
+
+                                        }
+                                    }
+                                }
+                                @{
+                                    if (User.Identity.IsAuthenticated)
+                                    {
+                                        if (User.IsInRole("SuperUser") || User.IsInRole("Administrator"))
+                                        {
+                                            <li>@Html.ActionLink("Report1", "KPIList", "Report")</li>
+
+                                        }
+                                    }
+                                }
+                                @{
+                                    if (User.Identity.IsAuthenticated)
+                                    {
+                                        if (User.IsInRole("SuperUser") || User.IsInRole("Administrator"))
+                                        {
+                                            <li class='dropdown-submenu'>
+                                                <a href='#' class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><span style="color: #F4B164">Upload Payment Lines</span></a>
+                                                <ul class="dropdown-menu">
+                                                    <li>@Html.ActionLink("Payment Lines", "PaymentLinesFromNAV", "Finance")</li>
+                                                    <li>@Html.ActionLink("Payment Lines Log", "PaymentLinesLog", "Finance")</li>
+
+                                                </ul>
+                                            </li>
+
+                                        }
+                                    }
+                                }
+
+
+                            </ul>
+                        </li>
+
+                        @{
+                            if (User.Identity.IsAuthenticated)
+                            {
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "Report" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Reports <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li>@Html.ActionLink("KPI Studio min", "KPIOnlyStudio", "Report")</li>
+                                    </ul>
+                                </li>
+
+                                <li class="dropdown @(ViewContext.RouteData.Values["Controller"].ToString() == "StudioChart" ? "active" : "")">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Charts <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+                                        <li>@Html.ActionLink("KPI Studio Charts", "Index", "StudioChart")</li>
+                                    </ul>
+                                </li>
+                                if (User.IsInRole("SuperUser"))
+                                {
+                                    <li class="dropdown">
+
+                                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" style="color: #F4B164"><b>@User.Identity.Name</b><span class="caret"></span></a>
+                                        <ul class="dropdown-menu">
+                                            @*<li class='active'><a href="#" class="registermock" data-toggle="modal" data-target="#div_createuser">Create new user</a></li>*@
+                                            <li>@Html.ActionLink("Create new User", "CreateUser", "Account")</li>
+                                            <li>@Html.ActionLink("Manage Users", "ManageList", "Account")</li>
+                                            <li>@Html.ActionLink("Change your password", "ChangePassword", "Account")</li>
+                                            <li><a href="#" id="logout">Logout</a></li>
+                                        </ul>
+                                    </li>
+                                }
+                                else
+                                {
+                                    <li class='has-sub' id="loggedul">
+                                        <a href='#' class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><span style="color: #F4B164">@User.Identity.Name</span></a>
+                                        <ul class="dropdown-menu">
+
+
+                                            <li>@Html.ActionLink("Change your password", "ChangePassword", "Account")</li>
+
+                                            <li><a href="#" id="logout">Logout</a></li>
+                                        </ul>
+                                    </li>
+                                }
+
+                            }
+                            else
+                            {
+                                <li class="dropdown" id="loginul">
+
+
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Login <span class="caret"></span></a>
+
+                                    <ul class="dropdown-menu">
+                                        <li class='active'><a href="#" class="loginmock" data-toggle="modal" data-target="#div_login">Login</a></li>
+
+                                    </ul>
+                                </li>
+                            }
+                        }
+
+                        <li class="dropdown">
+
+
+                            <ul class="dropdown-menu"></ul>
+                        </li>
+
+                    </ul>
+
+                </div><!--/.nav-collapse -->
+            </div><!--/.container-fluid -->
+        </nav>
+
+        <!-- Main component for a primary marketing message or call to action -->
+        @*</div>*@
+        <!-- /container -->
+        <!-- /container -->
+    </div>
+    <div id="body" class="container-fluid">
+        <input type="hidden" id="forgeryTokengeneral" value="@GetAntiForgeryToken()" />
+        @RenderSection("featured", required: false)
+
+        @Scripts.Render("~/bundles/jquery")
+        <script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+        @Scripts.Render("~/bundles/jqueryui")
+
+        @Scripts.Render("~/bundles/underscore")
+        @Scripts.Render("~/bundles/toastr")
+        <script src="~/Scripts/moment.js"></script>
+
+        @*<script src="~/MVCGridHandler.axd/script.js"></script>*@
+        @RenderSection("scripts", required: false)
+
+        <table style="width: 95%;height:100%">
+            <tr>
+                <td style="width: 95%; align-content: center">@RenderBody() </td>
+            </tr>
+        </table>
+
+
+    </div>
+    <div id="creaprj" style="display: none;"></div>
+    <div id="div_login" class="modal fade" role="dialog"></div>
+    <div id="div_createuser" class="modal fade" role="dialog"></div>
+    <div id="div_createproject" class="modal fade" role="dialog" aria-hidden="false">
+        <div class="modal-dialog" style="left: 300px; margin-left: 0px;">
+            <div class="modal-content" style="width:800px">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                    <h3 id="myModalLabel">New Project</h3>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div id="createprojectbody"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="navcodemodal" class="modal fade" role="dialog">
+        <div class="modal-dialog">
+
+            <!-- Modal content-->
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    <h4 class="modal-title">Modal Header</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Some text in the modal.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <div id="jokemodal"
+         class="modal animated bounceIn"
+         tabindex="-1"
+         role="dialog"
+         aria-labelledby="myModalLabel"
+         aria-hidden="true">
+
+        <!-- dialog -->
+        <div class="modal-dialog">
+
+            <!-- content -->
+            <div class="modal-content">
+
+                <!-- header -->
+                <div class="modal-header">
+                    <label id="lbljoke"></label>
+                </div>
+                <!-- header -->
+                <!-- body -->
+                <div class="modal-body">
+
+                    <img src="~/Images/help.png" />
+                </div>
+                <!-- body -->
+                <!-- footer -->
+                <div class="modal-footer">
+                    <button class="btn btn-secondary"
+                            data-dismiss="modal">
+                        close
+                    </button>
+
+                </div>
+                <!-- footer -->
+
+            </div>
+            <!-- content -->
+
+        </div>
+        <!-- dialog -->
+
+    </div>
+    <!-- modal -->
+    @*<footer style="height: 30px;">
+            <div class="content-wrapper" style="height: 30px;">
+                <div class="float-left">
+                    <p>&copy; @DateTime.Now.Year - EDMS</p>
+                </div>
+            </div>
+        </footer>*@
+
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("GetInfo","Home")',
+
+
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    //  alert(response);
+                    var el = document.querySelector('.notification');
+                    var count = response;// Number(el.getAttribute('data-count')) || 0;
+                    el.setAttribute('data-count', count);
+                    el.classList.remove('notify');
+                    el.offsetWidth = el.offsetWidth;
+                    el.classList.add('notify');
+                    if (count !== 0) {
+                        el.classList.add('show-count');
+                    }
+                    var user = '@User.Identity.Name';
+                    //if ((window.location.pathname.split('/')[window.location.pathname.split('/').length - 1] <1 && window.location.search.length==0) && count > 10 && (user == "angela.pasanisi" || user == "alessandro")) {
+                    //    $("#jokemodal").modal("show");
+                    //    $("#lbljoke").html("<b>Ci sono " + count + " progetti senza Codice</b>");
+                    //}
+                }
+
+
+            });
+
+
+            $("#new_lab").click(function () {
+                $("#creaprj").empty();
+                $("#creaprj").load('@Url.Action("Create", "Laboratory")');
+                $('#creaprj').dialog({
+                    width: 500,
+                    height: 550,
+                    modal: true,
+                    //    position: { at: "right bottom", of: "#logo_home" },
+                    close: function () {
+                        $("#creaprj").empty();
+                        $("#creaprj").unload();
+                        window.location.reload();
+                    }
+                });
+            });
+
+            $("#new_cust").click(function () {
+                $("#creaprj").empty();
+                $("#creaprj").load('@Url.Action("Create", "Customer")');
+                $('#creaprj').dialog({
+                    width: 500,
+                    height: 550,
+                    modal: true,
+                    //  position: { at: "right top", of: "#indicatorContainer" },
+                    close: function () {
+                        $("#creaprj").empty();
+                        $("#creaprj").unload();
+                        window.location.reload();
+                    }
+                });
+            });
+            $("#new_res").click(function () {
+                $("#creaprj").empty();
+                $("#creaprj").load('@Url.Action("Create", "Resource")');
+                $('#creaprj').dialog({
+                    width: 500,
+                    height: 550,
+                    modal: true,
+                    position: { at: "right top", of: "#indicatorContainer" },
+                    close: function () {
+                        $("#creaprj").empty();
+                        $("#creaprj").unload();
+                        window.location.reload();
+                    }
+                });
+            });
+        });
+
+        $('.loginmock').click(function () {
+
+            $("#div_login").load('@Url.Action("Login", "Account")');
+
+        });
+
+        $('.registermock').click(function () {
+            $("#div_createuser").load('@Url.Action("CreateUser", "Account")');
+        });
+        $("#logout").click(function () {
+            //LogOff
+            var url = '@Url.Action("LogOff", "Account")';
+            var forgeryTokengeneral = $("#forgeryToken").val();
+            $.ajax({
+                type: "POST",
+                url: url,
+
+                headers: {
+                    'VerificationToken': forgeryTokengeneral
+                },
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    //  alert("logout");
+                    var logouturl = '@Url.Action("Index", "Home")';
+                    location.href = logouturl;
+                }
+
+
+            });
+            return false;
+
+
+        });
+        $(document).ready(function () {
+
+            // ANIMATEDLY DISPLAY THE NOTIFICATION COUNTER.
+            $('#noti_Counter')
+                .css({ opacity: 0 })
+                .text('7')              // ADD DYNAMIC VALUE (YOU CAN EXTRACT DATA FROM DATABASE OR XML).
+                .css({ top: '-10px' })
+                .animate({ top: '-2px', opacity: 1 }, 500);
+
+            $('#noti_Button').click(function () {
+
+                // TOGGLE (SHOW OR HIDE) NOTIFICATION WINDOW.
+                $('#notifications').fadeToggle('fast', 'linear', function () {
+                    //if ($('#notifications').is(':hidden')) {
+                    // //   $('#noti_Button').css('background-color', '#2E467C');
+                    //}
+                    //else $('#noti_Button').css('background-color', '#FFF');        // CHANGE BACKGROUND COLOR OF THE BUTTON.
+                });
+
+                $('#noti_Counter').fadeOut('slow');                 // HIDE THE COUNTER.
+                //NavCodeMissed
+                $.ajax({
+                    type: "POST",
+                    url: '@Url.Action("NavCodeMissed", "Home")',
+
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    success: function (response) {
+                        $("#navcodemsg").empty();
+                        var isuser = '@User.IsInRole("User")' == "True";
+                        var isguest = '@User.IsInRole("Guest")' == "True";
+                        $("#navcodemsg").append("<div class='col-md-12'><div class='arrow'></div></div>");
+                        _.each(response, function (item) {
+                            if (isuser || isguest) {
+                                $("#navcodemsg").append("<div class='col-md-12 text-left'><div id=\"title_" + item.Id + "\"  style=\"width:90%\" class=\"col-md-10 alert alert-danger\">" +item.Office +" - " + item.Description + "</div></div>");
+                            } else {
+                                $("#navcodemsg").append("<div class='col-md-12 text-left'><div id=\"title_" + item.Id + "\"  style=\"width:90%\" class=\"col-md-10 alert alert-danger\">" + item.Office + " - " + item.Description + "</div>" +
+                              "<div class='col-md-1 alert btn' onclick=\"editprj(this,'" + item.Id + "')\"  ><i class='glyphicon glyphicon-edit' ></i></div></div>");
+                            }
+
+                        });
+                        $("#navcodemsg").append("<div >&nbsp;</div>");
+                    }
+
+
+                });
+                return false;
+            });
+
+            // HIDE NOTIFICATIONS WHEN CLICKED ANYWHERE ON THE PAGE.
+            $(document).click(function () {
+                $('#notifications').hide();
+
+                // CHECK IF NOTIFICATION COUNTER IS HIDDEN.
+                if ($('#noti_Counter').is(':hidden')) {
+                    // CHANGE BACKGROUND COLOR OF THE BUTTON.
+                    $('#noti_Button').css('background-color', '#2E467C');
+                }
+            });
+
+            $('#notifications').click(function () {
+
+                return false;       // DO NOTHING WHEN CONTAINER IS CLICKED.
+            });
+        });
+        function editprj(chi, cosa) {
+            $("#titlediv").remove();
+            $("#title_" + cosa).append("<div id=\"titlediv\" style='padding-left:0px;' class='col-md-12'><div style='padding-left:0px;' class=\"col-md-10\" ><input id=\"newnavcode_" + cosa + "\" type=\"text\" class=\"form-control\" /></div><div  class=\"col-md-2 \">" +
+                "<a href='#'  onclick=\"updatenavcode('" + cosa + "')\"><i class='glyphicon glyphicon-floppy-save'></i></a>" +
+                "<a href='#'  onclick=\"remove('" + cosa + "')\"><i class='glyphicon glyphicon-remove' ></i></a>" +
+                "</div></div>");
+        }
+        $('#navcodemodal').on('show.bs.modal', function () {
+
+        });
+        function updatenavcode(idpr) {
+
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("UpdateNavisionCode", "Project")',
+
+
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                data: "{ idprj: " + Number(idpr) + ", navcod: '" + $("#newnavcode_" + idpr).val() + "' }",
+                success: function (response) {
+                    if (response == 'OK') {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("NavCodeMissed", "Home")',
+
+                            contentType: "application/json; charset=utf-8",
+                            dataType: "json",
+                            success: function (response) {
+
+                                $("#navcodemsg").empty();
+                                var isuser = '@User.IsInRole("User")' == "True";
+                                var isguest = '@User.IsInRole("Guest")' == "True";
+
+                                _.each(response, function (item) {
+                                    if (isuser || isguest) {
+                                        $("#navcodemsg").append("<div class='col-md-12'><div id=\"title_" + item.Id + "\"  style=\"width:90%\" class=\"col-md-10 alert alert-danger\">" + item.Description + "</div></div>");
+                                    } else {
+                                        $("#navcodemsg").append("<div class='col-md-12'><div id=\"title_" + item.Id + "\"  style=\"width:90%\" class=\"col-md-10 alert alert-danger\">" + item.Description + "</div>" +
+                                      "<div class='col-md-1 alert btn' onclick=\"editprj(this,'" + item.Id + "')\"  ><i class='glyphicon glyphicon-edit' ></i></div></div>");
+                                    }
+
+                                });
+                                $("#navcodemsg").append("<div >&nbsp;</div>");
+
+                            }
+
+
+                        });
+                    }
+                    var el = document.querySelector('.notification');
+                    var count = Number(el.getAttribute('data-count')) || 0;
+                    count--;
+                    el.setAttribute('data-count', count);
+
+                }
+
+
+            });
+        }
+        function remove(chi) {
+            $("#titlediv").remove();
+        }
+        function ignoreerror() {
+            return true;
+
+        }
+
+        $("#createprj").click(function () {
+            $("#createprojectbody").html("");
+            $("#createprojectbody").load('@Url.Action("Create", "Project")');
+        });
+        window.onerror = ignoreerror();
+
+
+        $('.dropdown-toggle').on('click', function (e) {
+            e.stopPropagation();
+            $(".dropdown.open").removeClass("open");
+            if ($(e.target).parent("li").hasClass("open")) {
+                $(e.target).parent("li").removeClass("open");
+              $(e.target).prop("aria-expaned", true);
+            } else {
+                $(e.target).parent("li").addClass("open");
+                $(e.target).prop("aria-expaned", true);
+            }
+
+        });
+
+        $("#weeklydisney").click(function(){
+        var $this = $(this);
+        $this.button('loading');
+
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("Disney", "CustomerWeeklyPlacement")',
+            data: { "datasearch": '1999-01-01' },
+            dataType: 'json',
+            error: function (xhr, status, error) {
+                alert(error);
+            },
+            success: function (response) {
+                // var response = JSON.parse(data);
+                $this.button('reset');
+                window.location = '/CustomerWeeklyPlacement/Downloadxls?fileGuid=' + response.FileGuid
+                    + '&filename=' + response.FileName;
+            }
+
+
+        });
+    });
+    </script>
+
+</body>
+</html>

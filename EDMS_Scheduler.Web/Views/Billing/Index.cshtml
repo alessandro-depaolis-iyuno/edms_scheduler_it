@@ -1,0 +1,46 @@
+﻿@{
+    ViewBag.Title = "Index";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet"/>
+<fieldset>
+    <br/>
+    <br/>
+    <div class="container-fluid">
+        <div class="col-md-12 form-group">
+            <div class="col-md-3">
+                <input type="text" id="data_search" title="Select Date" placeholder="Select Date" class="form-control"/>
+                <input type="hidden" id="month" name="month"/>
+                <input type="hidden" id="year" name="year"/>
+            </div>
+            <div class="col-md-3">
+                <div id="search" class="btn btn-success" style="display: none">Search</div>
+            </div>
+            <div class="col-md-3">
+                <div style=" display: none" id="divtoxls">
+                    @Html.Partial("Excel")
+                </div>
+            </div>
+        </div>
+       
+    </div>
+</fieldset>
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script type="text/javascript">
+ 
+    $('#data_search').datepicker({
+        format: "mm-yyyy",
+        viewMode: "months",
+        minViewMode: "months"
+    });
+    $('#data_search').datepicker().on('changeDate', function (ev) {
+        $("#search").show();
+      
+        $("#month").val($("#data_search").val().split("-")[0]);
+        $("#year").val($("#data_search").val().split("-")[1]);
+        $("#monthxls").val($("#data_search").val().split("-")[0]);
+        $("#yearxls").val($("#data_search").val().split("-")[1]);
+        $('#divtoxls').show();
+    });
+</script>

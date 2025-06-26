@@ -1,0 +1,189 @@
+﻿@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.GridResourcesViewModel
+
+@{
+    ViewBag.Title = "Resources List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    .sdifontlabel {
+        font-size: 1em;
+        /*font-family: "Segoe UI", Verdana, Helvetica, Sans-Serif;*/
+        font-family: ModaerneHeavy;
+    }
+
+    .sdifont {
+        font-size: 0.9em;
+        /*font-family: "Segoe UI", Verdana, Helvetica, Sans-Serif;*/
+        /*font-family: ModaerneHeavy;*/
+    }
+
+    .datepicker {
+        /*--z-index: 1500 !important;*/
+        left: 100px;
+    }
+</style>
+@Styles.Render("~/Content/grid")
+<link href="~/Content/themes/base/jquery-ui.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<link href="~/Content/clockpicker.css" rel="stylesheet" />
+@*<link href="~/Content/Fullcalendar/fullcalendar.css" rel="stylesheet" />*@
+
+
+@Html.Grid(Model.resList).Columns(
+                c =>
+                {
+                    c.Add(model => model.Nominativo).Titled("Resource").Filterable(true).SetWidth(100);
+
+                    c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                        @<b>
+                            @Html.ActionLink("Edit", "Edit", "Resource", new { idRisorsa = d.Id }, new { @class = "modal-link" })
+                        </b>);
+                    c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+
+                        @<b>
+                            @if (d.Active)
+                            {@Html.ActionLink("Delete", "Delete", "Resource", new { idRisorsa = d.Id }, new { @class = "modal-link-delete" })}
+                            else
+                            {@Html.ActionLink("Undelete", "UnDelete", "Resource", new { idRisorsa = d.Id }, new { @class = "modal-link-undelete" })}
+                        </b>);
+                    c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+
+                        @<b>
+                            @if (d.Active)
+                            {
+                                @*@Html.ActionLink("management holidays", "Holidays", "Resource", new { idRisorsa = d.Id }, new { @class = "modal-link-holidays" })*@
+                                <a href="#" id="@d.Id" class="modal-link-holidays">Holidays Management</a>
+                            }
+
+                        </b>);
+                }).WithPaging(10).Sortable().WithMultipleFilters()
+
+
+<div id="myModal" style="display: none;">
+</div>
+<div id="myHolidays" style="display: none;">
+   
+
+</div>
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryval")
+
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+@*@Scripts.Render("~/bundles/datetime")*@
+<script src="~/Scripts/bootstrap.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/clockpicker.js"></script>
+@*<script src="~/Scripts/FullCalendar/moment.min.js"></script>
+<script src="~/Scripts/FullCalendar/fullcalendar.js"></script>*@
+
+
+@Scripts.Render("~/bundles/grid")
+
+<script>
+    //this script reset modal each time when you click on the link:
+
+
+   
+
+    $(".modal-link").click(function (event) {
+        event.preventDefault();
+
+        $('#myModal').removeData("modal");
+        $("#myModal").load($(this).attr("href"));
+        $('#myModal').dialog({
+            width: 500,
+            height: 550,
+            modal: true,
+            position: { at: "right top", of: "#logo_home" },
+            close: function () {
+                location.reload(true);
+                location.href = window.location;
+            }
+        });
+
+    });
+
+    $(".modal-link-delete").click(function (event) {
+        if (!confirm('Delete this resource?')) {
+            return false;
+        }
+
+        event.preventDefault();
+
+        $.ajax({
+            type: "POST",
+            url: $(this).attr("href"),
+            // data: $form.serialize(),
+            error: function (xhr, status, error) {
+                alert(error);
+            },
+            success: function (response) {
+                alert(response);
+
+                location.href = window.location;
+            }
+        });
+
+    });
+    $(".modal-link-undelete").click(function (event) {
+        if (!confirm('Undelete this resoure?')) {
+            return false;
+        }
+
+        event.preventDefault();
+
+        $.ajax({
+            type: "POST",
+            url: $(this).attr("href"),
+            // data: $form.serialize(),
+            error: function (xhr, status, error) {
+                alert(error);
+            },
+            success: function (response) {
+                alert(response);
+
+                location.href = window.location;
+            }
+        });
+        return false;
+    });
+
+    var date = new Date;
+    var evt;
+    //$('#div_datepicker_st').datepicker({ format: 'dd/mm/yyyy', orientation: "bottom", container:"#myHolidays" });
+    //$('#div_datepicker_st').datepicker('setDate', new Date());
+    //$('#div_datepicker_st').datepicker().on('changeDate', function (ev) {
+    //    $("#dt_fin").val($('#dt_st').val());
+    //});
+    
+    function convertDate(inputFormat) {
+        function pad(s) { return (s < 10) ? '0' + s : s; }
+        var d = new Date(inputFormat);
+        return [pad(d.getDate()), pad(d.getMonth() + 1), d.getFullYear()].join('/');
+    }
+
+    $(".modal-link-holidays").click(function (event) {
+
+        var idrisorsa = $(this)[0].id;
+        //event.preventDefault();
+       
+        $('#myHolidays').removeData("modal");
+        $('#myHolidays').load('/Resource/Holidays?idrisorsa='+idrisorsa);
+        //  $("#myHolidays").load($(this).attr("href"));
+        $('#myHolidays').dialog({
+            width: 900,
+            height: 750,
+            modal: true,
+            //   position: { at: "right top", of: "#logo_home" },
+            close: function () {
+                location.reload(true);
+                location.href = window.location;
+            }
+        });
+    });
+    
+
+    
+</script>

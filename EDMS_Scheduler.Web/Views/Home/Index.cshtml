@@ -1,0 +1,1890 @@
+﻿@using DayPilot.Web.Mvc
+@using DayPilot.Web.Mvc.Enums
+@using DayPilot.Web.Mvc.Enums.Scheduler
+@using DayPilot.Web.Mvc.Events.Scheduler
+@{
+    ViewBag.Title = "Home Page";
+}
+@section featured {
+    @Styles.Render("~/Content/daypilot")
+    @Styles.Render("~/Content/themes/base/css")
+    @Styles.Render("~/Content/datetime")
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<link href="~/Content/typeahead.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-select-1.13.14/dist/css/bootstrap-select.css" rel="stylesheet" />
+<link href="~/Content/fontawesome_4/css/all.css" rel="stylesheet" />
+<script src="~/Scripts/DayPilot/daypilot-all.min.js"></script>
+
+<style>
+    .checkbox-inline {
+        padding-left: 20px !important;
+        white-space: nowrap;
+        margin-top: 7px;
+    }
+
+    .btn-sm {
+        padding: 5px 8px;
+    }
+
+    /* Ridotto il testo dei bottoni per schermi più piccoli */
+    @@media (max-width: 1400px) {
+        .btn-sm {
+            font-size: 12px;
+            padding: 5px 6px;
+        }
+
+        .checkbox-inline {
+            font-size: 12px;
+        }
+    }
+
+    .bubble_default_main {
+        background: #e9e9e9 !important;
+        /*color:#000;*/
+    }
+
+    @@media print {
+
+        html,
+        body {
+            /* Hide the whole page */
+            display: none;
+        }
+    }
+
+    span.text {
+        color: #000 !important;
+    }
+
+    .maingroup {
+        background-color: #6ba151 !important;
+        color: white !important;
+    }
+
+    .secondarygroup {
+        cursor: pointer !important;
+        background-color: #e9e9e9 !important;
+        color: black !important;
+        font-weight: bold !important;
+    }
+
+    .service-option {
+        font-weight: bold !important;
+        color: #000000 !important;
+        background: #e3e3e3 !important;
+        text-transform: uppercase;
+    }
+
+    .iyuno_corner {
+        z-index: -9999;
+    }
+    /* layout.css Style */
+    .upload-drop-zone {
+        width: 200px;
+        height: 200px;
+        border-width: 2px;
+        margin-bottom: 20px;
+    }
+
+    /* skin.css Style*/
+    .upload-drop-zone {
+        color: #ccc;
+        border-style: dashed;
+        border-color: #ccc;
+        line-height: 200px;
+        text-align: center;
+    }
+
+        .upload-drop-zone.drop {
+            color: #222;
+            border-color: #222;
+        }
+
+
+
+    #myModal.modal.modal-fullscreen .modal-dialog,
+    #myModal.modal.modal-fullscreen .modal-content {
+        bottom: 10px;
+        left: 0;
+        position: absolute;
+        right: 0;
+        top: 0;
+    }
+
+    #myModal.modal.modal-fullscreen .modal-dialog {
+        margin: 0;
+        width: 100% !important;
+        margin-left: 10px !important;
+        left: 10px !important;
+        animation-duration: 0.6s;
+    }
+
+    .modal.modal-fullscreen .modal-content {
+        border: none;
+        -moz-border-radius: 0;
+        border-radius: 0;
+        -webkit-box-shadow: inherit;
+        -moz-box-shadow: inherit;
+        -o-box-shadow: inherit;
+        box-shadow: inherit;
+        /* change bg color below */
+        /* background:#1abc9c; */
+    }
+
+
+
+    .modal.modal-fullscreen.force-fullscreen .modal-body {
+        padding: 0;
+    }
+
+    .modal.modal-fullscreen.force-fullscreen .modal-header,
+    .modal.modal-fullscreen.force-fullscreen .modal-footer {
+        left: 50px;
+        position: absolute;
+        right: 50px;
+    }
+
+    .modal.modal-fullscreen.force-fullscreen .modal-header {
+        top: 0;
+    }
+
+    .modal.modal-fullscreen.force-fullscreen .modal-footer {
+        bottom: 0;
+    }
+
+    .inner-addon {
+        position: relative;
+    }
+
+        /* style icon */
+        .inner-addon .glyphicon {
+            position: absolute;
+            padding: 10px;
+            pointer-events: none;
+        }
+
+    /* align icon */
+    .left-addon .glyphicon {
+        left: 0px;
+    }
+
+    .right-addon .glyphicon {
+        right: 0px;
+    }
+
+    /* add padding  */
+    .left-addon input {
+        padding-left: 30px;
+    }
+
+    .right-addon input {
+        padding-right: 30px;
+    }
+
+    .upload-drop-zone {
+        width: 180px !important;
+    }
+
+
+    .iyuno_event_inner {
+        font-size: 11px;
+        text-transform: none;
+    }
+</style>
+<br />
+<div class="container-fluid" id="headertool" style="padding-left: 0px; padding-right: 0px;font-family: Arial !important;">
+    <div class="col-md-12" style="padding-left: 0px; padding-right: 0px;">
+
+        <div class="col-md-2" style="padding-left: 0px;">
+            @*<div class="col-md-12" style="padding-left: 0px;">*@
+            <div class="col-md-1 text-right" id="previous" title="Move to previus 1 days.">
+                <span class="btn btn-primary"><i class="glyphicon glyphicon-arrow-left"></i></span>
+            </div>
+            <div class="col-md-5" style="padding-right: 0px;padding-left: 20px;">
+                <input autocomplete="off" class="form-control" id="data_search" name="data_search" type="text" value="">
+            </div>
+            <div class="col-md-1 text-left" style="padding-left: 0px;">
+                <span id="next" class="btn btn-primary" title="Move to next 1 days."><i class="glyphicon glyphicon-arrow-right"></i></span>
+            </div>
+            @*</div>*@
+        </div>
+        <div class="col-md-10" style="padding-left: 0px;">
+            <!-- Select Labs -->
+            <div class="col-md-2" style="padding-left: 0px; padding-right: 5px;">
+                <div class="input-group">
+
+                    <select id="Labs" class="form-control selectpicker show-tick" multiple="multiple" data-actions-box="true">
+                        @{
+                            foreach (var l in ((List<EDMS_Scheduler.Model.Laboratorio>)ViewBag.Labmenu).GroupBy(x => x.Office).OrderBy(x => x.Key.Position))
+                            {
+                                <option class="maingroup test" value="@l.Key.IdOffice">@l.Key.Description</option>
+                                foreach (var mylab in l.ToList().GroupBy(x => x.Service).ToList().OrderBy(x => x.Key.Position).ToList())
+
+
+                                {
+                                    <optgroup class="secondarygroup test" label="@mylab.Key.Description" data-value="@l.Key.IdOffice" data-divider="true">
+                                        @{
+                                            string sellabsstring = ViewBag.labsarray;
+                                            List<int> selectedlabs = !string.IsNullOrEmpty(sellabsstring) ? sellabsstring.Split(',').Select(p => Convert.ToInt32(p)).ToList() : new List<int>();
+                                        }
+                                        @foreach (var mm in mylab.OrderBy(ml => ml.Position).ToList())
+                                        {
+                                            <option data-value="@mm.idLaboratorio" style="background-color:white !important" value="@mm.idLaboratorio" data-idoffice="@mm.IdOffice" data-idservice="@mm.IdService" @(selectedlabs.Contains(mm.idLaboratorio) ? "selected" : "")>@mm.Descrizione</option>
+                                        }
+                                    </optgroup>
+                                }
+                            }
+                        }
+                    </select>
+                    <span class="btn btn-primary input-group-addon" id="ApplyLabs"><i class="fa fa-check"></i></span>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="col-md-4" style="padding: 0 5px;">
+                <span class="btn btn-primary btn-sm" id="Reload" style="margin-right: 5px;"><i class="fa fa-recycle"></i> Reload Cookies</span>
+                <span class="btn btn-success btn-sm" id="savecookies" style="margin-right: 5px;"><i class="fa fa-floppy-o"></i> Save Cookies</span>
+                <span class="btn btn-danger btn-sm" id="cleancookies"><i class="glyphicon glyphicon-erase"></i> Clean Cookies</span>
+            </div>
+
+            <!-- Checkboxes -->
+            <div class="col-md-2" style="padding: 0 5px;">
+                <div style="display: flex; gap: 10px;">
+                    <label class="checkbox-inline" style="margin: 0; min-width: fit-content;">
+                        <input type="checkbox" id="viewdeleted" /> View Deleted
+                    </label>
+                    <label class="checkbox-inline" style="margin: 0; min-width: fit-content;">
+                        <input type="checkbox" id="ShowWends" checked="checked" /> Weekend
+                    </label>
+                </div>
+            </div>
+
+            <!-- Zoom -->
+            <div class="col-md-2" style="padding: 0 5px;">
+                @Html.DropDownList("Zoom To", (SelectList)ViewBag.ZoomTo, new { @class = "form-control" })
+            </div>
+
+            <!-- Print -->
+            <div class="col-md-2" style="padding-right: 0;">
+                <div class="input-group">
+                    <span class="btn btn-default input-group-addon" id="printDiv"><i class="glyphicon glyphicon-print"></i></span>
+                    @Html.DropDownList("Service", (SelectList)ViewBag.ServicesList, "Select Service to print", new { @class = "form-control dropdown" })
+                </div>
+            </div>
+        </div>
+        @*<div class="col-md-10" style="padding-left: 0px;">
+                <div class="col-md-3" style="padding-left: 0px; padding-right: 0px;">
+                    <div class="input-group">
+                        <select id="Labs" class="form-control selectpicker show-tick" multiple="multiple" data-actions-box="true">
+                            @{
+                                foreach (var l in ((List<EDMS_Scheduler.Model.Laboratorio>)ViewBag.Labmenu).GroupBy(x => x.Office).OrderBy(x => x.Key.Position))
+                                {
+                                    <option class="maingroup test" value="@l.Key.IdOffice">@l.Key.Description</option>
+                                    foreach (var mylab in l.ToList().GroupBy(x => x.Service).ToList().OrderBy(x => x.Key.Position).ToList())
+
+
+                                    {
+                                        <optgroup class="secondarygroup test" label="@mylab.Key.Description" data-value="@l.Key.IdOffice" data-divider="true">
+                                            @{
+                                                string sellabsstring = ViewBag.labsarray;
+                                                List<int> selectedlabs = !string.IsNullOrEmpty(sellabsstring) ? sellabsstring.Split(',').Select(p => Convert.ToInt32(p)).ToList() : new List<int>();
+                                            }
+                                            @foreach (var mm in mylab.OrderBy(ml => ml.Position).ToList())
+                                            {
+                                                <option data-value="@mm.idLaboratorio" style="background-color:white !important" value="@mm.idLaboratorio" data-idoffice="@mm.IdOffice" data-idservice="@mm.IdService" @(selectedlabs.Contains(mm.idLaboratorio) ? "selected" : "")>@mm.Descrizione</option>
+                                            }
+                                        </optgroup>
+                                    }
+                                }
+                            }
+                        </select>
+                        <span class="btn btn-primary input-group-addon" id="ApplyLabs"><i class="fa fa-check"></i> </span>
+                    </div>
+                </div>
+                <div class="col-md-3 text-right" style="padding-left:0px !important;padding-right:0px !important;">
+                    <div class="col-md-12 text-right" style="padding-left:0px !important;padding-right:0px !important;">
+                        <div class="col-md-5" style="padding-left:0px !important;padding-right:0px !important;"><span class="btn btn-primary btn-sm" id="Reload"><i class="fa fa-recycle"></i> Reload with cookies</span></div>
+                        <div class="col-md-4" style="padding-left:0px !important;padding-right:0px !important;"><span class="btn btn-success btn-sm" id="savecookies"><i class="fa fa-floppy-o"></i> Save Cookies </span></div>
+                        <div class="col-md-3 text-right" style="padding-left:10px !important;padding-right:0px !important;"><span class="btn btn-danger btn-sm" id="cleancookies"><i class="glyphicon glyphicon-erase"></i> Clean Cookies</span></div>
+                    </div>
+                </div>
+                <div class="col-md-3" style="padding-left: 5px; padding-right: 0px;">
+                    <label class="checkbox-inline">
+                        <input type="checkbox" class="checkbox" id="viewdeleted" /><b>View Deleted</b>
+                    </label>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" class="checkbox" id="ShowWends" checked="checked" /><b>Show/Hide Weekend</b>
+                    </label>
+                </div>
+                <div class="col-md-1" style="padding-left: 0px; padding-right: 0px;">@Html.DropDownList("Zoom To", (SelectList)ViewBag.ZoomTo, new { @class = "form-control" })</div>
+                <div class="col-md-2 pull-right" style="padding-left: 0px; padding-right: 0px;">
+                    <div class="input-group">
+                        <span class="btn btn-default input-group-addon" id="printDiv"><i class="glyphicon glyphicon-print"></i> </span>
+
+                        @Html.DropDownList("Service", (SelectList)ViewBag.ServicesList, "Select Service to print", new { @class = "form-control dropdown" })
+                    </div>
+
+                </div>
+            </div>*@
+
+    </div>
+</div>
+
+<br />
+
+<div>
+    @if (!User.IsInRole("User"))
+    {
+        @Html.DayPilotMenu("menu", new DayPilotMenuConfig
+   {
+       CssClassPrefix = "menu_default",
+       Items = new DayPilot.Web.Mvc.MenuItemCollection
+            {
+
+                //new DayPilot.Web.Mvc.MenuItem { Text = "Delete WO", Action = DayPilot.Web.Mvc.Enums.MenuItemAction.CallBack, Command = "Delete"},
+
+                new DayPilot.Web.Mvc.MenuItem { Text = "Delete WO", Action =  DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "Confirmdel(e)"},
+                new DayPilot.Web.Mvc.MenuItem { Text = "Clone WO", Action = DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "Clone(e)"},
+                new DayPilot.Web.Mvc.MenuItem { Text = "Change WO Status", Action = DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "ChangeStatus(e)"},
+                new DayPilot.Web.Mvc.MenuItem { Text = "Project History", Action = DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "ProjectHistory(e)"},
+                new DayPilot.Web.Mvc.MenuItem { Text = "Studio Location Management", Action =  DayPilot.Web.Mvc.Enums.MenuItemAction.JavaScript, JavaScript = "studiomanagement(e)"},
+
+            }
+   })
+    }
+</div>
+<div style="background-color: white; text-align: left;z-index:-500 ">
+    @Html.DayPilotBubble("bubble", new DayPilotBubbleConfig
+{
+    CssOnly = true,
+    Theme = "bubble_default",
+    Position = DayPilot.Web.Mvc.Enums.Bubble.BubblePosition.Mouse,
+    Width = 300,
+    BackgroundColor = "#d3d3d3",
+    UseShadow = false,
+    LoadingText = "Wait..."
+})
+
+    @Html.DayPilotScheduler("dps", new DayPilotSchedulerConfig
+{
+    BackendUrl = @Url.Action("Backend", "Home"),
+    Height = 700,
+    // Height = 700,
+    HeightSpec = DayPilot.Web.Mvc.Enums.Scheduler.HeightSpec.Max,
+    HourNameBackColor = "#F0F0F0",
+    ContextMenu = "menu",
+    CssOnly = true,
+    Theme = "iyuno",
+    EventMoveHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventMoveHandlingType.CallBack : DayPilot.Web.Mvc.Events.Scheduler.EventMoveHandlingType.Disabled,
+    EventResizeHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventResizeHandlingType.CallBack : DayPilot.Web.Mvc.Events.Scheduler.EventResizeHandlingType.Disabled,
+    DynamicEventRendering = DynamicEventRenderingType.Progressive,
+    StartDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day),
+    ShowNonBusiness = true,
+    UseEventBoxes = UseEventBoxesType.Always,
+    //   BusinessBeginsHour = 8,
+    Days = ViewBag.Days,
+        // CellDuration = 30,
+        CellDuration = ViewBag.CellDuration,//30,
+    EventBubble = "bubble",
+
+    // CellWidth = 45,
+    CellWidthSpec = CellWidthSpec.Auto,
+    //CellGroupBy = DayPilot.Web.Mvc.Enums.Scheduler.GroupBy.None,
+    EventHeight = 120,
+    //RowHeaderWidth = 160,
+    RowHeaderWidthAutoFit = true,
+
+    ShowToolTip = false,
+    TreeEnabled = false,
+    DurationBarVisible = false,
+    DynamicLoading = false,
+    TimeFormat = TimeFormat.Clock12Hours,
+    EventClickHandling = DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript,
+
+    //EventClickHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript : DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.Disabled,
+    //DayPilot.Web.Mvc.Events.Scheduler.EventClickHandlingType.JavaScript,
+    EventClickJavaScript = "editEvent(e);",
+    //TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.JavaScript,
+    //TimeRangeSelectedJavaScript = "createEvent(start, end, resource)",
+    // EventBubble = "bubble",
+    //TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.CallBack,
+    TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.JavaScript,
+    //TimeRangeSelectedJavaScript = "modal('Home/Create?start=' + start + '&end=' + end + '&resource=' + resource)",
+    TimeRangeSelectedJavaScript = "modal(start,end,resource)",
+    //Resources = (ResourceCollection)ViewBag.Litarisorse
+})
+</div>
+<div id="div_event" style="display: none; z-index: 999"></div>
+<div id="transfermodal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="transferModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="transferModalLabel">Set Source</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="transferForm">
+                    <div class="form-group">
+                        <label for="source">Source</label>
+                        <select id="source" class="form-control">
+                            <option selected="selected">Select...</option>
+                            <option value="M3">M3</option>
+                            <option value="HD">HD</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transfernotes">Path</label>
+                        <textarea id="transfernotes" class="form-control" rows="3"
+                                  placeholder="Enter any additional path notes here..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="saveTransfer">Save changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="myModal" class="modal fade modal-fullscreen" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="width:800px;">
+            <div class="modal-header">
+                <button type="button" class="btn btn-danger pull-right" data-dismiss="modal" aria-hidden="true">Close</button>
+                <h3 id="myModalLabel"></h3>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div id="eventbody" style="max-height:800px !important;overflow:auto;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                @*   <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>*@
+
+            </div>
+        </div>
+    </div>
+</div>
+<div id="myModalClone" class="modal fade modal-fullscreen" tabindex="-1" role="dialog" aria-labelledby="myModalLabelClone" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="width:800px;">
+            <div class="modal-header">
+                <button type="button" class="btn btn-danger pull-right" data-dismiss="modal" aria-hidden="true">Close</button>
+                <h3 id="myModalLabelClone"></h3>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div id="eventbodyClone" style="max-height:800px !important;overflow:auto;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                @*   <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>*@
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="div_changestatus" style="display: none;">
+    <table id="tabellaservizi" width="400">
+        @{
+            var lista = (ResourceCollection)ViewBag.Litarisorse;
+        }
+        @foreach (var stato in ViewBag.ListaStati)
+        {
+            <tr>
+                <td style="min-width: 16px; background-color: @stato.Colore">&nbsp;&nbsp; </td>
+                <td>&nbsp;<input id="@stato.idStato" class="servizichk" type="checkbox" onclick=" changeStatus(this) " />&nbsp;@stato.Descrizione</td>
+            </tr>
+
+        }
+        <tr><td></td></tr>
+        <tr><td><input type="checkbox" id="expandperiod" /></td><td>Expand to all WO's in Lab</td></tr>
+        <tr><td colspan="2"><input type="button" id="savestatus" value="Save" /></td></tr>
+        <tr>
+            <td colspan="2">
+                <div id="message"></div>
+            </td>
+        </tr>
+    </table>
+
+</div>
+<div id="modal_prjhistory" class="modal fade modal-fullscreen" tabindex="-1" role="dialog" aria-labelledby="prjlbl" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="width: 90% !important;">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                <h3 id="prjlbl"></h3>
+            </div>
+            <div class="modal-body" style="min-width: 800px !important">
+                <div class="row">
+                    <div id="prjhistorybody" style="width: 99%; padding-right: 5px;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="ModalAlert" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="width:800px">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                <h3 style="color:red">Alert List</h3>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div id="alertbody" style="width:90%">
+                        <div class="panel-group" id="accordion" role="tablist" aria-multiselectable="true" style="padding-left: 15px;padding-right: 15px;
+                            <div class="panel panel-default">
+                                <div class="panel-heading" role="tab" id="heading1">
+                                    <h4 class="panel-primary">
+                                        <a role="button" data-toggle="collapse" data-parent="#accordion" href="#collapse1" aria-expanded="False" aria-controls="collapse1">
+                                            Work orders without Sound Engineer
+                                        </a>
+                                    </h4>
+                                    <div id="collapse1" class="panel-collapse collapse" role="tabpanel" aria-labelledby="heading1"></div>
+                                </div>
+                                <div style="background-color: white; border: 1px">&nbsp;</div>
+                                <div class="panel-heading" role="tab" id="heading2">
+                                    <h4 class="panel-primary">
+                                        <a role="button" data-toggle="collapse" data-parent="#accordion" href="#collapse2" aria-expanded="False" aria-controls="collapse2">
+                                            Work Order not present on EDMS
+                                        </a>
+                                    </h4>
+                                    <div id="collapse2" class="panel-collapse collapse" role="tabpanel" aria-labelledby="heading2"></div>
+                                </div>
+                                <div style="background-color: white; border: 1px">&nbsp;</div>
+                                <div class="panel-heading" role="tab" id="heading3">
+                                    <h4 class="panel-primary">
+                                        <a role="button" data-toggle="collapse" data-parent="#accordion" href="#collapse3" aria-expanded="False" aria-controls="collapse3">
+                                            Booking Session on EDMS not present on Scheduler
+                                        </a>
+                                    </h4>
+                                    <div id="collapse3" class="panel-collapse collapse" role="tabpanel" aria-labelledby="heading3"></div>
+
+                                </div>
+                                <div style="background-color: white; border: 1px">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/Scripts/jquery-3.7.1.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/datetime")
+<script src="~/Scripts/DateTime/jquery-ui.multidatespicker.js"></script>
+<script src="~/Scripts/bootstrap.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/clockpicker.js"></script>
+<script src="~/Scripts/moment.js"></script>
+<script src="~/Scripts/underscore.js"></script>
+<script src="~/Scripts/bootstrap3-typeahead.js"></script>
+<script src="~/Scripts/bootstrap-select-1.13.14/js/bootstrap-select.js"></script>
+<script src="~/Scripts/js.cookie.min.js"></script>
+<script type="text/javascript">
+    var logErrorUrl = '@Url.Action("LogJavaScriptError", "Error")';
+</script>
+<script src="@Url.Content("~/Scripts/errorhandler.js")" type="text/javascript"></script>
+<script type="text/javascript">
+
+    var outlab = "@ViewBag.labsarray";
+    var usecookies = "True";
+    var ListOfRooms = [];
+    var fff = '@ViewBag.coockierooms ';
+    var outlabSeng = "";
+    var outlabEditor = "";
+    var fromprevnext = true;
+    var myfilter = {
+        datestart: "",
+        landing: "",
+        service: "1",
+        dateend: "",
+        zoomHfrom: "8",
+        zoomHto: "24",
+        viewtype: getUrlParameter('ViewType') != false ? getUrlParameter('ViewType') : "",
+        // Editor = Editor - 1 = ADR - 2 Sound Engineer - 3 = Progetto - 4 = Edit
+        days: "7",
+    };
+    var slidingTimeout = null;
+    var eventchanged = null;
+    var that = this;
+    function buildUrlWithDate(dt) {
+    var landing = false;
+    var url = location.href;
+    url = url.includes('&idwo') ? url.split('&idwo')[0] : url;
+
+    if (url.indexOf("datestart=") > 0) {
+        if (url.indexOf("datestart=&") > 0) {
+            url = url.replace('datestart=', 'datestart=' + moment(dt).format('YYYY-MM-DD'));
+        }
+        else {
+            var replacedata = url.indexOf("&datestart") > 0
+                ?
+                url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+                :
+                url.indexOf("?datestart") > 0 ?
+                    url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                    : "";
+
+            url = '@Url.Action("Index", "Home")?landing=' + landing +
+                  '&Days=' + $('#Zoom_To').val() +
+                  '&datestart=' + moment(dt).format('YYYY-MM-DD') +
+                  "&zoomHfrom=" + $("#zoomHfrom").val() +
+                  "&zoomHto=" + $("#zoomHto").val() +
+                  "&usecookies=False&ViewType=" + "@ViewBag.ViewType";
+        }
+    }
+    else {
+        var replacedata = url.indexOf("&datestart") > 0
+            ?
+            url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+            :
+            url.indexOf("?datestart") > 0 ?
+                url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                : "";
+        url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+    }
+
+    if ("@ViewBag.ViewType" == "2") {
+        url += "&IdlabsSeng=" + outlabSeng;
+    } else if ("@ViewBag.ViewType" == "Editor") {
+        url += "&IdLabsEditor=" + outlabEditor;
+    } else if ("@ViewBag.ViewType" != "3") {
+        url += '&IdLabs=' + outlab;
+    }
+
+    return url + "&ShowWeekends=" + $("#ShowWends").is(":checked");
+}
+    function separator() {
+        setInterval(function () {
+            showCurrentTime();
+        }, 60000);  // once per minute
+    }
+    function showCurrentTime() {
+        console.log("showCurrentTime");
+        hideCurrentTime();
+        var separators = dps.separators.filter(function (sep) { return !sep.currentTime; });
+        separators.push({ location: new DayPilot.Date(), color: "red", currentTime: true });
+        dps.update({ separators: separators });
+    }
+    function hideCurrentTime() {
+     dps.update({
+            separators: dps.separators.filter(function (sep) { return !sep.currentTime; })
+        });
+        clearInterval(slidingTimeout);
+    }
+    function getUrlParameter(sParam) {
+        var sPageURL = decodeURI(window.location.search.substring(1)),
+            sURLVariables = sPageURL.split('&'),
+            sParameterName,
+            i;
+
+        for (i = 0; i < sURLVariables.length; i++) {
+            sParameterName = sURLVariables[i].split('=');
+
+            if (sParameterName[0] === sParam) {
+                return typeof sParameterName[1] === undefined ? true : decodeURIComponent(sParameterName[1]);
+            }
+        }
+        return false;
+    };
+
+
+    function enableBoostrapSelectOptgroup() {
+        //optgroup
+        let that = $(this).data('selectpicker'),
+            inner = that.$menu.children('.inner');
+
+        // remove default event
+        inner.off('click', '.divider, .dropdown-header');
+        // add new event
+        inner.on('click', '.divider, .dropdown-header', function (e) {
+
+            // original functionality
+            e.preventDefault();
+            e.stopPropagation();
+            if (that.options.liveSearch) {
+                that.$searchbox.trigger('focus');
+            } else {
+                that.$button.trigger('focus');
+            }
+
+            // extended functionality
+            let position0 = that.isVirtual() ? that.selectpicker.view.position0 : 0,
+                clickedData = that.selectpicker.current.data[$(this).index() + position0];
+
+            // copied parts from changeAll function
+            let selected = null;
+            for (let i = 0, data = that.selectpicker.current.data, len = data.length; i < len; i++) {
+                let element = data[i];
+                if (element.type === 'option' && element.optID === clickedData.optID) {
+                    if (selected === null) {
+                        selected = !element.selected;
+                    }
+                    element.option.selected = selected;
+                }
+            }
+            that.setOptionStatus();
+            that.$element.triggerNative('change');
+            outlab = $("#Labs").val().join(",");
+        });
+
+        //option as optgroup
+        inner.on('click', '.maingroup', function (e) {
+            //  console.log(e);
+
+            e.preventDefault();
+            e.stopPropagation();
+            if (that.options.liveSearch) {
+                that.$searchbox.trigger('focus');
+            } else {
+                that.$button.trigger('focus');
+            }
+            var index = $(this).closest("li").index(); //$($(this).closest("li").nextAll('.dropdown-header')[0]).index();
+
+            // extended functionality
+            let position0 = that.isVirtual() ? that.selectpicker.view.position0 : 0,
+                clickedData = that.selectpicker.current.data[index + position0]; //    that.selectpicker.current.data[$(this).index() + position0];
+
+
+            // copied parts from changeAll function
+            let selected = null;
+            var optval = $(clickedData.option).val();
+            for (let i = 0, data = that.selectpicker.current.data, len = data.length; i < len; i++) {
+                let element = data[i];
+                var dataidoffice = $(element.option).attr("data-idoffice");
+                if (element.type === 'option' && dataidoffice == optval) {
+
+                    if (selected === null) {
+                        selected = !element.selected;
+                    }
+                    element.option.selected = selected;
+                }
+            }
+            that.setOptionStatus();
+            that.$element.triggerNative('change');
+            var myval = that.selectpicker.current.data[index + position0].option.value;
+            var oldval = $("#Labs").val();
+            var newval = _.without(oldval, myval);
+            $("#Labs").val(newval);
+            // clickedData.option.selected=!clickedData.selected;
+            outlab = $("#Labs").val().join(",");
+        });
+    }
+    function buildUrlWithDate(dt) {
+    var landing = false;
+    var url = location.href;
+    url = url.includes('&idwo') ? url.split('&idwo')[0] : url;
+
+    if (url.indexOf("datestart=") > 0) {
+        if (url.indexOf("datestart=&") > 0) {
+            url = url.replace('datestart=', 'datestart=' + moment(dt).format('YYYY-MM-DD'));
+        }
+        else {
+            var replacedata = url.indexOf("&datestart") > 0
+                ?
+                url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+                :
+                url.indexOf("?datestart") > 0 ?
+                    url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                    : "";
+
+            url = '@Url.Action("Index", "Home")?landing=' + landing +
+                  '&Days=' + $('#Zoom_To').val() +
+                  '&datestart=' + moment(dt).format('YYYY-MM-DD') +
+                  "&zoomHfrom=" + $("#zoomHfrom").val() +
+                  "&zoomHto=" + $("#zoomHto").val() +
+                  "&usecookies=False&ViewType=" + "@ViewBag.ViewType";
+        }
+    }
+    else {
+        var replacedata = url.indexOf("&datestart") > 0
+            ?
+            url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+            :
+            url.indexOf("?datestart") > 0 ?
+                url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                : "";
+        url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+    }
+
+    if ("@ViewBag.ViewType" == "2") {
+        url += "&IdlabsSeng=" + outlabSeng;
+    } else if ("@ViewBag.ViewType" == "Editor") {
+        url += "&IdLabsEditor=" + outlabEditor;
+    } else if ("@ViewBag.ViewType" != "3") {
+        url += '&IdLabs=' + outlab;
+    }
+
+    return url + "&ShowWeekends=" + $("#ShowWends").is(":checked");
+    }
+
+    function Clone(evento) {
+    var id = evento.id();
+    $("#eventbodyClone").empty();
+    $("#eventbodyClone").html("");
+
+    //var url = "Home/Edit?idEvent=" + id.value();
+    var url = '@Url.Action("FillDivClone", "Home")' + '?idevento=' + evento.id();
+    $("#myModalLabelClone").html("Edit WorkOrder");
+    $("#eventbodyClone").load(url);
+    $('#myModalClone').modal();
+
+    $('#myModalClone').off('hidden.bs.modal').on('hidden.bs.modal', function () {
+        dps.uiUnblock();
+        _.each($("#headertool").find(".btn, input"), function (btn) {
+            $(btn).attr("disabled", false);
+        })
+
+        myfilter.datestart = $("#data_search").val();
+        myfilter.landing = getUrlParameter('landing');
+        myfilter.days = $("#Zoom_To").val();
+        myfilter.zoomHfrom = $("#zoomHfrom").val();
+        myfilter.zoomHto = $("#zoomHto").val();
+        myfilter.labsarray = outlab;
+        myfilter.labsarrayEditor = outlabEditor;
+        myfilter.labsarraySeng = outlabSeng;
+        //debuber;
+        myfilter.service = getUrlParameter('IdService') == false ? 1 : getUrlParameter('IdService').toString();
+        dps.clientState = { "filter": JSON.stringify(myfilter) };
+        dps.commandCallBack('refresh', evento.start());
+        dps.clearSelection();
+    });
+    return false;
+    var dt = dps.startDate.toString().split('T');
+
+    eventchanged = evento;
+}
+
+    function studiomanagement(evento) {
+    $("#transfermodal").modal('show');
+    console.log(evento);
+
+    eventchanged = evento;
+    }
+    function openjoker(imagePath) {
+       // const imagePath = '/Images/joker.webp';
+        const modal = createImageModal(
+                    imagePath,
+                     '',
+                     '',
+                     function() {
+                         console.log('Modale chiusa!');
+                     }
+                 );
+    }
+function createImageModal(imageUrl, altText = "Immagine", title = "", onClose = null) {
+    // Genera un ID unico per la modale
+    const modalId = 'imageModal_' + Math.floor(Math.random() * 1000000);
+
+    // Rimuovi eventuali modali esistenti con lo stesso ID
+    $('#' + modalId).remove();
+
+    // Crea la struttura HTML della modale Bootstrap
+    const modalHTML = `
+        <div class="modal fade" id="${modalId}" tabindex="-1" role="dialog" aria-labelledby="${modalId}Label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="${modalId}Label">${title}</h5>
+                        <div class="timer-container ml-3 text-muted">
+                            <small>Chiusura tra: <span class="countdown">5</span>s</small>
+                        </div>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body text-center">
+                        <img width="80%" height="80%" src="${imageUrl}" alt="${altText}" class="img-fluid"
+                            onerror="this.onerror=null; this.src=''; $(this).parent().append('<div class=\\'alert alert-danger\\'>Impossibile caricare l\\'immagine.<br>URL non valido o inaccessibile.</div>');">
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Aggiungi la modale al documento
+    $('body').append(modalHTML);
+
+    // Crea la variabile per il timer
+    let timer;
+    let secondsLeft = 5;
+
+    // Funzione per chiudere la modale
+    function closeModal() {
+        clearInterval(timer);
+        $('#' + modalId).modal('hide');
+
+        // Rimuovi la modale dopo che l'animazione di chiusura è completata
+        $('#' + modalId).on('hidden.bs.modal', function() {
+            $(this).remove();
+            if (typeof onClose === 'function') {
+                onClose();
+            }
+        });
+    }
+
+    // Inizializza la modale Bootstrap
+    $('#' + modalId).modal({
+        backdrop: 'static',  // Impedisce la chiusura cliccando sullo sfondo
+        keyboard: true       // Permette la chiusura con il tasto ESC
+    });
+
+    // Gestione dell'evento di chiusura manuale
+    $('#' + modalId).on('hide.bs.modal', function() {
+        clearInterval(timer);
+        if (typeof onClose === 'function') {
+            onClose();
+        }
+    });
+
+    // Avvia il timer di chiusura automatica
+    $('#' + modalId).on('shown.bs.modal', function() {
+        timer = setInterval(function() {
+            secondsLeft--;
+            $('#' + modalId + ' .countdown').text(secondsLeft);
+
+            if (secondsLeft <= 0) {
+                clearInterval(timer);
+                closeModal();
+            }
+        }, 1000);
+    });
+
+    // Mostra la modale
+    $('#' + modalId).modal('show');
+
+    // Restituisci un oggetto con metodi per controllare la modale
+    return {
+        close: closeModal,
+        setTitle: function(newTitle) {
+            $('#' + modalId + ' .modal-title').text(newTitle);
+        },
+        resetTimer: function(seconds = 5) {
+            clearInterval(timer);
+            secondsLeft = seconds;
+            $('#' + modalId + ' .countdown').text(secondsLeft);
+
+            timer = setInterval(function() {
+                secondsLeft--;
+                $('#' + modalId + ' .countdown').text(secondsLeft);
+
+                if (secondsLeft <= 0) {
+                    clearInterval(timer);
+                    closeModal();
+                }
+            }, 1000);
+        },
+        getModalElement: function() {
+            return $('#' + modalId);
+        }
+    };
+}
+function Confirmdel(e) {
+    debugger;
+    var go_on = false;
+    var dummy = false;
+
+    @{
+        if (User.IsInRole("SuperUser") || User.IsInRole("Administrator") || User.IsInRole("Client manager"))
+        {
+            @Html.Raw("go_on = true;")
+        }
+    }
+
+    debugger;
+    var datawo = new Date(e.data.start);
+    if (!go_on) {
+        if (datawo < new Date()) {
+            alert("Cannot delete this item.");
+            return false;
+        }
+    }
+
+    @{
+        if(User.Identity.Name.ToUpper()=="ANDREA.MISSIMI")
+        {
+            @Html.Raw("showJokerAndThenConfirm(e);")
+        }
+        else
+        {
+            @Html.Raw("confirmDelete(e);")
+        }
+    }
+}
+
+function showJokerAndThenConfirm(e) {
+    const imagePath = '@Url.Content("~/Images/joker.png")';
+    const modal = createImageModal(
+        imagePath,
+        '',
+        '',
+        function() {
+            // Questa funzione viene eseguita dopo la chiusura della modale
+            confirmDelete(e);
+        }
+    );
+}
+
+function confirmDelete(e) {
+    if (confirm('Delete this WO?')) {
+        dps.commandCallBack('delete', e);
+        dps.clearSelection();
+    } else {
+        return false;
+    }
+}
+
+    function OldConfirmdel(e) {
+        debugger;
+        var go_on = false;
+        var dummy = false;
+     @{
+         if (User.IsInRole("SuperUser") || User.IsInRole("Administrator") || User.IsInRole("Client manager"))
+         {
+            @Html.Raw("go_on = true;")
+         }
+         if(User.Identity.Name.ToUpper()=="ANDREA.MISSIMI")
+            {
+              @Html.Raw("openjoker();")
+            }
+     }
+
+         debugger;
+         var datawo = new Date(e.data.start);
+         if (!go_on) {
+             if (datawo < new Date()) {
+                 alert("Cannot delete this item.");
+                 return false;
+             }
+         }
+
+
+
+         if (confirm('Delete this WO?')) {
+             dps.commandCallBack('delete', e);
+             dps.clearSelection();
+         } else {
+             return false;
+         }
+    }
+
+      /* Event editing helpers - modal dialog */
+    function editEvent(id) {
+      $("#eventbody").empty();
+      $("#eventbody").html("");
+
+      //var url = "Home/Edit?idEvent=" + id.value();
+      var url = '@Url.Action("Edit", "Home")' + '?idEvent=' + id.value();
+      $("#myModalLabel").html("Edit WorkOrder");
+      $("#eventbody").load(url);
+      $('#myModal').modal();
+
+      $('#myModal').off('hidden.bs.modal').on('hidden.bs.modal', function () {
+          dps.uiUnblock();
+          _.each($("#headertool").find(".btn, input"), function (btn) {
+              $(btn).attr("disabled", false);
+          })
+          myfilter.datestart = $("#data_search").val();
+          myfilter.landing = getUrlParameter('landing');
+          myfilter.days = $("#Zoom_To").val();
+          myfilter.zoomHfrom = $("#zoomHfrom").val();
+          myfilter.zoomHto = $("#zoomHto").val();
+          myfilter.labsarray = outlab;
+          myfilter.labsarrayEditor = outlabEditor;
+          myfilter.labsarraySeng = outlabSeng;
+          //debuber;
+          myfilter.service = getUrlParameter('IdService') == false ? 1 : getUrlParameter('IdService').toString();
+          dps.clientState = { "filter": JSON.stringify(myfilter) };
+          dps.commandCallBack('refreshsingle', id);
+          dps.clearSelection();
+      });
+  }
+
+
+
+    function modal(start, end, resource) {
+      var url = '/Home/Create?dtstart=' + start.value.split('T')[0] + '&timestart=' + start.value.split('T')[1] + '&dtend=' + end.value.split('T')[0] + '&timeend=' + end.value.split('T')[1] + '&resource=' + resource;
+      var studio = dps.resources.find(x => x.id == resource);
+      $("#myModalLabel").html("New WorkOrder in " + studio.name);
+      $("#eventbody").empty();
+      $("#eventbody").load(url);
+      $('#myModal').modal();
+      $('#myModal').on('hidden.bs.modal', function () {
+          dps.commandCallBack('refresh', start);
+          dps.clearSelection();
+          // $("#data_search").val(dps.startDate.getYear() + "-" + (dps.startDate.getMonth() + 1) + "-" + dps.startDate.getDay());
+          $("#data_search").val(dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear());
+      });
+      var url = 'Home/Create?dtstart=' + start.value.split('T')[0] + '&timestart=' + start.value.split('T')[1] + '&dtend=' + end.value.split('T')[0] + '&timeend=' + end.value.split('T')[1] + '&resource=' + resource;
+  }
+
+    function clear() {
+      var filterBox = document.getElementById("TextBoxFilter");
+      filterBox.value = '';
+      filter();
+  }
+
+    function filter() {
+      var filterBox = document.getElementById("TextBoxFilter");
+      var filterText = filterBox.value;
+
+      dps.clientState = { "filter": filterText };
+      dps.commandCallBack("filter");
+  }
+
+    function key(e) {
+      var keynum = (window.event) ? event.keyCode : e.keyCode;
+
+      if (keynum === 13) {
+          filter();
+          return false;
+      }
+
+      return true;
+    }
+
+     function ProjectHistory(evento) {
+     debugger;
+     var url = '@Url.Action("HistoryIndex","ProjectHistory")' + "?id=0&idtimeline=" + evento.data.id;
+
+
+
+     $("#prjhistorybody").empty();
+     $("#prjhistorybody").load(url);
+     $('#modal_prjhistory').modal();
+
+    }
+        function getAbsences(datesearch) {
+            $("#notpresent").html("");
+            var aaaa = datesearch;
+            var dt = datesearch != null ? aaaa.yyyymmdd() : dps.startDate.value.split('T')[0];//() $("#data_search").valatep();
+            $("#notpresent").hide();
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("getAbsences", "Home")',
+                data: { date: dt },
+                error: function (xhr, status, error) {
+                    var aaa = 0;
+                },
+                success: function (response) {
+
+                    var data = JSON.parse(response);
+                    var row = "";
+                    if (data.length > 0) {
+                        row += "<div class=\"col-md-12\">";
+                        row += "<div class=\"col-md-3 text-left\" style=\"padding-left: 0px;\">&nbsp;<i class=\"glyphicon glyphicon-alert\"></i><b> Resourcess out of office: </b></div>";
+                        row += "<div class=\"col-md-9 text-left\" style=\"padding-left: 0px;\">";
+                        var contadiv = 1;
+                        for (i = 0; i < data.length; i++) {
+                            row += data[i].Cognome + " " + data[i].Nome + " " + data[i].Period + " | ";
+                        }
+                        row += "</div>";
+                        row += "</div>";
+                        $("#notpresent").html(row);
+                        $("#notpresent").show();
+                    }
+
+                }
+            });
+        }
+        function getAlerts() {
+
+        $.ajax({
+        type: "POST",
+        url: '@Url.Action("getAlerts", "Home")',
+
+        error: function (xhr, status, error) {
+            var aaa = 0;
+        },
+        success: function (response) {
+
+            var data = JSON.parse(response);
+            var row = "";
+            if (data.length > 0) {
+
+                _.each(_.sortBy(data, function (obj) { return obj.AlertCause }), function (item) {
+
+                    $("#collapse" + item.AlertCause).append("<div class=\"col-md-12\" style=\"font-family:Arial;color:#000\"><b><u>" + item.Message + "</u></b></div>");
+                });
+                $("#ModalAlert").modal();
+            }
+
+
+        }
+    });
+    }
+    function ChangeStatus(evento) {
+        $("#div_changestatus").dialog({
+            modal: true,
+            title: 'Change WO Status',
+            close: function (e) {
+
+                dps.commandCallBack('refresh', evento.start());
+                dps.clearSelection();
+
+            }
+
+        });
+        eventchanged = evento;
+    }
+    $(document).ready(function () {
+        Date.prototype.yyyymmdd = function () {
+            var yyyy = this.getFullYear().toString();
+            var mm = (this.getMonth() + 1).toString(); // getMonth() is zero-based
+            var dd = this.getDate().toString();
+            return (dd[1] ? dd : "0" + dd[0]) + "/" + (mm[1] ? mm : "0" + mm[0]) + "/" + yyyy; // padding
+        };
+        $("#Labs").selectpicker();
+        $('#Labs').selectpicker().on('loaded.bs.select', enableBoostrapSelectOptgroup);
+        $('#Labs').on('changed.bs.select', function (e, clickedIndex, isSelected, previousValue) {
+        });
+        $("#Labs").on("change", function () {
+            outlab = $("#Labs").val().join(",");
+        });
+        dps.onCallBackEnd = function (args) {
+            fromprevnext = true;
+
+            $('#data_search').datepicker('setDate', moment(dps.startDate.ticks).format("DD/MM/YYYY"));
+            $('#data_search').datepicker('update', moment(dps.startDate.ticks).format("DD/MM/YYYY"));
+
+            hideCurrentTime();
+            var separators = dps.separators.filter(function (sep) { return !sep.currentTime; });
+            separators.push({ location: new DayPilot.Date(), color: "red", currentTime: true });
+            $(".iyuno_corner").html(dps.startDate.getYear());
+            $(".iyuno_corner").css("font-weight", "bold");
+            $(".iyuno_corner").css("font-size", "2.5em");
+            $(".iyuno_corner").css("text-align", "center");
+            $(".iyuno_corner").css("z-index", 1);
+
+            dps.update({ separators: separators });
+            separator();
+        };
+        $("#data_search").datepicker({
+            format: 'dd/M/yyyy',
+            autoclose: true,
+            orientation: "botom",
+            setDate: new Date(),
+            language: 'it',
+            todayHighlight: true,
+            todayBtn: 'linked'
+        });
+
+        // Event handler per changeDate
+        $('#data_search').datepicker().on('changeDate', function (ev) {
+            debugger;
+            if (fromprevnext) {
+                fromprevnext = false;
+                return false;
+            }
+            var dt = moment($('#data_search').val()).format('YYYY-MM-DD');
+            location.href = buildUrlWithDate(dt);
+        });
+
+        // Event handler per today button
+        $('#data_search').on('click', '.datepicker-days .today', function (e) {
+            var dt = moment(new Date()).format('YYYY-MM-DD');
+            location.href = buildUrlWithDate(dt);
+        });
+
+
+
+            var dt = dps.startDate.toString().split('T');
+            $(".iyuno_corner").html(dps.startDate.getYear());
+            $(".iyuno_corner").css("z-index", 1);
+            $("#data_search").val(dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear());
+            if ($("#data_search").val().length > 0) {
+                datast = $("#data_search").val();
+            }
+            $('#data_search').datepicker('setDate', new Date());
+            $('#data_search').datepicker('update', new Date());
+
+            Date.prototype.yyyymmdd = function () {
+                var yyyy = this.getFullYear().toString();
+                var mm = (this.getMonth() + 1).toString(); // getMonth() is zero-based
+                var dd = this.getDate().toString();
+                return (dd[1] ? dd : "0" + dd[0]) + "/" + (mm[1] ? mm : "0" + mm[0]) + "/" + yyyy; // padding
+            };
+
+
+            $("#viewdeleted").change(function () {
+                dps.commandCallBack('viewdeleted', $(this).is(':checked'));
+                //s  dps.clearSelection();
+            });
+            $("#ShowWends").change(function () {
+                dps.commandCallBack('ShowWends', $(this).is(':checked'));
+                //s  dps.clearSelection();
+            });
+
+            $("#next").click(function () {
+                fromprevnext = true;
+                var dt = moment(new Date(dps.startDate)).add("d", 1);
+                var url = location.href;
+                url = url.includes('&idwo') ? url.split('&idwo')[0] : url;
+
+                if (url.indexOf("datestart=") > 0) {
+                    if (url.indexOf("datestart=&") > 0) {
+                        url = url.replace('datestart=', 'datestart=' + moment(dt).format('YYYY-MM-DD'));
+                    }
+                    else {
+                        var replacedata = url.indexOf("&datestart") > 0
+                            ?
+                            url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+                            :
+                            url.indexOf("?datestart") > 0 ?
+                                url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                                : ""
+                            ;
+                        url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+                    }
+                }
+                else {
+                    var replacedata = url.indexOf("&datestart") > 0
+                        ?
+                        url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+                        :
+                        url.indexOf("?datestart") > 0 ?
+                            url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                            : ""
+                        ;
+                    url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+
+                }
+
+                location.href = url;
+
+
+            });
+
+
+            $("#previous").click(function () {
+
+                // prevent modal view from triggering underlying events
+                if ($(".modal").is(":visible")) {
+                    return false;
+                }
+                fromprevnext = true;
+                var dt = moment(new Date(dps.startDate)).add("d", -1);
+                var newdt = moment(dt).subtract($("#Zoom_To").val(), 'd').format('DD/MM/YYYY');
+                var url = location.href;
+                url = url.includes('&idwo') ? url.split('&idwo')[0] : url;
+
+                //if (url.indexOf("datestart=") > 0) {
+                //    var replacedata = url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21));
+                //    url = url.replace(replacedata, moment(dt).subtract($("#Zoom_To").val(), 'd').format('YYYY-MM-DD'));
+                //}
+                if (url.indexOf("datestart=") > 0) {
+                    if (url.indexOf("datestart=&") > 0) {
+                        url = url.replace('datestart=', 'datestart=' + moment(dt).format('YYYY-MM-DD'));
+                    }
+                    else {
+                        var replacedata = url.indexOf("&datestart") > 0
+                            ?
+                            url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+                            :
+                            url.indexOf("?datestart") > 0 ?
+                                url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                                : ""
+                            ;
+                        // url = url.replace(replacedata, moment(dt).format('YYYY-MM-DD'));
+                        url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+
+                    }
+                }
+                else {
+                    var replacedata = url.indexOf("&datestart") > 0
+                        ?
+                        url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+                        :
+                        url.indexOf("?datestart") > 0 ?
+                            url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+                            : ""
+                        ;
+                    //url = url.replace(replacedata, moment(dt).format('YYYY-MM-DD'));
+                    url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+
+                }
+
+                location.href = url;
+
+
+            });
+            var datastampa = dps.startDate.getDay() + "/" + (dps.startDate.getMonth() + 1) + "/" + dps.startDate.getYear();
+            $('#printDiv').click(function (e) {
+                //datastampa = $("#data_search").val();
+                //   $("#ModelServices").modal();
+                continueprint();
+
+            });
+            function continueprint() {
+                if ($("#Service").val() < 1) {
+                    alert("Select Service.");
+                    return false;
+                }
+                var test = dps.startDate;
+                //alert(test.toString());
+                //var dt = moment(dps.startDate).format("YYYY-MM-DD");
+                var dt = moment(test.toString()).format("YYYY-MM-DD");
+                var servizio = $("#Service").val();
+                var url = '@Url.Action("NewPrint", "Scheduler")?datastart=' + JSON.stringify(dt) + '&ndays=' + $('#Zoom_To').val() + '&idService=' + servizio;
+
+                window.open(url);
+            }
+            $("#Views").change(function () {
+                var that = $(this);
+                $.ajax({
+                    type: "Get",
+                    url: '@Url.Action("Index", "Home")',
+                    data: { ViewType: that.val() },
+                    success: function () {
+                        dps.commandCallBack('reload');
+                    }
+                });
+            });
+            $('#Zoom_To').change(function () {
+                var checked = false;//$(this).is(":checked");
+                if ($('#Zoom_To').val() > 1) {
+                    $('#printgrid').hide();
+                } else {
+                    $('#printgrid').show();
+
+                }
+                @*var url = '@Url.Action("Index", "Scheduler")?Days=' + $('#Zoom_To').val();
+                console.log("/Scheduler/Index?Days=" + $('#Zoom_To').val());
+                window.location = "/Scheduler/Index?Days=" + $('#Zoom_To').val();*@
+
+                var dt = new Date(dps.startDate);
+                var newdt = new Date(dt.setDate(dt.getDate() - 1));
+                var urlLabs = "";
+                var urlLanding = "";
+                //  if (landing != "")
+                //{
+                //      urlLanding = "&landing=" + landing;
+                //}
+                if ("@ViewBag.ViewType" == "2") {
+
+                    urlLabs = "&IdlabsSeng=" + outlabSeng;
+
+                } else if ("@ViewBag.ViewType" == "Editor") {
+
+                    urlLabs = "&IdLabsEditor=" + outlabEditor;
+
+                } else if ("@ViewBag.ViewType" != "3") {
+
+                    urlLabs = '&IdLabs=' + outlab;
+                }
+
+                var url = '@Url.Action("Index", "Home")?Days=' + $('#Zoom_To').val() + '&datestart=' + moment(dps.startDate.value).format("YYYY-MM-DD") + "&grouped=" + checked + "&zoomHfrom=" + $("#zoomHfrom").val() + "&zoomHto=" + $("#zoomHto").val() + "&usecookies=False&ViewType=" + "@ViewBag.ViewType";//.data('datepicker').getFormattedDate('yyyy-mm-dd');
+                //console.log("zoom :" + url);
+                @*if ("@ViewBag.ViewType" == "Editor") {
+                    url += "&ViewType=Editor";
+                }*@
+                url = url + urlLanding;
+                url = url + urlLabs;
+                url = url + "&ShowWeekends=" + $("#ShowWends").is(":checked");
+                window.location = url;
+            });
+
+
+
+
+        $('div[style="padding: 2px; left: 1px; top: 0px; color: white; position: absolute; background-color: rgb(255, 102, 0);"]').remove(); //.html("");
+        // Gestione del salvataggio
+        $("#saveTransfer").click(function () {
+            var sourceValue = $("#source").val();
+            var notesValue = $("#transfernotes").val();
+
+            // Validazione
+            if (sourceValue === "Select...") {
+                alert("Please select a source");
+                return;
+            }
+
+            var data = {
+                source: sourceValue,
+                path: notesValue,
+                IdTimeLine: eventchanged.id(),
+                OnnlySource: true,
+                idStatus: 1
+
+            };
+
+            console.log("Saving data:", data);
+
+
+
+            $.ajax({
+                url: '@Url.Action("CreateDetail", "Home")',
+                method: 'POST',
+                data: data,
+                success: function (response) {
+                    dps.commandCallBack("refreshsingle", eventchanged)
+                    alert("WorkOrder updated");
+                    $("#transfermodal").modal('hide');
+                    // Aggiorna la UI o mostra un messaggio di successo
+                },
+                error: function (err) {
+                    alert("Error saving data");
+                }
+            });
+
+
+            // Per ora chiudiamo semplicemente la modale
+            $("#transfermodal").modal('hide');
+        });
+
+
+
+        $("#savestatus").click(function () {
+            var selectedValue;
+            var extended = $("#expandperiod").prop("checked");
+            //var zoomval = $("#Zoom_To option:selected").val().length > 0 ? $("#Zoom_To option:selected").val() : 0;
+            var zoomval = $("#Zoom_To option:selected").val() != 1 ? $("#Zoom_To option:selected").val() : 0;
+
+            $("#tabellaservizi td input:checkbox").each(function () {
+                if (this.id != "expandperiod" && this.checked) {
+                    selectedValue = this.id;
+
+                }
+            });
+            var idWO = 0;
+            if (!extended) {
+                idWO = eventchanged.data.id;
+            }
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("ChangeStatus", "Home")',
+                data: { stateId: selectedValue, setAll: extended, period: zoomval, idLab: eventchanged.data.resource, WOId: idWO },
+                error: function (xhr, status, error) {
+
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+                },
+                success: function (response) {
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+
+
+                }
+            });
+
+            return false;
+        });
+
+        $("#saveclone").click(function () {
+            var selecteddates = $("#altField").val().split(',');
+            var selectedlabs = "";
+            $("#tabellabs td input:checkbox").each(function () {
+                var $this = this;
+                if (this.checked) {
+                    if (selectedlabs.length > 0) {
+                        selectedlabs += "," + this.id;
+                    } else {
+                        selectedlabs = this.id;
+
+                    }
+
+                }
+            });
+            if (selectedlabs.length == 0) {
+                alert('Select Dubbing Room');
+                return false;
+            }
+            if ($("#altField").val().length == 0) {
+                alert('Select Days');
+                return false;
+            }
+            $("#messageclone").html();
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("Clone", "Home")',
+                data: { labs: selectedlabs, dates: $("#altField").val(), idTimeline: Number(eventchanged.data.id) },
+                error: function (xhr, status, error) {
+                    $("#messageclone").css("color", response.color);
+                    $("#messageclone").html(response.message);
+                },
+                success: function (response) {
+
+                    var i = 0;
+                    var cella = "";
+                    _.each(response, function (item) {
+                        if (i == 0) {
+                            if (item.color == "Red") {
+                                cella = "<table><tr><th style='color:Red'>Insert FAILED</th></tr>";
+                            } else {
+                                cella = "<table><tr><th style='color:Green'>Insert Executed</th></tr>";
+                            }
+                            i++;
+                        }
+                        cella += "<tr><td style=\"color:" + item.color + "\">" + item.message + "</td></tr>";
+
+                    });
+                    cella += "</table>";
+                    $("#messageclone").html(cella);
+                }
+
+
+                //}
+            });
+            return false;
+        });
+
+
+
+        var dt = new Date();
+
+        getAbsences(null);
+        getAlerts();
+
+
+
+
+
+        $(".toggle-accordion").on("click", function () {
+            var accordionId = $(this).attr("accordion-id"),
+                numPanelOpen = $(accordionId + ' .collapse.in').length;
+
+            $(this).toggleClass("active");
+
+            if (numPanelOpen == 0) {
+                openAllPanels(accordionId);
+            } else {
+                closeAllPanels(accordionId);
+            }
+        });
+
+        openAllPanels = function (aId) {
+            console.log("setAllPanelOpen");
+            $(aId + ' .panel-collapse:not(".in")').collapse('show');
+        }
+        closeAllPanels = function (aId) {
+            console.log("setAllPanelclose");
+            $(aId + ' .panel-collapse.in').collapse('hide');
+        }
+        $(".toggle-accordion").click();
+
+
+        $("#ApplyLabs").click(function () {
+            var $url = window.location.href;
+
+            var labseng = $("#LabsSeng").val();
+            var labsEditor = $("#LabsEditor").val();
+
+            var urlLabs = ""
+            if ("@ViewBag.ViewType" == "2") {
+
+                urlLabs = "&IdlabsSeng=" + outlabSeng;
+
+            } else if ("@ViewBag.ViewType" == "Editor") {
+
+                urlLabs = "&IdLabsEditor=" + outlabEditor;
+
+            } else if ("@ViewBag.ViewType" != "3") {
+
+                urlLabs = '&IdLabs=' + outlab;
+            }
+
+            var url = '@Url.Action("Index", "Home")?usecookies=False&datestart=' + moment($('#data_search').val(), "DD/MMM/YYYY").format('YYYY-MM-DD') + "&zoomHfrom=" + $("#zoomHfrom").val() + "&zoomHto=" + $("#zoomHto").val() + "&Days=" + $("#Zoom_To").val() + "&ViewType=" + "@ViewBag.ViewType";
+            url = url + urlLabs;
+            url = url + "&ShowWeekends=" + $("#ShowWends").is(":checked");
+            window.location = url;
+
+        });
+
+        //cookies
+        $("#savecookies").click(function () {
+            var $url = window.location.href;
+            var urlLabs = "";
+            if ("@ViewBag.ViewType" == "2") {
+                Cookies.remove('PDaysSE', { path: '/' });
+                Cookies.remove('PzoomHfromSE', { path: '/' });
+                Cookies.remove('PzoomHtoSE', { path: '/' });
+                Cookies.remove('PLabsSeng', { path: '/' });
+
+
+                var cookiezoomhfromSE = "";
+                _.each($("#zoomHfrom").val(), function (item) {
+                    cookiezoomhfromSE = cookiezoomhfromSE + item;
+                });
+                Cookies.set('PzoomHfromSE', cookiezoomhfromSE, { expires: 9999 });
+
+                var cookiezoomhtoSE = "";
+                _.each($("#zoomHto").val(), function (item) {
+                    cookiezoomhtoSE = cookiezoomhtoSE + item;
+                });
+                Cookies.set('PzoomHtoSE', cookiezoomhtoSE, { expires: 9999 });
+
+                var cookiedaysSE = "";
+
+                cookiedaysSE = $("#Zoom_To").val().length == 0 ? "7" : $("#Zoom_To").val();
+                Cookies.set('PDaysSE', cookiedaysSE, { expires: 9999 });
+
+
+
+
+
+                urlLabs = "&IdlabsSeng=" + outlabSeng;
+                var cookieidlabsSeng = "";
+                _.each($("#LabsSeng").val(), function (item) {
+                    cookieidlabsSeng = cookieidlabsSeng.length == 0 ? cookieidlabsSeng + item : cookieidlabsSeng + "," + item;
+                });
+                Cookies.set('PLabsSeng', cookieidlabsSeng, { expires: 9999 });
+
+            } else if ("@ViewBag.ViewType" == "Editor") {
+                Cookies.remove('PDaysEditor', { path: '/' });
+                Cookies.remove('PzoomHfromEditor', { path: '/' });
+                Cookies.remove('PzoomHtoEditor', { path: '/' });
+
+                Cookies.remove('PLabsEditor', { path: '/' });
+
+
+                var cookiezoomhfromEditor = "";
+                _.each($("#zoomHfrom").val(), function (item) {
+                    cookiezoomhfromEditor = cookiezoomhfromEditor + item;
+                });
+                Cookies.set('PzoomHfromEditor', cookiezoomhfromEditor, { expires: 9999 });
+
+                var cookiezoomhtoEditor = "";
+                _.each($("#zoomHto").val(), function (item) {
+                    cookiezoomhtoEditor = cookiezoomhtoEditor + item;
+                });
+                Cookies.set('PzoomHtoEditor', cookiezoomhtoEditor, { expires: 9999 });
+
+                var cookiedaysEditor = "";
+                cookiedaysEditor = $("#Zoom_To").val().length == 0 ? "7" : $("#Zoom_To").val();
+                Cookies.set('PDaysEditor', cookiedaysEditor, { expires: 9999 });
+
+
+
+
+                urlLabs = "&IdLabsEditor=" + outlabEditor;
+                var cookieidlabsEditor = "";
+                _.each($("#LabsEditor").val(), function (item) {
+                    cookieidlabsEditor = cookieidlabsEditor.length == 0 ? cookieidlabsEditor + item : cookieidlabsEditor + "," + item;
+                });
+                Cookies.set('PLabsEditor', cookieidlabsEditor, { expires: 9999 });
+
+            } else {
+
+                Cookies.remove('PDays', { path: '/' });
+                Cookies.remove('PLabs', { path: '/' });
+                Cookies.remove('PzoomHfrom', { path: '/' });
+                Cookies.remove('PzoomHto', { path: '/' });
+
+                urlLabs = '&IdLabs=' + outlab;
+
+                var cookiezoomhfrom = "";
+                cookiezoomhfrom = $("#zoomHfrom").val();
+                Cookies.set('PzoomHfrom', cookiezoomhfrom, { expires: 9999 });
+
+                var cookiezoomhto = "";
+                cookiezoomhto = $("#zoomHto").val();
+                Cookies.set('PzoomHto', cookiezoomhto, { expires: 9999 });
+
+                var cookiedays = "";
+                cookiedays = $("#Zoom_To").val().length == 0 ? "7" : $("#Zoom_To").val();
+                Cookies.set('PDays', cookiedays, { expires: 9999 });
+
+                var cookieidlabs = "";
+                _.each($("#Labs").val(), function (item) {
+                    cookieidlabs = cookieidlabs.length == 0 ? cookieidlabs + item : cookieidlabs + "," + item;
+                });
+                Cookies.set('PLabs', cookieidlabs, { expires: 9999 });
+            }
+
+
+            var url = '@Url.Action("Index", "Home")?usecookies=True&datestart=' + moment($('#data_search').val(), "DD/MMM/YYYY").format('YYYY-MM-DD') + "&zoomHfrom=" + $("#zoomHfrom").val() + "&IdLabsSeng=" + outlabSeng + "&IdLabsEditor=" + outlabEditor + "&zoomHto=" + $("#zoomHto").val() + "&Days=" + $("#Zoom_To").val() + "&ViewType=" + "@ViewBag.ViewType";
+            url = url + urlLabs;
+            url = url + "&ShowWeekends=" + $("#ShowWends").is(":checked");
+            window.location = url;
+
+        });
+
+
+        $("#cleancookies").click(function () {
+
+
+            var url = window.location.href;
+            outlab = "";
+            if (url.indexOf("usecookies=True") > 0) {
+                url = url.replace("usecookies=True", "usecookies=False");
+            }
+
+            if ("@ViewBag.ViewType" == "2") {
+
+                Cookies.remove('PDaysSE', { path: '/' });
+                Cookies.remove('PzoomHfromSE', { path: '/' });
+                Cookies.remove('PzoomHtoSE', { path: '/' });
+                Cookies.remove('PLabsSeng', { path: '/' });
+
+            } else if ("@ViewBag.ViewType" == "Editor") {
+                Cookies.remove('PDaysEditor', { path: '/' });
+                Cookies.remove('PzoomHfromEditor', { path: '/' });
+                Cookies.remove('PzoomHtoEditor', { path: '/' });
+                Cookies.remove('PLabsEditor', { path: '/' });
+
+            } else if ("@ViewBag.ViewType" != "3") {
+                Cookies.remove('PDays', { path: '/' });
+                Cookies.remove('PLabs', { path: '/' });
+                Cookies.remove('PzoomHfrom', { path: '/' });
+                Cookies.remove('PzoomHto', { path: '/' });
+            }
+
+
+
+
+
+
+            location.href = url;
+
+            var landing = '@ViewBag.landing';
+            url = '@Url.Action("Index", "Home")?landing=' + landing + '&usecookies=False' + '&IdLabs=' + outlab + '&datestart=' + moment(dps.startDate.value).format("YYYY-MM-DD") + "&ViewType=" + "@ViewBag.ViewType";//.data('datepicker').getFormattedDate('yyyy-mm-dd');
+
+            url = url + "&ShowWeekends=" + $("#ShowWends").is(":checked");
+            window.location = url;
+
+        });
+        $("#Reload").click(function () {
+            var landing = '@ViewBag.landing';
+
+            let decodedCookie = decodeURIComponent(document.cookie);
+            let x = document.cookie;
+            var days = $('#Zoom_To').val();
+            var cookiedays = Cookies.get("PDays");
+            if (cookiedays != null && cookiedays != "" && cookiedays != String.empty) {
+                days = cookiedays;
+            }
+            //if (cookieLabs != String.empty && cookieLabs != null) {
+            //    outlab = cookieLabs;
+            //}
+                @*var url = '@Url.Action("Index", "Scheduler")?landing=' + landing + '&IdLabs=' + outlab + '&Days=' + $('#Zoom_To').val() + '&datestart=' + moment(dps.startDate.value).format("YYYY-MM-DD") + "&zoomHfrom=" + $("#zoomHfrom").val() + "&zoomHto=" + $("#zoomHto").val();//.data('datepicker').getFormattedDate('yyyy-mm-dd');*@
+            var viewType = "@ViewBag.ViewType";
+            var url = '@Url.Action("Index", "Home")?usecookies=True&datestart=' + moment($('#data_search').val(), "DD/MMM/YYYY").format('YYYY-MM-DD') + '&Days=' + days + "&zoomHto=" + $("#zoomHto").val();//&datestart=' + moment($('#data_search').val(), "DD/MMM/YYYY").format('YYYY-MM-DD') + "&zoomHfrom=" + $("#zoomHfrom").val() + '&IdLabs='+outlab +"&zoomHto=" + $("#zoomHto").val();
+
+            if ("@ViewBag.ViewType" != "") {
+                url = url + "&ViewType=" + "@ViewBag.ViewType";
+            }
+            url = url + "&ShowWeekends=" + $("#ShowWends").is(":checked");
+            window.location = url;
+        });
+
+    });
+</script>

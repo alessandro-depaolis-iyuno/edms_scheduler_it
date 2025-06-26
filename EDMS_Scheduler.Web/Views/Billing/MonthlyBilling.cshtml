@@ -1,0 +1,195 @@
+﻿@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.BillingListViewModel
+
+@{
+    ViewBag.Title = "MonthlyBilling";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@*<link href="~/Content/bootstrap.min.css" rel="stylesheet" />*@
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<style>
+        #app-loader {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        margin-left: -16px;
+        z-index:1;
+    }
+
+    .loading-spinner {
+      position: relative;
+      display: inline-block;
+      width: 33px;
+      height: 7px;
+      text-align: center;
+    }
+
+    .loading-spinner.white i {
+    background: #fff;
+    }
+    .loading-spinner i:nth-child(1) {
+      float: left;
+      -webkit-animation-delay: 0s;
+      -moz-animation-delay: 0s;
+      animation-delay: 0s;
+    }
+    .loading-spinner i:nth-child(2) {
+      -webkit-animation-delay: 0.2s;
+      -moz-animation-delay: 0.2s;
+      animation-delay: 0.2s;
+    }
+    .loading-spinner i:nth-child(3) {
+      -webkit-animation-delay: 0.3s;
+      -moz-animation-delay: 0.3s;
+      animation-delay: 0.3s;
+    }
+
+    .loading-spinner i {
+      vertical-align: top;
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #7D7D8E;
+      opacity: 0;
+      -webkit-animation: pulse ease-in-out 1s infinite alternate;
+      -moz-animation: pulse ease-in-out 1s infinite alternate;
+      animation: pulse ease-in-out 1s infinite alternate;
+    }
+
+    @@-webkit-keyframes pulse {
+        0% { opacity: 0.0}
+        10% { opacity: .20}
+        20% { opacity: .40 }
+        30% { opacity: .60 }
+        40% { opacity: .80 }
+        50% { opacity: 1.0}
+        60% { opacity: .80}
+        70% { opacity: .60}
+        80% { opacity: .40}
+        90% { opacity: .20}
+        100% { opacity: 0.0}
+    }
+
+</style>
+<div class="container-fluid">
+    <br />
+
+    <div class="form-horizontal">
+        @using (Html.BeginForm())
+        {
+            <div class="col-md-12">
+                <div class="col-md-4">
+                    <div class=" text-center">
+                        <div class="col-md-6">
+                            <label>Select month</label>
+                        </div>
+                        <div class="input-group col-md-3 text-center">
+
+                            @Html.TextBox("data_search", "", new { @class = "form-control", @tooltip = "Select Month" })
+                            <span class="input-group-btn" style="display: none" id="btnsearch">
+                                <button class="btn btn-info " type="submit" id="search">
+                                    <i class="glyphicon glyphicon-search"></i>
+                                </button>
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+                <div class="col-md-3">
+
+                    <input type="hidden" id="month" name="month" />
+                    <input type="hidden" id="year" name="year" />
+
+                </div>
+            </div>
+        }
+
+
+    </div>
+    <div class="col-md-12" id="workingarea">
+        <div class="col-md-12"></div>
+        <div class="col-md-4" style="max-height: 500px; overflow-y: scroll">
+            
+            @if (Model.billList != null)
+            {
+                @Html.Grid(Model.billList).Columns(
+                    c =>
+                    {
+                        c.Add()
+                            .Encoded(false)
+                            .Sanitized(false)
+                            .SetWidth(30)
+                            .RenderValueAs(d =>
+                                @<b>
+                                    <a href="#" onclick=" renderpartial(@d.IdProgetto, @d.IdRisorsa, '@d.DisplayName') ">Show</a>
+                                </b>);
+                        c.Add(model => model.DisplayName).Titled("Resource List").Filterable(false);
+
+
+                    }).Sortable().WithMultipleFilters()
+            }
+        </div>
+        <div class="col-md-8" id="partial">
+            <div id="wait" class="text-center" style="display: none">
+                <img src="~/Images/laoding.gif" style="height: 150px; width: 150px"/>
+            </div>
+            <div id="partialcontent"></div>
+        </div>
+    </div>
+</div>
+
+@*@Scripts.Render("~/bundles/jquery")
+    <script src="~/Scripts/jquery-migrate-1.2.1.js"></script>*@
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+
+<script type="text/javascript">
+    Date.prototype.yyyymmdd = function () {
+        var yyyy = this.getFullYear().toString();
+        var mm = (this.getMonth() + 1).toString(); // getMonth() is zero-based
+        var dd = this.getDate().toString();
+        return (dd[1] ? dd : "0" + dd[0]) + "/" + (mm[1] ? mm : "0" + mm[0]) + "/" + yyyy; // padding
+    };
+
+    $("#data_search").datepicker({
+        format: 'mm/yyyy',
+        autoclose: true,
+        viewMode: "months",
+        minViewMode: "months"
+
+
+    });
+    $('#data_search').datepicker().on('changeDate', function (ev) {
+        $("#month").val($(this).val().split('/')[0]);
+        $("#year").val($(this).val().split('/')[1]);
+        $("#btnsearch").show();
+
+    });
+    function renderpartial(idprogetto, idrisorsa, risorsa) {
+        $('#partialcontent').empty();
+        $("#wait").show();
+        month = $("#data_search").val().split("/")[0];
+        year = $("#data_search").val().split("/")[1];
+        $("#displayname").html("<b> Sound Engineer <span style='color: red'>" + risorsa + "</span> detail:</b>");
+        $('#partialcontent').load('/Billing/ShowProjects', { Risorsa: idrisorsa, Month: month, Year: year },function() {
+            $("#wait").hide();
+        });
+    }
+    @{
+        if (Model.dataricerca != null)
+        {
+            <text>
+    var mese = "@Model.dataricerca.Split('/')[0]";
+    var anno = "@Model.dataricerca.Split('/')[1]";
+    $("#month").val(mese);
+    $("#year").val(anno);
+    var nd = new Date(anno, mese - 1, 1);
+
+    $('#data_search').datepicker('setDate', nd.yyyymmdd());
+    </text>
+        }
+    }
+</script>
+

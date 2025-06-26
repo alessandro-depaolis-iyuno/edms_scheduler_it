@@ -1,0 +1,851 @@
+﻿@using Web.Infrastructure;
+@model EDMS_Scheduler.Web.Models.EventViewModel
+
+@{
+    Layout = null;
+}
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<link href="~/Content/clockpicker.css" rel="stylesheet" />
+<link href="~/Content/Fullcalendar/fullcalendar.css" rel="stylesheet" />
+<link href="~/Content/Fullcalendar/fullcalendar.print.css" rel="stylesheet" media="print" />
+<link href="~/Content/typeahead.css" rel="stylesheet" />
+<style>
+    .ui-autocomplete {
+        position: fixed;
+    }
+
+    .mw {
+        max-height: 90vh !important;
+    }
+
+    .width100 {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    #cfmOverLap {
+        overflow: auto !important;
+    }
+</style>
+@using (Html.BeginForm("Create", "Home", FormMethod.Post, new { @class = "max-height" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    <div class="container-fluid">
+        @Html.HiddenFor(model => model.datastart_str)
+        @Html.HiddenFor(model => model.hhstart)
+        @Html.HiddenFor(model => model.mmstart)
+        @Html.HiddenFor(model => model.dataend_str)
+        @Html.HiddenFor(model => model.hhend)
+        @Html.HiddenFor(model => model.mmend)
+        @*<legend>Edit </legend>*@
+        @Html.HiddenFor(model => model.id)
+        <div class="form-group">
+            <div class="col-md-12 sdifontlabel">
+                <div class="col-md-4 ">
+                    @Html.Label("Start Date")
+                </div>
+                <div class="col-md-4">
+                    @Html.Label("End Date")
+                </div>
+                <div class="col-md-4">@Html.Label("Continuous Time")</div>
+
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="col-md-12">
+                <div class="col-md-4 ">
+                    <div class="editor-field" style="width: 200px; display: none;">
+                        @Html.TextBoxFor(model => model.datastart, new { style = "width:200px" })
+                        @Html.ValidationMessageFor(model => model.datastart)
+                    </div>
+                    <div class="editor-field" style="width: 200px;">
+                        <div class="form-group">
+                            <div class="input-group date pull-center" id="div_datepicker_st">
+                                <input type="text" id="dt_st" class="form-control" />
+                                <span class="input-group-addon">
+                                    <span class="glyphicon glyphicon-calendar"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 ">
+                    <div class="editor-field" style="width: 200px; display: none">
+                        @Html.TextBoxFor(model => model.dataend, new { style = "width:200px" })
+                        @Html.ValidationMessageFor(model => model.dataend)
+                    </div>
+                    <div class="editor-field" style="width: 200px;">
+                        <div class="form-group">
+                            <div class="input-group date pull-center" id="div_datepicker_fin">
+                                <input type="text" id="dt_fin" class="form-control" />
+                                <span class="input-group-addon">
+                                    <span class="glyphicon glyphicon-calendar"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">@Html.EditorFor(model => model.continuous, new { @class = "form-control checkbox" })</div>
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="col-md-12 sdifontlabel">
+                <div class="col-md-4 ">
+                    @Html.Label("Start Time")
+                </div>
+                <div class="col-md-4">
+                    @Html.Label("End Time")
+                </div>
+                <div class="col-md-4">&nbsp;</div>
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="col-md-12">
+                <div class="col-md-4 ">
+                    <div class="editor-field" style="width: 200px;">
+                        <div class="form-group">
+                            <div class="input-group clockpicker pull-center" id="div_timepicker_start" data-placement="bottom" data-align="top" data-autoclose="true">
+                                <input type="text" class="form-control" id="start_time">
+                                <span class="input-group-addon">
+                                    <span class="glyphicon glyphicon-time"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 ">
+                    <div class="editor-field" style="width: 200px;">
+                        <div class="input-group clockpicker pull-center" id="div_timepicker_fin" data-placement="bottom" data-align="top" data-autoclose="true">
+                            <input type="text" class="form-control" id="end_time">
+                            <span class="input-group-addon">
+                                <span class="glyphicon glyphicon-time"></span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">&nbsp;</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <div class="col-md-12">
+                <div class="col-md-6" style="">
+                    <label for="Progetto">Title</label>
+                    <div>
+                        @* @Html.AutocompleteFor(model => model.Progetto, model => model.idProgetto, "GetTitleList", "Home", false, new { htmlAttributes = new { @class = "form-control ", @placeholder = "Title", @autocomplete = "off" } })*@
+                        @Html.TextBoxFor(model => model.Progetto, new { @class = "form-control ", @placeholder = "", @autocomplete = "off" })
+                        @Html.HiddenFor(model => model.idProgetto)
+                        @Html.ValidationMessageFor(model => model.idProgetto)
+                        @Html.HiddenFor(model => model.Resource)
+                        <div id="results"></div>
+                        @Html.Hidden("old_titolo", Model.Titolo)
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label for="Direttore">Director</label>
+                    <div>
+                        @Html.TextBoxFor(model => model.Direttore, new { @class = "form-control", @placeholder = "", @autocomplete = "off" })
+
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    @{if (ViewBag.IsMix)
+                        {
+                            <label for="deliverydatepicker">Delivery Date</label>
+                            <div class="input-group  date" id="deliverydatepicker">
+                                <span class="input-group-addon add-on" style="cursor: pointer"><span class="glyphicon glyphicon-calendar"></span></span>
+                                @Html.TextBoxFor(m => m.DeliveryDate, "{0:dd/MM/yyyy}", new { @class = "form-control" })
+                                @Html.HiddenFor(m => m.DeliveryDateYMD)
+                            </div>
+                        }
+
+                    }
+                </div>
+            </div>
+        </div>
+        @{
+            if (ViewBag.IsMix)
+            {
+                <div class="form-group">
+                    <div class="col-md-12 ">
+                        <div class="col-md-6">
+                            <label for="QualityChecker">Quality Checker</label>
+                            <div>
+                                @Html.AutocompleteFor(model => model.QualityChecker, model => model.idQualityChecker, "GetUsersList", "Home", false,
+             new { htmlAttributes = new { @class = "form-control ", @placeholder = "", @autocomplete = "off" } })
+
+                                @Html.HiddenFor(model => model.idQualityChecker)
+                            </div>
+
+
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+
+        <div class="form-group">
+            <div class="col-md-12 ">
+                <div class="col-md-4">
+                    <label for="Stato">Status</label>
+                    <div>
+                        @Html.DropDownListFor(model => model.Stato, (SelectList)ViewBag.Stati, "-- Select --", new Dictionary<string, object>
+                    {
+                        {"class", "form-control"},
+                        {"data-val-required", "*"},
+                        {"data-val", "true"}
+
+                    })
+
+                        @Html.ValidationMessageFor(model => model.Stato)
+                    </div>
+
+                </div>
+                <div class="col-md-8 ADR">
+
+                    <label for="Risorsa">Sound Engineer</label>
+                    <div>
+                        @Html.TextBoxFor(model => model.Risorsa, new { @class = "form-control ", @placeholder = "", @autocomplete = "off" })
+                        @Html.HiddenFor(model => model.idRisorsa)
+                    </div>
+                </div>
+            </div>
+            <div class="form-group text-center col-md-12" id="calendarcontainer" style="display: none">
+                <br />
+                <div id="calendar" class="col-md-12" style="max-width: 800px !important; max-height: 400px !important;"></div>
+            </div>
+        </div>
+        <br />
+        <div class="col-md-12" id="areatransfer" style="display:none;padding:0px;">
+            <div class="col-md-12" style="padding:0px;">
+
+                <div class="col-md-3">
+                    <label for="episodes">Episodes</label>
+                    <input type="text" class="form-control input-sm" id="episodes" placeholder="example: 110,111,112 or 110" />
+                </div>
+                <div class="col-md-3">
+                    <label for="areatransfernotes">Notes</label>
+                    <input type="text" class="form-control input-sm" id="areatransfernotes" placeholder="Notes" />
+                </div>
+                <div class="col-md-1">
+                    <br />
+                    <span class="btn btn-success btn-xs" id="Addpath">Add</span>
+                </div>
+            </div>
+            <div class="col-md-12" style="padding:0px;">
+                <table class="table table-striped" id="pathtable">
+                    <thead> <tr><th>Episodes</th><th>Notes</th></tr></thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @{
+            if (!User.IsInRole("User"))
+            {
+                <div class="col-md-12" style="padding-top:10px !important;">
+                    <div class="col-md-4  text-center">
+                        <input type="submit" value="Save" id="save" class="btn btn-success" />&nbsp;
+                    </div>
+                    <div class="col-md-4  text-center">
+                        <input type="submit" id="clona" value="Copy" class="btn btn-warning" />
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-danger pull-right" data-dismiss="modal" aria-hidden="true">Close</button>
+                    </div>
+                    <div class="col-md-12" id="messageresponse" style="font-weight: bold;">
+                    </div>
+                </div>
+            }
+        }
+        <div class="form-group">
+            <div class="col-md-12 text-center">
+                <div class="col-md-12">
+                    @Html.Label("Special Instructions")
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="col-md-12 text-center">
+                <div class="col-md-12">
+                    @Html.TextAreaFor(model => model.Note, new { @cols = 90, @rows = 4, @class = "form-control width100" })
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Modal for confirming overlaps -->
+
+    </div>
+    <div class="modal fade" id="cfmOverLap" tabindex="-1" role="dialog" aria-labelledby="cfmOverLapCenterTitle" aria-hidden="true" style="border: solid 1px">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content" style="max-width: 800px !important; max-height: 400px !important;  top: 20vh; border: 1px; border-color: #f7bdbd !important; border: solid;">
+                <div class="modal-header" style="background-color:#f7bdbd;">
+                    <h3 class="modal-title" id="cfmOverLapLongTitle"><b>Overlapping Work Orders found!</b></h3>
+                </div>
+                <div class="modal-body" style="background-color:#fff">
+                    <table class="table table-striped" id="overlaptable">
+                        <thead>
+                            <tr>
+                                <th>Resource</th>
+                                <th>Project</th>
+                                <th>Studio</th>
+                                <th>Date</th>
+                                <th>From</th>
+                                <th>To</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <div class="col-md-12">
+                        <div class="col-md-6"></div>
+                        <div class="col-md-6">Do you want to override the overlaps?</div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="col-md-6">
+
+                        </div>
+                        <div class="col-md-3">
+                            <span class="btn btn-primary" id="confirmOverlap">Yes</span>
+                        </div>
+                        <div class="col-md-3">
+                            <span class="btn btn-primary" id="closefmOverLap">No</span>
+                        </div>
+                    </div>
+                    @*<button type="button" class="btn btn-primary" id="cfmYes">Yes</button>*@
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@*@Scripts.Render("~/bundles/jquery")*@
+@Scripts.Render("~/bundles/jqueryval")
+<script src="~/Scripts/modernizr-2.6.2.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@*@Scripts.Render("~/bundles/jqueryui")
+    @Scripts.Render("~/bundles/datetime")
+    <script src="~/Scripts/bootstrap.js"></script>*@
+
+<script src="~/Scripts/FullCalendar/moment.min.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/clockpicker.js"></script>
+<script src="~/Scripts/FullCalendar/fullcalendar.js"></script>
+
+
+<script src="~/Scripts/bloodhound.js"></script>
+<script src="~/Scripts/bootstrap3-typeahead.js"></script>
+<script type="text/javascript">
+    debugger;
+    var transferpaths = [];
+    var service = '@ViewBag.Service';
+    var istransfer = service.indexOf("TRANSFER")>=0; 
+    if (istransfer) {
+        $(".ADR").hide();
+    }
+    function validateEpisodes() {
+        // Get the value from the episodes field
+        var episodesValue = $("#episodes").val();
+        var episodesArray = episodesValue.split(',');
+        var episodesNumbers = episodesArray.map(function (item) {
+            return item.trim();
+        });
+        return episodesNumbers;
+        //// Check if the value contains only numbers and commas using a regular expression
+        //if (/^[0-9,]+$/.test(episodesValue)) {
+        //    // If valid, split by comma to get an array
+        //    var episodesArray = episodesValue.split(',');
+
+        //    // Convert strings to numbers if needed
+        //    var episodesNumbers = episodesArray.map(function (item) {
+        //        return parseInt(item.trim(), 10);
+        //    });
+
+        //    // Now episodesNumbers is an array of numbers
+        //    console.log("Valid input. Episodes array:", episodesNumbers);
+        //    return episodesNumbers;
+        //} else {
+        //    // If invalid, show an error message
+        //    console.log("Invalid input. Please enter only numbers separated by commas.");
+        //    return false;
+        //}
+    }
+
+    $("#Addpath").click(function () {
+        // Validare e ottenere l'array di episodi
+        var episodes = validateEpisodes($("#episodes").val());
+        var alreadyeps = $("#pathtable tbody tr").map(function () {
+            return $(this).find("th").first().html();
+        }).get();
+        // Verificare che episodes sia un array valido
+        if (episodes && episodes.length > 0) {
+
+            // Ciclo per ogni episodio nell'array
+            $.each(episodes, function (index, episode) {
+                var episodeExists = alreadyeps.some(function (html) {
+                    return html && html.toUpperCase() === episode; //html.includes(episode);
+                });
+                if (!episodeExists) {
+                    // Creare una nuova riga per ogni episodio
+                    var $tr = $("<tr>");
+
+                    // Aggiungere una cella con il numero dell'episodio
+                    $tr.append("<td>" + episode + "</td>");
+                    $tr.append("<td><input type=\"text\" class=\" form-control input-sm notedetail\" value=\"" + $("#areatransfernotes").val() + "\"/></td>");
+                    //Notes
+                    // Creare il pulsante Remove
+                    var span = $("<span class=\"btn btn-danger btn-xs removepath\"><i class=\"glyphicon glyphicon-trash\"> Remove</i></span>");
+                    var spantd = $("<td>");
+                    spantd.append(span);
+
+                    // Aggiungere la cella con il pulsante alla riga
+                    $tr.append(spantd);
+
+                    // Aggiungere la riga completa alla tabella
+                    $("#pathtable").find("tbody").append($tr);
+                }
+            });
+        } else {
+            // Gestire il caso in cui l'input non sia valido
+            alert("Inserisci episodi validi (solo numeri o numeri separati da virgole)");
+        }
+    });
+    $(document).on("click", ".removepath", function () {
+        $(this).closest("tr").remove();
+    });
+
+    if (istransfer ) {
+        $("#areatransfer").show();
+    }
+
+
+
+
+    Date.prototype.yyyymmdd = function () {
+        var yyyy = this.getFullYear().toString();
+        var mm = (this.getMonth() + 1).toString(); // getMonth() is zero-based
+        var dd = this.getDate().toString();
+        return (dd[1] ? dd : "0" + dd[0]) + "/" + (mm[1] ? mm : "0" + mm[0]) + "/" + yyyy; // padding
+    };
+
+
+    var dt = $("#datastart").val().split(' ')[0];
+    var defaultdate = new Date(dt.split('/')[2], dt.split('/')[1] - 1, dt.split('/')[0]); //new Date();
+    if (typeof defaultdate == 'string' || defaultdate instanceof String) {
+
+        defaultdate = new Date(date.replace(/^\s+|\s+$/g, ''));
+    }
+    var evts = [];
+    function convertDate(inputFormat) {
+        function pad(s) { return (s < 10) ? '0' + s : s; }
+        var d = new Date(inputFormat);
+        return [pad(d.getDate()), pad(d.getMonth() + 1), d.getFullYear()].join('/');
+    }
+    $(document).ready(function () {
+        var prevmonth = new Date().getMonth() + 1;
+        function checkSoundEngineer(idrisorsa) {
+            if (idrisorsa == "") {
+
+                return false;
+            }
+            $('#calendar').fullCalendar('removeEvents');
+            $('#datastart').val($('#dt_st').val() + ' ' + $("#start_time").val());
+            $('#dataend').val($('#dt_fin').val() + ' ' + $("#end_time").val());
+            $.ajax({
+                type: "post",
+                url: '@Url.Action("GetEventsSoundEngineer2", "Home")',
+                data: { idRisorsa: idrisorsa, month: $('#dt_st').val().split('/')[1], year: $('#dt_st').val().split('/')[2] },
+                success: function (data) {
+                    var obj = data;// $.parseJSON(data);
+                    console.log(obj);
+                    $('#calendarcontainer').show();
+
+                    $('#calendar').fullCalendar('removeEventSource', obj);
+                    $('#calendar').fullCalendar('addEventSource', obj);
+                    $('#calendar').fullCalendar('refetchEvents');
+                    var appo = ($('#dt_st').val().split('/')[1]) + "/" + $('#dt_st').val().split('/')[0] + "/" + $('#dt_st').val().split('/')[2];
+                    $('#calendar').fullCalendar('gotoDate', moment(appo).format('YYYY-MM-DD'));
+                    $('#calendar').fullCalendar('eventMouseover', function (data, event, view) {
+                        var desc = data.description;
+                        $(this).mouseover(function (e) {
+
+                            $(this).tooltip({ title: desc, html: true, container: 'body' });
+                            $('.tooltip-inner').css("background-color", "#245973");
+                            $(this).tooltip('show');
+
+                        }).mousemove(function (e) {
+
+                        });
+                    });
+
+                },
+                error: function (xhr, status, error) {
+                    alert(xhr.responseText);
+                }
+            });
+        }
+        $("#idQualityChecker").change(function () {
+            $("#idQualityChecker").val($("#idQualityChecker").val().replace(";", ""));
+
+        });
+        var movies = new Bloodhound({
+            datumTokenizer: Bloodhound.tokenizers.whitespace,
+            queryTokenizer: Bloodhound.tokenizers.whitespace,
+            remote: {
+                url: 'http://api.themoviedb.org/3/search/movie?query=%QUERY&api_key=f22e6ce68f5e5002e71c20bcba477e7d',
+                wildcard: '%QUERY',
+                transform: function (movies) {
+                    // Map the remote source JSON array to a JavaScript object array
+                    return $.map(movies.results, function (movie) {
+                        return {
+                            value: movie.original_title
+                        };
+                    });
+                }
+            }
+        });
+        $("#Risorsa").typeahead({
+            source: function (query, process) {
+                var resources = [];
+                map = {};
+
+                // This is going to make an HTTP post request to the controller
+                return $.get('/Home/GetCreateResourcesList', { query: query }, function (data) {
+
+                    // Loop through and push to the array
+                    $.each(data, function (i, res) {
+                        map[res.Name] = res;
+                        resources.push(res.Name);
+                    });
+
+
+                    process(resources);
+                });
+            },
+            updater: function (item) {
+                $("#idRisorsa").val(map[item].ID);
+                checkSoundEngineer(map[item].ID);
+                    return item;
+            },
+            afterSelect: function (obj) {
+
+
+            }
+
+        });
+        $("#Progetto").typeahead({
+            items: 999,
+            minLength:2,
+            source: function (query, process) {
+                var resources = [];
+                map = {};
+                // This is going to make an HTTP post request to the controller
+                return $.get('/Home/GetTitles', { query: query }, function (data) {
+                    // Loop through and push to the array
+                    $.each(data, function (i, res) {
+                        map[res.Name] = res;
+                        resources.push(res.Name);
+                    });
+                    process(resources);
+                });
+            },
+            updater: function (item) {
+                $("#idProgetto").val(map[item].ID);
+                if ($("#Direttore")) {
+                    $("#Direttore").val(map[item].Director);
+                }
+                return item;
+            },
+            afterSelect: function (obj) {
+            }
+        });
+        var cache = {};
+        function ContinueSave() {
+            $("form").validate();
+            $("#cover-spin").show();
+            var $form = $("form");
+            var formData = $form.serializeArray();
+            var json = {};
+
+            $.each(formData, function () {
+                if (this.name != "__RequestVerificationToken") {
+                    json[this.name] = this.value;
+
+                }
+            });
+            debugger;
+            var transferdetails = [];
+            $.each($("#pathtable tbody tr"), function (item) {
+                console.log($(this));
+
+                transferdetails.push({
+                    path:"",//       $(this).find("td:first").html(),
+                    episodes : $($(this).find("td")[0]).html(),
+                    source:"",// $($(this).find("td"))[2].innerText,
+                    IdUser: null,
+                    start: json.datastart,
+                    end: null,
+                    idStatus: 0,
+                    OnnlySource: false,
+                    idStatus: 1,
+                    Notes: $(this).find(".notedetail").val()
+                });
+            });
+            if (istransfer) {
+                if (transferdetails.length == 0) {
+                    $("#cover-spin").hide();
+                    alert("Please add episodes");
+                    return false;
+                }
+            }
+            debugger;
+            // Preparazione dei dati per l'invio
+
+            //json.TransferDetails = transferdetails;
+            // return false;
+            var postingdata = {
+                Note: json.Note,
+                Progetto: json.Progetto,
+                Resource: json.Resource,
+                Risorsa: json.Risorsa,
+                Stato: json.Stato,
+                TransferDetails: json.TransferDetails,
+                continuous: json.continuous,
+                dataend: json.dataend,
+                dataend_str: json.dataend_str,
+                datastart: json.datastart,
+                datastart_str: json.datastart_str,
+                hhend: json.hhend,
+                hhstart: json.hhstart,
+                id: json.id,
+                idProgetto: json.idProgetto,
+                idRisorsa: json.idRisorsa,
+                mmend: json.mmend,
+                mmstart: json.mmstart,
+                old_titolo: json.old_titolo,
+                TransferDetails: transferdetails,
+                Direttore: $("#Direttore").val(),
+                DeliveryDate: json.DeliveryDate !== undefined ? moment(json.DeliveryDate,"DD/MM/YYYY").format("YYYY-MM-DD"):null
+            }
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("Create", "Home")',
+                contentType: 'application/json; charset=utf-8',
+                dataType: "json", //Expected data format from server
+                processdata: false, //True or False
+                async: false,
+                data: JSON.stringify(postingdata),
+                async:true,
+                error: function (xhr, status, error) {
+                    if (xhr.status == 403) {
+                        alert("You don't have the permission to do this");
+                    }
+
+                    $("#cover-spin").hide();
+                },
+                success: function (response) {
+                    $("#cover-spin").hide();
+                    alert(response.message);
+                    if (response.color == "Green") {
+                        //$("#messagecreateok").show();
+                    } else {
+                        //$("#messageko").show();
+                    }
+                }
+            });
+        }
+        $("#closefmOverLap").click(function () {
+            $("#cfmOverLap").modal('toggle');
+        });
+        $("#confirmOverlap").click(function () {
+            var dtstartappo = $("#datastart").val();
+            var dtendappo = $("#dataend").val();
+            ContinueSave();
+            $("#cfmOverLap").modal('toggle');
+        });
+        $("#save").click(function () {
+            $("#messageresponse").hide();
+            $("#messagecreateok").hide();
+            $("#messagecreateko").hide();
+            $("#messageko").hide();
+            var dtstartappo = $("#datastart").val();
+            var dtendappo = $("#datastart").val();
+            var hours = Math.abs(dtendappo - dtstartappo) / 36e5;
+            $("#DeliveryDateYMD").val(moment($("#DeliveryDate").val(), "DD/MM/YYYY").format("YYYY-MM-DD"));
+            debugger;
+            var ismix = '@ViewBag.IsMix';
+            if (ismix == "True") {
+                if ($("#DeliveryDate").val().length == 0) {
+                    alert('Set Delivery Date');
+                    return false;
+                }
+            }
+            var datateststart = $('#dt_st').val() + ' ' + $("#start_time").val();
+            var dataenstart = $('#dt_fin').val() + ' ' + $("#end_time").val();
+            var st_dt = moment(datateststart, "DD/MM/YYYY HH:mm").format("YYYY-MM-DD HH:mm:ss");
+            var en_dt = moment(dataenstart, "DD/MM/YYYY HH:mm").format("YYYY-MM-DD HH:mm:ss");
+             var checkingdata = {
+                IdTimeLine:null,
+                idstudio: '@Model.Resource',
+                idresource: $("#idRisorsa").val(),
+                ideditor: $("#idEditor").val(),
+                start: st_dt,
+                end: en_dt,
+                details:[]
+            }
+             $.ajax({
+                type: "post",
+                url: '@Url.Action("checkoverlapsnew", "Home")', // "Home/GetEventsSoundEngineer",
+                contentType: 'application/json; charset=utf-8',
+                dataType: "json", //Expected data format from server
+                processdata: false, //True or False
+                async:false,
+                data: JSON.stringify(checkingdata),
+                error: function (xhr, status, error) {
+                    if (xhr.status == 403) {
+                        alert("You don't have the permission to do this");
+                    }
+
+                },
+                success: function (d) {
+                    if (d && d == "Ok") {
+                       var datateststart = $('#dt_st').val() + ' ' + $("#start_time").val();
+                            var dataenstart = $('#dt_fin').val() + ' ' + $("#end_time").val();
+                            var st_dt = moment(datateststart, "DD/MM/YYYY HH:mm").format("YYYY-MM-DD HH:mm:ss");
+                            var en_dt = moment(dataenstart, "DD/MM/YYYY HH:mm").format("YYYY-MM-DD HH:mm:ss");
+                            $("#hhstart").val(moment(st_dt).format('HH'));
+                            $("#mmstart").val(moment(st_dt).format('mm'));
+                            $("#hhend").val(moment(en_dt).format('HH'));
+
+                            $("#mmend").val(moment(en_dt).format('mm'));
+
+                            $("#datastart_str").val(moment(st_dt).format('DD/MM/YYYY'));
+                            $("#dataend_str").val(moment(en_dt).format('DD/MM/YYYY'));
+                            //$("#datastart").val(null);
+                            //$("#dataend").val(null);
+                        $("#datastart").val(st_dt);
+                        $("#dataend").val(en_dt);
+                        ContinueSave();
+                    }
+                    else {
+                        debugger;
+                        var body = $("#cfmOverLap .modal-body").find("tbody");
+                        $(body).html("");
+                        _.each(d, function (t) {
+                            var tr = $("<tr>");
+                            $(tr).append("<td>" + t.resourceSE + " " + t.resourceEditor + "</td>");
+                            $(tr).append("<td>" + t.Project + "</td>");
+                            $(tr).append("<td>" + t.Studio + "</td>");
+                            $(tr).append("<td>" + moment(t.from).format("DD/MM/YYYY") + "</td>");
+                            $(tr).append("<td>" + moment(t.from).format("HH:mm") + "</td>");
+                            $(tr).append("<td>" + moment(t.to).format("HH:mm") + "</td>");
+                            $(tr).append("<td style=\"color:#FF000F\">" + t.reason + "</td>");
+                            $(body).append(tr);
+
+                        })
+                        $("#cfmOverLap").modal();
+                        }
+
+
+                }
+             });
+
+
+            return false;
+
+        });
+
+    });
+    $("#start_time").val($("#datastart").val().split(' ')[1]);
+    $("#end_time").val($("#dataend").val().split(' ')[1]);
+    //$('#div_datepicker_st').datepicker({ format: 'dd/mm/yyyy' });
+    //$('#div_datepicker_st').datepicker('setDate', defaultdate.yyyymmdd());
+    //$('#div_datepicker_fin').datepicker({ format: 'dd/mm/yyyy' });
+    //$('#div_datepicker_fin').datepicker('setDate', defaultdate.yyyymmdd());
+    //$('#div_datepicker_st').datepicker().on('changeDate', function (ev) {
+
+    //    var appo = ($('#dt_st').val().split('/')[1] + 1) + "/" + $('#dt_st').val().split('/')[0] + "/" + $('#dt_st').val().split('/')[2];
+    //    $('#datastart').val($('#dt_st').val() + ' ' + $("#start_time").val());
+
+    //    $('#dataend').val($('#dt_st').val() + ' ' + $("#end_time").val());
+    //    $('#idRisorsa').trigger('change');
+    //});
+    //$('#div_datepicker_fin').datepicker().on('changeDate', function (ev) {
+    //    $("#DeliveryDateYMD").val(moment($("#DeliveryDate").val(), "DD/MM/YYYY").format("YYYY-MM-DD"));
+    //    $('#dataend').val($('#dt_fin').val() + ' ' + $("#end_time").val());
+    //    $('#idRisorsa').trigger('change');
+    //});
+    $("#deliverydatepicker").datepicker({ format: 'dd/mm/yyyy' });
+    $('#div_datepicker_st').datepicker({ format: 'dd/mm/yyyy' });
+    $('#div_datepicker_st').datepicker('setDate', defaultdate.yyyymmdd());
+    $('#div_datepicker_fin').datepicker({ format: 'dd/mm/yyyy' });
+    debugger;
+    $('#div_datepicker_fin').datepicker('setDate', moment($('#dataend').val(), "DD/MM/YYYY HH:mm").format("DD/MM/YYYY"));
+    $('#div_datepicker_st').datepicker().on('changeDate', function (ev) {
+        $('#datastart').val($('#dt_st').val() + ' ' + $("#start_time").val());
+        $('#idRisorsa').trigger('change');
+        $("#DeliveryDateYMD").val(moment($("#DeliveryDate").val(), "DD/MM/YYYY").format("YYYY-MM-DD"));
+    });
+    $('#div_datepicker_fin').datepicker().on('changeDate', function (ev) {
+        $("#DeliveryDateYMD").val(moment($("#DeliveryDate").val(), "DD/MM/YYYY").format("YYYY-MM-DD"));
+
+        $('#dataend').val($('#dt_fin').val() + ' ' + $("#end_time").val());
+        $('#idRisorsa').trigger('change');
+    });
+    $('#div_timepicker_start').clockpicker({
+        align: 'right',
+        donetext: 'Done',
+        afterHide: function () {
+            $('#dataend').val($('#dt_fin').val() + ' ' + $("#end_time").val());
+            $('#idRisorsa').trigger('change');
+        }
+    });
+    $('#div_timepicker_fin').clockpicker({
+
+        align: 'bottom',
+        donetext: 'Done',
+        afterHide: function () {
+
+            $('#datastart').val($('#dt_st').val() + ' ' + $("#start_time").val());
+            $('#idRisorsa').trigger('change');
+        },
+        //afterHide: function () {
+        //    $('#datastart').val($('#dt_st').val() + ' ' + $("#start_time").val());
+
+        //}
+    });
+    InitializeCalendar(0);
+    function InitializeCalendar(idrisorsa) {
+
+        var obj = {
+            //id: 0,
+            //title: '',
+            //start: new Date(),
+            //end: new Date(),
+            //allDay: false
+        }
+
+        $('#calendar').fullCalendar({
+            theme: true,
+            contentHeight: 300,
+            timezone: 'Europe/Rome',
+            header: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'month,agendaWeek,agendaDay,listMonth'
+            },
+            eventLimit: false,
+            editable: true,
+            navLinks: true,
+            events: obj,
+            aspectRatio: 0.5
+        });
+
+
+    };
+</script>

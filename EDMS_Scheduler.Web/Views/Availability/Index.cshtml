@@ -1,0 +1,86 @@
+﻿@using DayPilot.Web.Mvc
+@using DayPilot.Web.Mvc.Data
+@using DayPilot.Web.Mvc.Enums
+@using DayPilot.Web.Mvc.Enums.Scheduler
+@using DayPilot.Web.Mvc.Events.Scheduler
+ 
+
+@{
+    ViewBag.Title = "Availability";
+}
+@section featured {
+
+}
+@Styles.Render("~/Content/daypilot")
+@Styles.Render("~/Content/themes/base/css")
+@Styles.Render("~/Content/datetime")
+<script src="~/Scripts/DayPilot/daypilot-all.min.js"></script>
+<div style="text-align: center;">
+    <b>Select Start Date</b>&nbsp;@Html.TextBox("data_start_search", "", new { style = "width:150px" })
+
+</div>
+<div style="background-color: white; text-align: left;">
+
+    @* @Html.DayPilotBubble("bubble", new DayPilotBubbleConfig { CssOnly = true, CssClassPrefix = "bubble_default" })*@
+   
+    @Html.DayPilotScheduler("dps", new DayPilotSchedulerConfig
+{
+    ViewType = DayPilot.Web.Mvc.Enums.Scheduler.ViewType.Resources,
+    BackendUrl = @Url.Action("Backend", "Availability"),
+    Height = 400,
+    HeightSpec = DayPilot.Web.Mvc.Enums.Scheduler.HeightSpec.Fixed,
+    HourNameBackColor = "#F0F0F0",
+    CellDuration = 1440,
+    CssOnly = true,
+    CssClassPrefix = "scheduler_white",
+    StartDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day),
+    Days = 365,
+    // EventHeight = 70,
+    RowHeaderWidth = 160,
+    // ShowToolTip = false,
+    // TreeEnabled = true,
+    DurationBarVisible = true,
+    // Height = 500,
+//    CellGroupBy = DayPilot.Web.Mvc.
+
+    //TimeHeaders = new TimeHeaderCollection
+    //                {
+
+    //                    new TimeHeader(GroupBy.Month)
+    //                },
+    // TimeRangeSelectedHandling = DayPilot.Web.Mvc.Events.Scheduler.TimeRangeSelectedHandlingType.JavaScript,
+    //TimeRangeSelectedJavaScript = "modal('Home/Create?start=' + start + '&end=' + end + '&resource=' + resource)",
+    Resources = (ResourceCollection)ViewBag.Litarisorse
+})
+
+</div>
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/datetime")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script type="text/javascript">
+    $("#data_start_search").datetimepicker({
+        timepicker: false,
+        minTime: 0,
+        maxTime: 0,
+
+        onChangeDateTime: function (dp, $input) {
+            $input.val($input.val().split(' ')[0]);
+            // alert($input.val().split(' ')[0]);
+            dps.commandCallBack('navigate', $input.val());
+
+            dps.clearSelection();
+            return false;
+        }
+        //onSelect: function (date) {
+        //    var appo = date;
+        //    var dt = date.substr(6, 4) + "-" + date.substr(0, 2) + "-" + date.substr(3, 2);
+
+        //    dps.commandCallBack('navigate', dt);
+        //    dps.clearSelection();
+        //    return false;
+        //}
+    });
+
+
+</script>

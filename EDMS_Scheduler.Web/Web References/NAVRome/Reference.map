@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DiscoveryClientResultsFile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Results>
+    <DiscoveryClientResult referenceType="System.Web.Services.Discovery.ContractReference" url="http://plp-enavap-us01.eu.sdimediagroup.com:5047/NAV_EMEA_IT_WS/WS/32451 SDI Media Italia SRL/Codeunit/BPM_WS" filename="BPM_WS.wsdl" />
+  </Results>
+</DiscoveryClientResultsFile>

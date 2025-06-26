@@ -1,0 +1,124 @@
+﻿@using GridMvc.Html
+@model IEnumerable<Web.Controllers.PLListModel>
+
+@{
+    ViewBag.Title = "PrjList";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Styles.Render("~/Content/grid")
+<link href="~/Content/themes/base/jquery-ui.css" rel="stylesheet" />
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datetimepicker.css" rel="stylesheet" />
+<link href="~/Content/gridmvc.datepicker.css" rel="stylesheet" />
+<div class="container-fluid">
+    <br/><br /><br />
+   @Html.Grid(Model).Columns(
+    c =>
+    {
+        c.Add(model => model.PrjDescription).Titled("Description").Filterable(false);
+        
+        c.Add(model => model.ADD).Titled("ADD").Format("{0:dd/MM/yyyy}").Filterable(true).SetWidth(200);
+        //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+        c.Add(model => model.PDD).Titled("PDD").Format("{0:dd/MM/yyyy}").Filterable(true).SetWidth(200);
+        c.Add(model => model.Amount).Titled("Amount").Format("€ {0:N2}").Filterable(true).SetWidth(200);
+        c.Add(model => model.PostedAmount).Titled("Posted Amount").Format("€ {0:N2}").Filterable(true).SetWidth(200);
+        c.Add(model => model.Posted).Titled("Posted").Filterable(true).SetWidth(50);
+        c.Add(model => model.RTI).Titled("Ready To Invoice").Filterable(true).SetWidth(50);
+        
+    }).WithPaging(30).Sortable().WithMultipleFilters()
+
+    <div id="myModal" style="display: none;">
+    </div>
+</div>
+
+
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/grid")
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script>
+    //this script reset modal each time when you click on the link:
+    $(function() {
+        $(".modal-link").click(function(event) {
+            event.preventDefault();
+
+            $('#myModal').removeData("modal");
+            $("#myModal").load($(this).attr("href"));
+            $('#myModal').dialog({
+                width: 700,
+                height: 550,
+                modal: true,
+                //    position: { at: "right top", of: "#logo_home" },
+                close: function() {
+                    location.reload(true);
+                    location.href = window.location;
+                }
+            });
+
+        });
+        $(".modal-link-wolist").click(function(event) {
+            event.preventDefault();
+
+            $('#myModal').removeData("modal");
+            $("#myModal").load($(this).attr("href"));
+            $('#myModal').dialog({
+                width: 900,
+                height: 550,
+                modal: true,
+                title: $(this).attr("title"),
+                //    position: { at: "right top", of: "#logo_home" },
+                close: function() {
+                    location.reload(true);
+                    location.href = window.location;
+                }
+            });
+
+        });
+        $(".modal-link-delete").click(function(event) {
+            if (!confirm('Delete this project? All events will be deleted!')) {
+                return false;
+            }
+
+            event.preventDefault();
+
+            $.ajax({
+                type: "POST",
+                url: $(this).attr("href"),
+                // data: $form.serialize(),
+                error: function(xhr, status, error) {
+                    alert(error);
+                },
+                success: function(response) {
+                    alert(response);
+
+                    location.href = window.location;
+                }
+            });
+
+        });
+        $(".modal-link-undelete").click(function(event) {
+            if (!confirm('Undelete this project? All events will be undeleted!')) {
+                return false;
+            }
+
+            event.preventDefault();
+
+            $.ajax({
+                type: "POST",
+                url: $(this).attr("href"),
+                // data: $form.serialize(),
+                error: function(xhr, status, error) {
+                    alert(error);
+                },
+                success: function(response) {
+                    alert(response);
+
+                    location.href = window.location;
+                }
+            });
+
+        });
+    })
+
+</script>

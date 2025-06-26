@@ -1,0 +1,380 @@
+﻿@using System.Globalization
+@using System.Web.Optimization
+
+@{
+    Layout = null;
+}
+
+<meta name="viewport" content="width=device-width" />
+
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<title>Sale</title>
+<style>
+    #screensaver {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        left: 0px;
+        top: 250px;
+        display: block;
+        z-index: 9999;
+        background-color: #000000;
+        justify-content: center;
+        align-items: center;
+        background: url('../../Images/logos/MIni Iyuno_Logo_RGB_BLK.png')
+    }
+
+    .container {
+        position: absolute;
+        display: block;
+        width: 100%;
+        height: 100%;
+        left: 0px;
+        top: 0px;
+        padding: 10px;
+        border-radius: 30px;
+        /*border: 5px solid #27ae60;*/
+        background-color: #000000;
+    }
+
+    .dot {
+        position: absolute;
+        display: inline-block;
+        height: 50px;
+        width: 50px;
+        border-radius: 25px;
+        background-color: #F4B164;
+        margin: 0 10px 0 10px;
+        bottom: 10px;
+    }
+
+    .dot-two {
+        margin-left: 85px;
+    }
+
+    .dot-three {
+        margin-left: 160px;
+    }
+
+    @@keyframes move {
+        0% {
+            bottom: 10px;
+        }
+
+        50% {
+            bottom: 90px;
+        }
+
+        100% {
+            bottom: 10px;
+        }
+    }
+
+    .dot-one {
+        animation-name: move;
+        animation-duration: 1s;
+        animation-iteration-count: infinite;
+        animation-timing-function: ease-out;
+        animation-delay: 0;
+    }
+
+    .dot-two {
+        animation-name: move;
+        animation-duration: 1s;
+        animation-iteration-count: infinite;
+        animation-timing-function: ease-out;
+        animation-delay: 0.2s;
+    }
+
+    .dot-three {
+        animation-name: move;
+        animation-duration: 1s;
+        animation-iteration-count: infinite;
+        animation-timing-function: ease-out;
+        animation-delay: 0.4s;
+    }
+
+    body {
+        font-family: ModaerneHeavy;
+        background-color: #000000;
+        color: #ffffff;
+        overflow: hidden;
+    }
+
+    #logotitle {
+        background-image: url('../../Images/Logos/logomini.jpg');
+        background-repeat: no-repeat;
+        height: 95px;
+        background-position: left
+    }
+
+    /*.modal.modal-fullscreen {
+
+    }
+
+        .modal.modal-fullscreen .modal-dialog,
+        .modal.modal-fullscreen .modal-content {
+            bottom: 0;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+            background-image: url("../../Images/SDI-Guest Instructions.png");
+            background-repeat: no-repeat;
+            background-size: contain;
+            background-position: center;
+        }
+
+        .modal.modal-fullscreen .modal-dialog {
+            margin: 0;
+            width: 60% !important;
+            height: 70% !important;
+            margin-left: 10px !important;
+            left: 10px !important;
+            animation-duration: 0.6s;
+            text-align: center;
+            top: 95px !important;
+
+        }
+
+
+        .modal.modal-fullscreen.force-fullscreen {
+
+        }*/
+
+    /*.modal .modal-content {
+        bottom: 0;
+        left: 0;
+        position: absolute;
+        right: 0;
+        top: 0;
+        background-image: url("../../Images/SDI-Guest Instructions.png");
+        background-repeat: no-repeat;
+        background-size: contain;
+        background-position: center;
+    }*/
+
+
+
+    section {
+        height: 100vh;
+        background: #000;
+    }
+
+        section:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, #f00, #fa0,#0f0);
+            mix-blend-mode: color;
+            pointer-events: none;
+        }
+
+    video {
+        object-fit: contain;
+    }
+
+    h1 {
+        margin: 0;
+        padding: 0;
+        position: absolute;
+        top: 40%;
+        transform: translateY(-70%);
+        width: 100%;
+        text-align: center;
+        color: #ddd;
+        font-size: 8em;
+        font-family: Georgia, Utopia, Palatino, ‘Palatino Linotype’, serif letter-spacing: 0.2em;
+    }
+
+
+        h1 span {
+            opacity: 0;
+            display: inline-block;
+            animation: animate 1s linear forwards;
+        }
+
+        h1 img {
+            opacity: 0;
+            display: inline-block;
+            animation: animate 1s linear forwards;
+        }
+
+    @@keyframes animate {
+        0% {
+            opacity: 0;
+            transform: rotateY(90deg);
+            filter: blur(10px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: rotateY(0deg);
+            filter: blur(0);
+        }
+    }
+
+    h1 img {
+        animation-delay: 2s;
+    }
+
+    h1 span:nth-child(1) {
+        animation-delay: 1s;
+    }
+
+    h1 span:nth-child(2) {
+        animation-delay: 2s;
+    }
+
+    h1 span:nth-child(3) {
+        animation-delay: 2.5s;
+    }
+
+    h1 span:nth-child(4) {
+        animation-delay: 3s;
+    }
+</style>
+
+@Scripts.Render("~/bundles/jquery")
+
+<script src="~/Scripts/moment.js"></script>
+<script src="~/Scripts/bootstrap.js"></script>
+
+<div id="screensaver" class="text-center ">
+
+    <section>
+        @* <video autoplay muted>
+                <source src="~/Images/Smoke.webm" type="video/WebM"/>
+                Your browser does not support HTML5 video.
+            </video>*@
+        <h1>
+
+            @* <img src="~/Images/logo-white.png"/>*@
+
+            <img src="~/Images/Logos/MIni Iyuno_Logo_RGB_BLK.png" />
+        </h1>
+    </section>
+
+</div>
+
+<div class="col-md-12" style="padding-left:0px;padding-right:0px;" id="fullscreeen">
+    <div class="col-md-2 text-left" style="padding-left:0px;">
+
+        <img style="height:80px" class="img-responsive" src="~/Images/Logos/logomini.jpg" />
+    </div>
+    <div class="col-md-8 text-center">
+        <div class="col-md-12" style="color: #F4B164; font-weight: bold; font-size: 2.8em;">
+            @{
+                CultureInfo ci = new CultureInfo("it-IT");
+
+            }
+            @ci.DateTimeFormat.DayNames[(int)System.DateTime.Now.DayOfWeek] @string.Format("{0}/{1}/{2}", DateTime.Now.Day.ToString(), DateTime.Now.Month.ToString(), DateTime.Now.Year.ToString())&nbsp;&nbsp;
+            <span id="clock"></span>
+
+
+        </div>
+
+    </div>
+    <div class="col-md-2 text-right" style="padding-right:0px;"> &nbsp;</div>
+</div>
+
+<div class="col-md-12" style="border-top: solid 2px #F4B164;">
+
+    <iframe id="content" width="100%" height="100%" scrolling="no" frameborder="0" src="@Url.Action("Index", "Sale",new {city=ViewBag.city,piano=ViewBag.piano })"></iframe>
+
+</div>
+
+
+<div class="modal fade" id="wifidiv" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="overflow: hidden;overflow: hidden;margin-top: 50px;min-width: 120% !important;left:-20% !important;">
+
+            <div class="modal-body" style="overflow-y: auto; top: 0px !important; max-height: 982px; min-width: 90% !important;">
+                <img src="~/Images/SDI-Guest Instructions.png" class="img-responsive" />
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+<script type="text/javascript">
+        var datetime='@DateTime.Now.ToString("HH:mm:ss")';
+
+         $(document).ready(function () {
+                $("#content").height($(window).innerHeight() - 120);
+              //  initialize();
+
+            });
+            var i = 0;
+
+        function update() {
+           // $('#clock').html(moment(now,"HH:mm:ss").format('HH:mm:ss'));
+            setInterval(function() {
+                  window.location.reload();
+                }, 900000);
+                console.log(datetime);
+				datetime=moment(datetime,'HH:mm:ss').add(1,'seconds');
+				//debugger;
+                $('#clock').html(moment(datetime,'HH:mm:ss').format('HH:mm:ss'));
+
+        }
+
+   
+    // setTimeout(function(){$('#wifidiv').modal('show');console.log("apro modale")}, 120000 );
+   
+    setInterval(update, 1000);
+
+    function initialize(){
+       // $("#wifidiv").modal("show");
+
+    }
+     $('.modal').on('hidden.bs.modal', function() {
+
+     //   setTimeout(function(){$('#wifidiv').modal('show');console.log("apro modale")}, 120000 );
+
+    });
+
+    $('.modal').on('show.bs.modal', function() {
+    
+      //  setTimeout(function(){$('#wifidiv').modal('hide');console.log("chiudo modale")}, 10000 );
+    });
+
+    $(window).resize(function() {
+      if ($('.modal.in').length != 0) {
+        setModalMaxHeight($('.modal.in'));
+      }
+    });
+
+    function setModalMaxHeight(element) {
+          this.$element     = $(element);
+          this.$content     = this.$element.find('.modal-content');
+          var borderWidth   = this.$content.outerHeight() - this.$content.innerHeight();
+          var dialogMargin  = $(window).width() < 768 ? 20 : 60;
+          var contentHeight = $(window).height() - (dialogMargin + borderWidth);
+          var headerHeight  = this.$element.find('.modal-header').outerHeight() || 0;
+          var footerHeight  = this.$element.find('.modal-footer').outerHeight() || 0;
+          var maxHeight     = contentHeight - (headerHeight + footerHeight);
+
+          this.$content.css({
+              'overflow': 'hidden'
+          });
+
+          this.$element
+            .find('.modal-body').css({
+              'max-height': maxHeight,
+              'overflow-y': 'none'
+          });
+    }
+
+</script>
+
+

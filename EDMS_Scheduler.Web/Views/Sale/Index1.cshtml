@@ -1,0 +1,413 @@
+﻿@using System.Globalization
+@using System.Web.Mvc.Html
+@using System.Web.Optimization
+@using EDMS_Scheduler.Model
+@using EDMS_Scheduler.Web.Controllers
+@model IEnumerable<EDMS_Scheduler.Web.Controllers.TimeLineViewModel>
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Index</title>
+    <style>
+                #marqueecontainer {
+                    position: relative;
+                    width: 1980px; /*marquee width */
+                    height: 1080px; /*marquee height */
+                    /*background-color: white;*/
+                    overflow: hidden;
+                    /*border: 3px solid orange;*/
+                    /*padding: 2px;*/
+                    /*padding-left: 4px;*/
+                    margin-top: 80px;
+                }
+
+                body {
+                    overflow: hidden;
+                }
+
+                #rcorners1 {
+                    border-radius: 25px;
+                    background: #73AD21;
+                    padding: 20px;
+                    width: 200px;
+                    height: 150px;
+                }
+
+
+                tr.spaceUnder > td {
+                    padding-bottom: 1em;
+                }
+
+                body {
+                    font-family: ModaerneHeavy;
+                    /*font-family: Rockwell;*/
+                    background-color: #000000;
+                    color: #ffffff;
+                    /*background-image: url('../../Images/logomini.jpg');
+                    background-repeat: no-repeat;*/
+                }
+
+                table {
+                    margin-top: 50px;
+                    border-collapse: collapse;
+                    border-spacing: 5px;
+                    font-size: 1.3em;
+                }
+
+                td {
+                    border: solid 2px #F4B164;
+                    border-style: none solid solid none;
+                    padding: 10px;
+                    min-height: 50px;
+                }
+
+                th {
+                    border-bottom: solid 2px #F4B164;
+                    padding: 10px;
+                    min-height: 50px;
+                }
+
+                tr th:first-child {
+                    border-bottom-left-radius: -10px;
+                    -webkit-border-bottom-left-radius: -10px;
+                    -moz-border-bottom-left-radius: -10px;
+                }
+
+                tr {
+                    -webkit-border-top-left-radius: 10px;
+                    -webkit-border-bottom-left-radius: 10px;
+                    -moz-border-top-left-radius: 10px;
+                    -moz-border-bottom-left-radius: 10px;
+                    border-top-left-radius: 10px;
+                    border-bottom-left-radius: 10px;
+                }
+
+                    tr td:first-child {
+                        border-top-left-radius: 10px;
+                        border-bottom-left-radius: 10px;
+                        -webkit-border-top-left-radius: 10px;
+                        -webkit-border-bottom-left-radius: 10px;
+                        -moz-border-top-left-radius: 10px;
+                        -moz-border-bottom-left-radius: 10px;
+                    }
+
+                    tr:first-child {
+                        border-top-right-radius: 10px;
+                        border-bottom-right-radius: 10px;
+                        -webkit-border-top-right-radius: 10px;
+                        -webkit-border-bottom-right-radius: 10px;
+                        -moz-border-top-right-radius: 10px;
+                        -moz-border-bottom-right-radius: 10px;
+                    }
+
+                    tr:last-child td:first-child {
+                        border-bottom-left-radius: 10px;
+                        -webkit-border-bottom-left-radius: 10px;
+                    }
+
+                    tr td:last-child {
+                        border-bottom-right-radius: 10px;
+                        border-top-right-radius: 10px;
+                        -webkit-border-bottom-right-radius: 10px;
+                        -webkit-border-top-right-radius: 10px;
+                    }
+
+                    tr:first-child td {
+                        border-top-style: solid;
+                        -webkit-border-top-style: solid;
+                    }
+
+                    tr td:first-child {
+                        border-left-style: solid;
+                        -webkit-border-left-style: solid;
+                    }
+                /*.myPosition {
+            position: absolute;
+            left: 10px;
+        }*/
+    </style>
+
+</head>
+
+
+<body>
+
+    <div id="divcontent">
+        <table style="width:100%">
+
+            @{
+                string nomesala = ViewBag.NomeSala.ToString();
+                System.Threading.Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo("it-IT");
+            }
+            @if (nomesala.ToUpper().IndexOf("MIX") >= 0)
+            {
+                foreach (var item in Model)
+                {
+                    string style = item.StartDate <= DateTime.Now && item.EndDate >= DateTime.Now ? "color:#000000;background-color:#F4B164;font-weight:bold" : null;
+
+                    <tr style="@style">
+                        <td style="text-align: center">@item.StartDate.ToString("HH:mm") - @item.EndDate.ToString("HH:mm")</td>
+                        <td style="text-align: center">
+                            @Html.DisplayFor(modelItem => item.Progetto.Titolo.ToUpper())
+                        </td>
+                        <td style="text-align: center">@Html.DisplayFor(modelItem => item.Progetto.Director.ToUpper())</td>
+                        <td style="text-align: center">
+                            @Html.DisplayFor(modelItem => item.Risorsa.Cognome.ToUpper()) &nbsp; @Html.DisplayFor(modelItem => item.Risorsa.Nome.ToUpper())
+                        </td>
+
+                    </tr>
+                }
+
+            }
+            else
+            {
+                int idlab = 0;
+
+                foreach (var item in Model)
+                {
+                    if (idlab != item.idLaboratorio)
+                    {
+                        if (idlab != 0)
+                        {
+                            <tr style="border: none"><td style="border-top-style: none; border-right: none; border-left: none; border-bottom-style: none;" colspan="5">&nbsp;</td></tr>
+
+                        }
+                        idlab = item.idLaboratorio;
+                        <tr style="color: #000000; background-color: #F4B164; font-weight: bold">
+                            <td colspan="5" style="border: 0px;">
+                                <center>
+                                    <span style="font-size: 2.3em;"><b>@item.Laboratorio.Descrizione.ToUpper()</b></span>
+                                </center>
+
+                            </td>
+                        </tr>
+                        <tr class="spaceUnder" style="font-size: 1.4em; border-right-style: none;"><th>SHIFT</th><th>TITLE</th><th>DIRECTOR</th><th>SOUND ENGINEER</th><td style="border-right: none;"></td></tr>
+                    }
+                    string style = item.EndDate >= DateTime.Now && item.StartDate <= DateTime.Now ? "text-align: center;color:#F4B164;font-weight:bold;font-size: 1.2em" : "text-align: center;";
+                    string font = item.EndDate >= DateTime.Now && item.StartDate <= DateTime.Now ? "text-align: center;color:#F4B164;font-weight:bold;font-size: 1.2em" : "text-align: center;";
+
+                    <tr style="@style">
+
+
+                        <td style="text-align: center; width: 200px">@item.StartDate.ToString("HH:mm") - @item.EndDate.ToString("HH:mm")</td>
+
+                        <td style="@font">
+                            @item.Progetto.Titolo.ToUpper()
+                        </td>
+                        <td style="@font">@item.Progetto.Director.ToUpper()</td>
+                        <td style="@font">
+                            @*@if (item.Risorsa != null)
+                                {
+
+                                    <span style="@font">@item.Risorsa.Cognome</span>
+                                    <span style="@font">@item.Risorsa.Nome</span>
+
+                                }*@
+                            <span style="@font">@item.SoundEngineer.ToUpper()</span>
+
+                        </td>
+                        <td>
+                            @if (style != "text-align: center;")
+                            {
+                                <center> <img src="~/Images/rec.png" /></center>
+                            }
+
+                        </td>
+                    </tr>
+                }
+
+
+            }
+            @{
+                for (int i = 0; i < 20; i++)
+                {
+                    <tr style="border: none;">
+                        <td style="border: none;"></td>
+                    </tr>
+                }
+            }
+
+        </table>
+
+    </div>
+    @*<div id="marqueecontainer" onmouseover="copyspeed=pausespeed" onmouseout="copyspeed=marqueespeed">
+            <div id="vmarquee" style="position: absolute; width: 100%;">
+
+
+
+
+            </div>
+        </div>*@
+
+</body>
+</html>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+
+@Scripts.Render("~/bundles/jqueryui")
+
+<script language="JavaScript1.2">
+   
+    ////// change 1 to another value to alter the scroll speed. Greater is faster
+    var speed = 1;
+    var currentpos = 0, alt = 1, curpos1 = 0, curpos2 = -1
+    var startdate = new Date();
+    var enddate = new Date();
+    var openDate = 0;
+    var conta = 0;
+    var isopen = false;
+   // var $dialog = window.parent.$('#dialogtrafic');
+    function initialize() {
+
+        startit()
+    }
+    function scrollwindow() {
+        if (openDate != 0 && isopen==true){//&& $dialog.dialog("isOpen") == true ) {
+
+            var now = new Date;
+            var timediff = now - openDate;
+       //     alert((timediff / 1000 / 60));
+            if ((timediff / 1000 / 60) > 0.3) {
+        //        alert('close');
+          //      alert('closing after ' + (timediff / 1000 / 60));
+                //$dialog.dialog("close");
+                //$dialog.hide();
+                isopen = false;
+                currentpos = 0, alt = 1, curpos1 = 0, curpos2 = -1;
+                temp = document.body.scrollTop;
+                document.body.scrollTop;
+                window.scroll(0, currentpos);
+            }
+        }
+        if (document.all) {
+            temp = document.body.scrollTop
+
+        }
+
+        else
+            temp = window.pageYOffset
+        if (alt == 0)
+            alt = 1
+        else
+            alt = 0
+        if (alt == 0)
+            curpos1 = temp
+        else
+            curpos2 = temp
+        if (curpos1 != curpos2) {
+
+
+            if (document.all)
+                currentpos = document.body.scrollTop + speed
+            else
+                currentpos = window.pageYOffset + speed
+            setInterval(window.scroll(0, currentpos), 5000)
+
+
+        }
+        else {
+            currentpos = 0
+            //window.scroll(0, currentpos)
+            setInterval(window.scroll(0, currentpos), 5000)
+            setTimeout(function () { }, 5000);
+            enddate = new Date();
+            var timediff = enddate - startdate;
+
+            if ((timediff / 1000 / 60) > 1 && isopen == false) {
+                
+                isopen = true;
+                closeDialog(currentpos);
+            }
+            //if ((timediff / 1000 / 60) > 1 && isopen==false) {
+            //    conta++;
+            //    startdate = new Date();
+            //    //  alert('cambio');
+            //    var w = $(window).width();
+            //    var h = $(window).height() + 100;
+            //    openDate = new Date();
+            //    isopen = true;
+            //    $dialog.show();
+            //    //if (!isopen) {
+            //    //    alert('isopen');
+            //    //}
+            //    $dialog.dialog({
+            //        autoOpen: true,
+            //        modal: true,
+            //        height: h,
+            //        width: w,
+            //        dialogClass: "noclose",
+            //        open: function (event, ui) {
+            //            setTimeout(function () {
+            //                closeDialog();
+            //            }, 10000);
+
+            //        },
+            //        show: {
+            //            effect: 'fade',
+            //            duration: 200
+            //        },
+            //        hide: { effect: "fadeToggle", duration: 200 }
+            //    });
+            //    $dialog.appendTo('#logotitle');
+            //    $dialog.dialog('open');
+            //}
+
+        }
+    }
+    function closeDialog(position) {
+
+        //$dialog.dialog('close');
+        //$dialog.hide();
+        isopen = false;
+        currentpos = 0, alt = 1, curpos1 = 0, curpos2 = -1;
+        temp = document.body.scrollTop;
+        document.body.scrollTop;
+        window.scroll(0, currentpos);
+        var $wifidialog = window.parent.$('#dialogwifi');
+        var w = $(window).width();
+        var h = $(window).height() + 100;
+        $wifidialog.dialog({
+            autoOpen: true,
+            modal: true,
+            height: h,
+            width: w,
+            dialogClass: "noclose",
+            open: function (event, ui) {
+                $(".ui-dialog-titlebar-close").hide();
+
+                setTimeout(function () {
+
+                    setInterval(window.scroll(0, position));
+                    $wifidialog.dialog('close');
+                }, 20000);
+
+            },
+            show: {
+                effect: 'fade',
+                duration: 200
+            },
+            hide: { effect: "fadeToggle", duration: 200 }
+        });
+        // $wifidialog.appendTo('#logotitle');
+        $wifidialog.dialog('open');
+        console.log("apro");
+    }
+    function startit() {
+        setInterval("scrollwindow()", 30)
+        isopen = false;
+    }
+    window.onload = initialize
+    //var body = $("html, body");
+    //body.stop().animate({ scrollTop: 0 }, '500', 'swing', function () {
+    //    alert("Finished animating");
+    //});
+    //  $("html, body").animate({ scrollTop: $(document).height() }, "500");
+
+</script>

@@ -1,0 +1,678 @@
+﻿@{
+    ViewBag.Title = "ManageList";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@*<link href="~/Content/bootstrap.css" rel="stylesheet" />*@
+
+
+
+<link href="~/Scripts/DataTables_Full/DataTables-1.10.22/css/dataTables.bootstrap.css" rel="stylesheet" />
+<link href="~/Scripts/DataTables_Full/Scroller-2.0.3/css/scroller.dataTables.css" rel="stylesheet" />
+<link href="~/Scripts/DataTables_Full/Scroller-2.0.3/css/scroller.bootstrap.css" rel="stylesheet" />
+<link href="~/Scripts/DataTables_Full/Select-1.3.1/css/select.bootstrap.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/Select/css/select.dataTables.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/FixedHeader/css/fixedHeader.dataTables.css" rel="stylesheet" />
+@*<link href="~/Content/DataTables/extensions/Buttons/css/buttons.dataTables.css" rel="stylesheet" />*@
+<link href="~/Content/DataTables/extensions/Buttons/css/buttons.bootstrap.css" rel="stylesheet" />
+<style>
+    .selected, select-checkbox {
+        background-color: #80f2a5 !important;
+    }
+
+    tr.odd.selected {
+        background-color: #80f2a5 !important;
+    }
+
+    .well-hidden-striped-grey {
+        background: repeating-linear-gradient( 45deg, lightgray, #c3c2c2, lightgray 10px, #c3c2c2 20px ) !important;
+        border: solid 1px red !important;
+        font-weight: normal !important;
+    }
+
+    .well-striped-green {
+        background: repeating-linear-gradient( 45deg, #00ff00, #c3c2c2, #00ff00 10px, #c3c2c2 20px ) !important;
+        border: solid 1px red !important;
+        font-weight: normal !important;
+    }
+
+    .W200 {
+        width: 350px !important;
+    }
+
+    .W40 {
+        max-width: 40px !important;
+    }
+
+    .W300 {
+        min-width: 300px !important;
+    }
+
+    .dataTables_filter {
+        display: none !important;
+    }
+
+    .dataTables_scrollBody {
+        overflow-x: hidden !important;
+        /*overflow-y: auto !important;*/
+    }
+
+    .xselected {
+        background-color: #a1ce4d
+    }
+
+    .word-wrap {
+        word-wrap: break-word;
+    }
+
+    .multiselect-container {
+        padding: 5px
+    }
+</style>
+<h2>Manage Users</h2>
+
+<style>
+    .modal.modal-fullscreen {
+        /* Maximize the main wrappers on the screen */
+        /* Make the parent wrapper of the modal box a full-width block */
+        /* Remove borders and effects on the content */
+        /**
+         * /!\ By using this feature, you force the header and footer to be placed
+         * in an absolute position. You must handle by yourself the margin of the
+         * content.
+         */
+    }
+
+        .modal.modal-fullscreen .modal-dialog,
+        .modal.modal-fullscreen .modal-content {
+            bottom: 0;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+        }
+
+        .modal.modal-fullscreen .modal-dialog {
+            margin: 0;
+            width: 50% !important;
+            margin-left: 10px !important;
+            left: 10px !important;
+            animation-duration: 0.6s;
+        }
+
+        .modal.modal-fullscreen .modal-content {
+            border: none;
+            -moz-border-radius: 0;
+            border-radius: 0;
+            -webkit-box-shadow: inherit;
+            -moz-box-shadow: inherit;
+            -o-box-shadow: inherit;
+            box-shadow: inherit;
+            /* change bg color below */
+            /* background:#1abc9c; */
+        }
+
+        .modal.modal-fullscreen.force-fullscreen {
+            /* Remove the padding inside the body */
+        }
+
+            .modal.modal-fullscreen.force-fullscreen .modal-body {
+                padding: 0;
+            }
+
+            .modal.modal-fullscreen.force-fullscreen .modal-header,
+            .modal.modal-fullscreen.force-fullscreen .modal-footer {
+                left: 50px;
+                position: absolute;
+                right: 50px;
+            }
+
+            .modal.modal-fullscreen.force-fullscreen .modal-header {
+                top: 0;
+            }
+
+            .modal.modal-fullscreen.force-fullscreen .modal-footer {
+                bottom: 0;
+            }
+</style>
+
+<input type="checkbox" id="inactive" style="display:none;" />
+<div class="col-md-12" id="areagrid" style="padding-left:0px;"></div>
+
+
+
+<div id="div_roles" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="vertical-alignment-helper">
+        <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1200px;left: 200px; margin-left: 0px;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                    <h3 id="myModalLabel"></h3>
+                </div>
+                <div class="modal-body" style="max-height: 800px !important; overflow-y: hidden; overflow-x: hidden; min-width: 800px !important">
+                    <div class="col-md-12" id="rolemodalbody">
+
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div class="col-md-12">
+                        <div class="col-md-3">
+                            <span data-iduser="" id="saveroles" class="btn btn-success">Save</span>
+                        </div>
+                        <div class="col-md-6"></div>
+                        <div class="col-md-3">
+                            <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+                        </div>
+                    </div>
+
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="~/Scripts/bootstrap.js"></script>
+<script src="~/Scripts/underscore.js"></script>
+
+<script src="~/Scripts/DataTables/media/js/jquery.dataTables.js"></script>
+<script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/dataTables.bootstrap.js"></script>
+<script src="~/Scripts/DataTables_Full/Scroller-2.0.3/js/dataTables.scroller.js"></script>
+<script src="~/Scripts/DataTables_Full/Select-1.3.1/js/dataTables.select.js"></script>
+<script src="~/Scripts/DataTables_Full/Select-1.3.1/js/select.bootstrap.js"></script>
+<script src="~/Scripts/DataTables/extensions/FixedHeader/js/fixedHeader.dataTables.js"></script>
+<script src="~/Scripts/DataTables/extensions/Buttons/js/dataTables.buttons.js"></script>
+<script src="~/Scripts/DataTables/extensions/Buttons/js/buttons.bootstrap.js"></script>
+<script src="~/Scripts/DataTables/extensions/Buttons/js/buttons.html5.js"></script>
+<script src="~/Scripts/DataTables/extensions/JSZip/jszip.js"></script>
+<script src="~/Scripts/DataTables/extensions/pdfmake/pdfmake.js"></script>
+<script src="~/Scripts/lodash.js"></script>
+<script type="text/javascript">
+    var table, mytable, datatablerole = "";
+    var userroles = "";
+    //dattable
+    mytable = '<table id="mygrid" class="table table-striped table-bordered table-responsive dt-responsive display wrap" style=" overflow-x:auto;">';
+    mytable += "<thead></thead></table>";
+    $("#areagrid").append(mytable);
+    table = $('#mygrid').DataTable({
+        destroy: true,
+        dom: "DomBfrtip",
+        fixedHeader: true,
+        paging: false,
+        scrollY: '70vh',
+        scrollCollapse: true,
+        order: [[1, 'asc']],
+        searchable: false,
+        buttons: [
+            'pdf',
+
+            {
+                extend: 'excelHtml5',
+                title: 'Resources',
+                // className: "rtibutton",
+                exportOptions: {
+                    columns: [0, 1, 2]
+                }
+            },
+            {
+                text: 'View NOT ACTIVE',
+                className: "btn-default viewdel",
+                action: function (e, dt, node, config) {
+                    $("#inactive").prop('checked', !$("#inactive").is(":checked"));
+                    if ($("#inactive").is(":checked")) {
+                        node.removeClass("btn-default");
+                        node.addClass("btn-success");
+                    } else {
+                        node.removeClass("btn-success");
+                        node.addClass("btn-default");
+                    }
+                    table.ajax.reload(null, false);
+                }
+            },
+            {
+    text: 'Remove Filters',
+    className: "btn-primary",
+    action: function (e, dt, node, config) {
+        $("input").val("");
+
+        table.search('');
+        table.columns().search('').draw();
+    }
+}
+
+        ],
+        ajax: {
+            url: '@Url.Action("GetUsers", "Account")',
+            type: 'POST',
+            //data: { inactive: $("#inactive").is(":checked") },
+            data: function (d) {
+                d.inactive= $("#inactive").is(":checked")
+
+                return d;
+            },
+            dataSrc: function (json) {
+
+                _.each(json, function (cellData) {
+                   // var roles = _.sortBy(_.pluck(cellData.rolelist, 'role')).join("<br/>");
+                 var roles =  _.sortBy(_.map(cellData.rolelist, 'role')).join("<br/>");
+                    cellData.roles = roles;
+                });
+                    return json;
+                },
+            async:true,
+                rowId: ''
+        },
+        columns: [
+            { title: "User", data: "fullname" },
+            { title: "Email", data: "email" },
+            { title: "Roles", data: "roles" },
+            {
+                title: "Actions",
+                data: null,
+            },
+
+        ],
+        columnDefs: [
+            {
+                targets: 2,
+                //className:"W200",
+                data: null,
+                orderable: false,
+                createdCell: function (td, cellData, rowData, row, col) {
+                    $(td).html("");
+                    console.log(cellData);
+                    var cellroles=_.chain(rowData.rolelist).uniqBy('role').sortBy('role').map('role').join("<br/>").value();
+                     $(td).html(cellroles);
+                },
+            },
+            {
+                targets: 3,
+                className:"W200",
+                data: null,
+                orderable: false,
+                createdCell: function (td, cellData, rowData, row, col) {
+                    $(td).html("");
+                    var roles = _.sortBy(_.map(cellData.rolelist, 'id')).join(",");
+
+                    var $html = $("<div style=\"padding-left:0px !important;\" class=\"col-md-12\"></div>").appendTo($(td));
+                    if ($("#inactive").is(":checked")) {
+                        $("<div class=\"col-md-4\"><button onclick=\"activateuser(" + cellData.Id + ")\" type=\"button\" class=\"btn btn-success btn-xs\" data-userid=\"" + cellData.Id + "\" style=\"" + ($("#inactive").is(":checked") ? "display:block" : "") + "\"><span class=\"glyphicon glyphicon-ok\"></span>&nbsp;Activate User</button></div>").appendTo($html);
+
+                        return false;
+                    }
+                    $("<div class=\"col-md-3\" style=\"padding-left:0px !important;\"><span  data-idroles=\"" + roles + "\" data-iduser=\"" + cellData.Id +"\"  class=\"editroles btn btn-success btn-xs\">Manage Roles</span></div>").appendTo($html);
+                    $("<div class=\"col-md-5\"><button onclick=\"assigntodispatcher(" + cellData.Id + ")\" data-userid=\"" + cellData.Id + "\" type=\"button\" class=\"btn btn-primary btn-xs\" style=\"" + (cellData.DispatcherSubscription == false ? "" : "display:none") + "\">Assign to Dispatcher </button></div>").appendTo($html);
+                    $("<div class=\"col-md-4\"><button onclick=\"deleteuser(" + cellData.Id + ")\" type=\"button\" class=\"btn btn-danger btn-xs\" data-userid=\"" + cellData.Id + "\" style=\"" + ($("#inactive").is(":checked") ? "display:none" : "") + "\"><span class=\"glyphicon glyphicon-erase\"></span>&nbsp;Delete User</button></div>").appendTo($html);
+                },
+            },
+        ],
+        initComplete: function (settings, json) {
+            var table = this.api();
+            table.columns().every(function () {
+                var column = this;
+                if (column.index() != table.init().columns.length - 1) {
+                    var header = $(column.header()).html();
+                    var input = $('<input type="text" style="max-width:200px !important" class="mysearchfield form-control input-sm" placeholder="Search ' + header + '" />').appendTo($(column.header())
+                        .empty()
+                        .append('<div style="max-width: 150px !important" >' + header + '</div>'));
+                    input.val(column.search());
+                    input.on('keyup', function (e) {
+                        var that = this;
+                        //Ignore keys without value (like shift/ctrl/alt etc) to prevent extensive redraws
+                        //var ignore = [9, 13, 16, 17, 18, 19, 20, 27, 33, 34, 35, 36, 37, 38, 39, 40, 45, 91, 92, 112, 113, 114, 115, 116, 117, , 118, 119, 120, 121, 122, 123, 144, 145];
+                        var ignore = [8, 13, 16, 17, 18, 19, 20, 27, 33, 34, 35, 36, 37, 38, 39, 40, 45, 91, 92, 112, 113, 114, 115, 116, 117, , 118, 119, 120, 121, 122, 123, 144, 145];
+                        if (ignore.indexOf(e.which) != -1)
+                            return;
+                        var header = table.column($(that).parent().index()).header();
+                        table.column($(this).parent().index() + ':visible').search(this.value).draw();
+                    });
+                    //Prevent enter key from sorting column
+                    input.on('keypress', function (e) {
+                        if (e.which == 13) {
+                            e.preventDefault();
+                            return false;
+                        }
+                    });
+                    //Prevent click from sorting column
+                    input.on('click', function (e) {
+                        e.stopPropagation();
+                    });
+                    // There are 2 events fired on input element when clicking on the clear button:// mousedown and mouseup.
+                    input.on('mouseup', function (e) {
+                        var that = this;
+                        var oldValue = this.value;
+                        if (oldValue === '')
+                            return;
+                        // When this event is fired after clicking on the clear button // the value is not cleared yet. We have to wait for it.
+                        setTimeout(function () {
+                            var newValue = that.value;
+                            if (newValue === '') {
+                                table.column($(that).parent().index() + ':visible').search(newValue).draw();
+                                e.preventDefault();
+                            }
+                        }, 1);
+                    });
+                    //Make nodes tabbable withtout selecting td
+                    input.parent().attr('tabindex', -1);
+                }
+                //Restoring state
+            });
+        }
+    }).on("draw.dt", function () {
+        $('#cover-spin').hide();
+        $(".mygrid_filter").hide();
+
+
+    });
+
+
+    $("#bulk").click(function(){
+
+            $.ajax({
+                    type: "POST",
+                    url: '@Url.Action("AssignToDispatcherBulk", "Account")',
+                    data: { iduser: 0 },
+                    error: function (xhr, status, error) {
+                        if (xhr.status == 403) {
+                            alert("You don't have the permission to do this");
+                        }
+                        else {
+                            alert(error);
+                        }
+                    },
+                success: function (response) {
+                        table.ajax.reload(null, false);
+                        alert(response);
+                        //$('[data-userid="'+id  +'"').css("display","none");
+                    }
+                });
+
+    })
+    $("#saveroles").click(function (item) {
+        var iduser = $(this).attr("data-iduser");
+        $(this).attr("data-iduser", "");
+        var newroles = datatablerole.rows({ selected: true }).data().map(a => a.ids).join(",");
+         $.ajax({
+                type:"POST",
+                url: '@Url.Action("SaveRoles", "Account")',
+             data: { idroles: newroles, iduser: iduser},
+             success: function (response) {
+                 table.ajax.reload(null, false);
+                 if (response == "OK") {
+                     alert("Roles updated");
+                 }
+             },
+                error: function (xhr, status, message) {
+                    if (xhr.status == 403) {
+                        alert("You don't have the permission to do this");
+                    }
+
+                }
+
+        });
+
+    });
+    var isdrawn = false;
+    var myitem = "";
+    $(document).off("click", ".editroles").on("click", ".editroles", function (item) {
+        isdrawn = false;
+        myitem = item;
+         $("#saveroles").attr("data-iduser", $(myitem.currentTarget).attr("data-iduser"));
+ var idroles = $(myitem.currentTarget).attr("data-idroles");
+  userroles = idroles.split(',').map(Number);
+  $("#rolemodalbody").html("");
+  var $area = $("<div class=\"col-md-12\"></div>");
+  $("#rolemodalbody").append($area);
+  var mytablerole = '<table id="mygridrole" class="table table-striped table-bordered table-responsive dt-responsive display wrap" style=" overflow-x:auto;">';
+  mytablerole += "<thead></thead></table>";
+  $("#rolemodalbody").append(mytablerole);
+   datatablerole = $('#mygridrole').DataTable({
+      destroy: true,
+      paging: false,
+      searchable: false,
+      select: {
+          style: 'multi',
+          selector: 'td:first-child'
+      },
+      fixedHeader: true,
+      paging: false,
+      scrollY: '70vh',
+      scrollCollapse: true,
+      ajax: {
+          url: '@Url.Action("GetRoles", "Account")',
+          type: 'POST',
+          //data: { inactive: $("#inactive").is(":checked") },
+          data: function (d) {
+              d.roleses = idroles;
+              return d;
+          },
+          dataSrc: function (json) {
+
+              return json;
+          },
+          async: true,
+          rowId: ''
+      },
+      columns: [
+          { data: null, defaultContent: '' },
+          { title: "Role", data: "Description" },
+
+      ],
+      columnDefs: [
+          {
+          orderable: false,
+          data: null,
+              className: 'select-checkbox W40',
+          targets: 0,
+          createdCell: function (td, cellData, rowData, row, col) {
+              if (cellData.IsMain > 0 && !_.includes(userroles, cellData.Id)) {
+                  $(td).removeClass('select-checkbox');
+              }
+          }
+          },
+          {
+              targets: 1,
+              createdCell: function (td, cellData, rowData, row, col) {
+
+              }
+          }
+
+      ],
+      createdRow: function (row, data, index) {
+          var test = "";
+         // if (data.IsMain && !_.includes(userroles, data.Id)) {
+          if (data.IsMain && _.intersection(userroles, data.ids).length <= 0) {
+           //   $(row).addClass("well-hidden-striped-grey");
+              $(row).removeClass('select-checkbox');
+
+          }
+
+         // if (_.includes(userroles, data.Id)){
+            //  $(row).addClass("well-striped-green");
+              //   row.select();
+         if(_.intersection(userroles, data.ids).length > 0){
+              datatablerole.rows(row).select();
+              $(row).addClass('selected');
+              $(row).addClass('select-checkbox');
+          }
+                //      var data=table.rows( { selected: true }).data();
+          //
+      }
+  }).on('select', function (e, dt, type, indexes) {
+      if (type === 'row') {
+          var data = dt.rows(indexes).data()[0];
+          //var rows = table.rows(indexes).nodes().to$();
+          //$.each(rows, function () {
+          //    if ($(this).hasClass('ignoreme')) table.row($(this)).deselect();
+          //})
+          if (isdrawn && data.IsMain) {
+              dt.rows(indexes).deselect();
+          }
+      }
+  }).on('deselect', function (e, dt, type, indexes) {
+      if (type === 'row') {
+          var data = dt.rows(indexes).data()[0];
+
+          if (data.IsMain) {
+              dt.rows(indexes).select();
+          }
+      }
+  }).on("draw.dt", function () {
+      isdrawn = true;
+  });
+        $("#div_roles").modal();
+       // datatablerole.columns.adjust().draw();
+    });
+    $("#div_roles").on('shown.bs.modal', function (event) {
+
+
+        datatablerole.columns.adjust().draw();
+    });
+    function openmodalroles(userid) {
+        $("#rolemodalbody").html("");
+
+        //$("#rolemodalbody").load("/Account/ManageUserRoles?UserId=" + userid);
+        var mytablerole = '<table id="mygridrole" class="table table-striped table-bordered table-responsive dt-responsive display wrap" style=" overflow-x:auto;">';
+        mytablerole += "<thead></thead></table>";
+        $("#rolemodalbody").append(mytablerole);
+        var datatablerole = $('#mygridrole').DataTable({
+        destroy: true,
+        paging: false,
+            searchable: false,
+
+        ajax: {
+            url: '@Url.Action("GetRoles", "Account")',
+            type: 'POST',
+            //data: { inactive: $("#inactive").is(":checked") },
+            data: function (d) {
+                d.roleses= $("#inactive").is(":checked")
+
+                return d;
+            },
+            dataSrc: function (json) {
+
+                _.each(json, function (cellData) {
+                    var roles = _.sortBy(_.pluck(cellData.rolelist, 'role')).join("<br/>");
+
+                    cellData.roles = roles;
+                });
+                    return json;
+                },
+            async:true,
+                rowId: ''
+        },
+        columns: [
+            { title: "User", data: "fullname" },
+            { title: "Email", data: "email" },
+            { title: "Roles", data: "roles" },
+            {
+                title: "Actions",
+                data: null,
+            },
+
+        ],
+        // _.chain(cellData.rolelist).uniqBy('Descrizione').sortBy('Descrizione').pluck('role').join("<br/>").value();
+        columnDefs: [
+            {
+                targets: 2,
+
+                data: null,
+                orderable: true,
+                createdCell: function (td, cellData, rowData, row, col) {
+                    $(td).html("");
+                    var userroels=_.chain(cellData.rolelist).uniqBy('Descrizione').sortBy('Descrizione').pluck('role').join("<br/>").value();
+                    $(td).html(userroels);
+                },
+            },
+            {
+                targets: 3,
+                className:"W200",
+                data: null,
+                orderable: false,
+                createdCell: function (td, cellData, rowData, row, col) {
+                    $(td).html("");
+                    var roles = _.sortBy(_.pluck(cellData.id, 'role')).join(",");
+                    if ($("#inactive").is(":checked")) { return false; }
+                    var $html = $("<div style=\"padding-left:0px !important;\" class=\"col-md-12\"></div>").appendTo($(td));
+                    $("<div class=\"col-md-3\" style=\"padding-left:0px !important;\"><span data-iduser=\""+cellData.Id+"\"  data-idroles=\"" + roles +"\" onclick=\" openmodalroles(" + cellData.Id + ")\"  class=\"btn btn-success btn-xs\">Manage Roles</span></div>").appendTo($html);
+                    $("<div class=\"col-md-5\"><button onclick=\"assigntodispatcher(" + cellData.Id + ")\" data-userid=\"" + cellData.Id + "\" type=\"button\" class=\"btn btn-primary btn-xs\" style=\"" + (cellData.DispatcherSubscription == false ? "" : "display:none") + "\">Assign to Dispatcher </button></div>").appendTo($html);
+                    $("<div class=\"col-md-4\"><button onclick=\"deleteuser(" + cellData.Id + ")\" type=\"button\" class=\"btn btn-danger btn-xs\" data-userid=\"" + cellData.Id + "\" style=\"" + ($("#inactive").is(":checked") ? "display:none" : "") + "\"><span class=\"glyphicon glyphicon-erase\"></span>&nbsp;Delete User</button></div>").appendTo($html);
+                },
+            },
+        ],
+
+    })
+        $("#div_roles").modal();
+    }
+    function assigntodispatcher(id){
+        $("#cover-spin").show();
+         $.ajax({
+            type: "POST",
+            url: '@Url.Action("AssignToDispatcher","Account")',
+            data: { iduser: id },
+            error: function (xhr, status, error) {
+                $("#cover-spin").hide();
+                if (xhr.status == 403) {
+                    alert("You don't have the permission to do this");
+                }
+                else {
+                    alert(error);
+                }
+
+            },
+             success: function (response) {
+                 table.ajax.reload(null, false);
+                $("#cover-spin").hide();
+                alert(response);
+
+                //$('[data-userid="'+id  +'"').css("display","none");
+            }
+        });
+    }
+
+
+    function activateuser(id) {
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("ActivateUser","Account")',
+            data: { userid: id },
+
+            error: function (xhr, status, error) {
+                if (xhr.status == 403) {
+                    alert("You don't have the permission to do this");
+                }
+                else {
+                    alert(error);
+                }
+            },
+            success: function (response) {
+                alert("User ReActivated");
+                table.ajax.reload(null, false);
+               // $('[data-userid="' + id + '"').css("display", "none");
+
+            }
+        });
+    }
+    function deleteuser(id) {
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("DeleteUser","Account")',
+            data: { userid: id },
+
+            error: function (xhr, status, error) {
+                if (xhr.status == 403) {
+                    alert("You don't have the permission to do this");
+                }
+                else {
+                    alert(error);
+                }
+            },
+            success: function (response) {
+                table.ajax.reload(null, false);
+                alert("User Deactivated");
+                //$('[data-userid="'+id  +'"').css("display","none");
+
+            }
+        });
+    }
+</script>

@@ -1,0 +1,111 @@
+﻿@{
+    ViewBag.Title = "readPO";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<br/>
+<link href="~/Content/TreeView.css" rel="stylesheet" />
+<div class="container">
+    <div class="form-horizontal ">
+        <div class="col-md-12 form-group row">
+            <fieldset>
+                @*<div class="form-group col-md-2">
+
+                </div>
+                <div class="form-group col-md-3">
+                    <div id="fakebrowse" class="btn btn-success">Select Folder</div>
+
+                    <input type="file" id="folderbrowse" webkitdirectory multiple style="display: none;"/>
+                </div>
+
+                <div id="msg" style="display: none;" class="form-group col-md-7">
+                    <div class="col-md-12">
+                        <div class="col-md-8" id="foldername">
+
+                        </div>
+                        <div class="col-md-4">
+                            <div class="btn btn-primary" id="proceed">Proceed</div>
+                        </div>
+                    </div>
+
+                    <div id="filelist" style="display: none;"></div>
+                </div>*@
+                <div class="col-md-4">
+                    <div class="btn btn-primary" id="proceed">Proceed</div>
+                </div>
+                <div class="col-md-8">
+                    <div id="tree"></div>
+                </div>
+            </fieldset>
+
+        </div>
+        <div id="responsediv" class="col-md-12" style="display: none;">
+
+        </div>
+
+    </div>
+</div>
+<div class="loading" style="display: none;">
+    <div class="progress">
+        <div class="progress-bar progress-bar-striped active" id="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%">
+            Wait for upload
+        </div>
+    </div>
+</div>
+<script src="~/Scripts/TreeView.js"></script>
+<script>
+    $(document).ready(function() {
+        $('#tree').tree({
+            primaryKey: 'id',
+            uiLibrary: 'bootstrap',
+            dataSource: '/Finance/GetLocation',
+            checkboxes: true
+        });
+    })
+    var fileData = new FormData();
+
+    $("#folderbrowse").on("change", function (e) {
+      //  alert("change");
+      //  $("#msg").show();
+        $("#msg").show();
+        fileData.append($("#folderbrowse")[0].files[0].name, $("#folderbrowse")[0].files[0]);
+    });
+    $("#fakebrowse").click(function() {
+        $("#folderbrowse").click();
+    });
+    $("#proceed").click(function () {
+        $(".loading").show();
+     //   var fileData = new FormData();
+    //    fileData.append($("#folderbrowse")[0].files[0].name, $("#folderbrowse")[0].files[0]);
+        
+        // Adding one more key to FormData object  
+         
+        $(function () {
+            var value = 0;
+            var interval = setInterval(function () {
+                value += 1;
+                $("#progress-bar")
+                .css("width", value + "%")
+                .attr("aria-valuenow", value)
+                .text("Wait for upload");
+                //   .text(value + "%");
+                if (value >= 90)
+                    clearInterval(interval);
+            }, 1000);
+        });
+        $.ajax({
+            url: '/Finance/proceedreadPO',
+            type: "POST",
+            contentType: false, // Not to set any content header  
+            processData: false, // Not to process data  
+            data: fileData,
+
+            success: function (data) {
+                
+                $(".loading").hide();
+                var list = data;
+
+            }
+        });
+    });
+</script>

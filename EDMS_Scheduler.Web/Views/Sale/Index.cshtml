@@ -1,0 +1,259 @@
+﻿@using System.Globalization
+@using System.Web.Mvc.Html
+@using System.Web.Optimization
+@using EDMS_Scheduler.Model
+@using EDMS_Scheduler.Web.Controllers
+@model IEnumerable<EDMS_Scheduler.Web.Controllers.TimeLineViewModel>
+
+@{
+    Layout = null;
+}
+
+
+<style>
+    body {
+        font-family: Arial;
+        /*font-family: Rockwell;*/
+        background-color: #000000;
+        color: #ffffff;
+        /*background-image: url('../../Images/logomini.jpg');
+                    background-repeat: no-repeat;*/
+    }
+
+    table {
+        margin-top: 50px;
+        border-collapse: collapse;
+        border-spacing: 5px;
+        font-size: 1.3em;
+    }
+
+    td {
+        border: solid 2px #F4B164;
+        border-style: none solid solid none;
+        padding: 10px;
+        min-height: 50px;
+    }
+
+    th {
+        border-bottom: solid 2px #F4B164;
+        padding: 10px;
+        min-height: 50px;
+    }
+
+    tr th:first-child {
+        border-bottom-left-radius: -10px;
+        -webkit-border-bottom-left-radius: -10px;
+        -moz-border-bottom-left-radius: -10px;
+    }
+
+    tr {
+        -webkit-border-top-left-radius: 10px;
+        -webkit-border-bottom-left-radius: 10px;
+        -moz-border-top-left-radius: 10px;
+        -moz-border-bottom-left-radius: 10px;
+        border-top-left-radius: 10px;
+        border-bottom-left-radius: 10px;
+    }
+
+        tr td:first-child {
+            border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
+            -webkit-border-top-left-radius: 10px;
+            -webkit-border-bottom-left-radius: 10px;
+            -moz-border-top-left-radius: 10px;
+            -moz-border-bottom-left-radius: 10px;
+        }
+
+        tr:first-child {
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+            -webkit-border-top-right-radius: 10px;
+            -webkit-border-bottom-right-radius: 10px;
+            -moz-border-top-right-radius: 10px;
+            -moz-border-bottom-right-radius: 10px;
+        }
+
+        tr:last-child td:first-child {
+            border-bottom-left-radius: 10px;
+            -webkit-border-bottom-left-radius: 10px;
+        }
+
+        tr td:last-child {
+            border-bottom-right-radius: 10px;
+            border-top-right-radius: 10px;
+            -webkit-border-bottom-right-radius: 10px;
+            -webkit-border-top-right-radius: 10px;
+        }
+
+        tr:first-child td {
+            border-top-style: solid;
+            -webkit-border-top-style: solid;
+        }
+
+        tr td:first-child {
+            border-left-style: solid;
+            -webkit-border-left-style: solid;
+        }
+
+    .divcontent {
+        width: 100%;
+        overflow: hidden;
+        /*border: 1px solid #ccc;
+        background: #ccc;*/
+    }
+</style>
+@Scripts.Render("~/bundles/jquery")
+<script>
+
+    //$(window.parent.document.body).find('#screensaver').show().fadeIn(15000);
+    $(window.parent.document.body).find('#screensaver').fadeToggle(20000);
+</script>
+<div id="divcontent" class="divcontent">
+    <table style="width:100%">
+
+        @{
+            string nomesala = ViewBag.NomeSala.ToString();
+            System.Threading.Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo("it-IT");
+        }
+        @if (nomesala.ToUpper().IndexOf("MIX") >= 0)
+        {
+            foreach (var item in Model)
+            {
+                string style = item.StartDate <= DateTime.Now && item.EndDate >= DateTime.Now ? "color:#000000;background-color:#F4B164;font-weight:bold" : null;
+
+                <tr style="@style">
+                    <td style="text-align: center">@item.StartDate.ToString("HH:mm") - @item.EndDate.ToString("HH:mm")</td>
+                    <td style="text-align: center">
+                        @Html.DisplayFor(modelItem => !string.IsNullOrEmpty(item.Progetto.DisplayName)?item.Progetto.DisplayName.ToUpper(): item.Progetto.Titolo.ToUpper())
+                    </td>
+                    <td style="text-align: center">@Html.DisplayFor(modelItem => item.Progetto.Director.ToUpper())</td>
+                    <td style="text-align: center">
+                        @Html.DisplayFor(modelItem => item.Risorsa.Cognome.ToUpper()) &nbsp; @Html.DisplayFor(modelItem => item.Risorsa.Nome.ToUpper())
+                    </td>
+
+                </tr>
+            }
+
+        }
+        else
+        {
+            int idlab = 0;
+
+            foreach (var item in Model)
+            {
+                if (idlab != item.idLaboratorio)
+                {
+                    if (idlab != 0)
+                    {
+                        <tr style="border: none"><td style="border-top-style: none; border-right: none; border-left: none; border-bottom-style: none;" colspan="5">&nbsp;</td></tr>
+
+                    }
+                    idlab = item.idLaboratorio;
+                    string labdescr =
+                        ViewBag.city.ToUpper().Contains("ROME")? item.Laboratorio.Descrizione.ToUpper() :string.Format("{0} {1}", item.Laboratorio.Descrizione.ToUpper(), item.Laboratorio.Floor == 0 ? "" : "Piano " + item.Laboratorio.Floor.ToString());
+                    <tr style="color: #000000; background-color: #F4B164; font-weight: bold">
+                        <td colspan="5">
+                            <center>
+                                <span style="font-size: 2.3em;"><b>@labdescr</b></span>
+                            </center>
+
+                        </td>
+                    </tr>
+                    <tr class="spaceUnder" style="font-size: 1.4em; border-right-style: none;">
+        <th class="text-center">SHIFT</th>
+        <th class="text-center">DIRECTOR</th>
+        <th class="text-center">ASSISTANT</th>
+        <th class="text-center">SOUND ENGINEER</th><td style="border-right: none;"></td></tr>
+                }
+                string style = item.EndDate >= DateTime.Now && item.StartDate <= DateTime.Now ? "text-align: center;color:#F4B164;font-weight:bold;font-size: 1.2em" : "text-align: center;";
+                string font = item.EndDate >= DateTime.Now && item.StartDate <= DateTime.Now ? "text-align: center;color:#F4B164;font-weight:bold;font-size: 1.2em" : "text-align: center;";
+
+                <tr style="@style">
+
+
+                    <td style="text-align: center; width: 200px">@item.StartDate.ToString("HH:mm") - @item.EndDate.ToString("HH:mm")</td>
+
+                    @*<td style="@font">
+                        @{
+                            if (!string.IsNullOrEmpty(item.Progetto.DisplayName))
+                            {
+                                @item.Progetto.DisplayName.ToUpper()
+
+                            }
+                            else
+                            {
+                                @item.Progetto.Titolo.ToUpper()
+
+                            }
+                        }
+                    </td>*@
+                    <td style="@font">@item.Progetto.Director.ToUpper()</td>
+                    <td style="@font">@item.Assistant.ToUpper()</td>
+                    <td style="@font">
+                        @*@if (item.Risorsa != null)
+                            {
+
+                                <span style="@font">@item.Risorsa.Cognome</span>
+                                <span style="@font">@item.Risorsa.Nome</span>
+
+                            }*@
+                        <span style="@font">@item.SoundEngineer.ToUpper()</span>
+
+                    </td>
+                    <td>
+                        @if (style != "text-align: center;")
+                        {
+                            <center> <img src="~/Images/rec.png" /></center>
+                        }
+
+                    </td>
+                </tr>
+            }
+
+
+        }
+        @{
+            for (int i = 0; i < 10; i++)
+            {
+                <tr style="border: none;">
+                    <td style="border: none;"></td>
+                </tr>
+            }
+        }
+
+    </table>
+
+</div>
+
+
+
+<script src="~/Scripts/jquery.marquee.js"></script>
+<script language="JavaScript1.2">
+
+    function stop_screensaver() {
+
+
+        $(window.parent.document.body).find('#screensaver').fadeIn(10000).hide();
+
+
+    }
+    //   debugger;
+    $('#divcontent')
+        .bind('beforeStarting', function () {
+            //code you want to execute before starting the animations
+
+        }).marquee({
+            //speed in milliseconds of the marquee
+            duration: 28000,
+            //gap in pixels between the tickers
+            gap: 50,
+            //time in milliseconds before the marquee will start animating
+            delayBeforeStart: 0,
+            //'left' or 'right'
+            direction: 'up',
+            //true or false - should the marquee be duplicated to show an effect of continues flow
+            duplicated: true
+        });
+
+
+</script>

@@ -1,0 +1,167 @@
+﻿@model EDMS_Scheduler.Web.Models.BillingProjectViewModel
+<script src="~/Scripts/numeric.js"></script>
+
+<style>
+    .table-fixed thead {
+        width: 100%;
+    }
+
+    .table-fixed tbody {
+        height: 450px;
+        overflow-y: auto;
+        width: 100%;
+    }
+
+    .table-fixed thead, .table-fixed tbody, .table-fixed tr, .table-fixed td, .table-fixed th {
+        display: block;
+       
+    }
+    .table-fixed thead, .table-fixed tr, .table-fixed th {
+         background-color: lightgray;
+    }
+
+        .table-fixed tbody td, .table-fixed thead > tr > th {
+            float: left;
+            border-bottom-width: 0;
+        }
+</style>
+@*<div class="col-md-12 ">
+        <label>@Model.ResourceDisplayName</label>
+    </div>*@
+
+@*<div class="container">
+
+        <div class="col-md-12">
+            <div class="col-md-8">
+                <b>Project<br />Day(Number of Shift)</b>
+            </div>
+            <div class="col-md-4">
+                <b>Cost</b>
+            </div>
+        </div>
+        <div class="col-md-12" style="height: 600px; overflow-y: scroll;">
+            @foreach (var prj in Model.ProjectsData)
+                {
+                <div class="col-md-12">
+                    <div class="col-md-8">
+                        @Html.Raw(prj.DisplayName)<br />
+                        @{ int totaleturni = 0;
+
+                               int conta = 0;
+                               foreach (var t in prj.Turni.GroupBy(x => x.inizio))
+                               {
+                                   conta++;
+                                   if (conta != prj.Turni.Count)
+                                   {
+                        @Html.Raw(t.Key.Day + "(" + t.ToList().Select(x => x.turno).FirstOrDefault() + ")" + " - ")
+                                   }
+                                   else
+                                   {
+                        @Html.Raw(t.Key.Day + "(" + t.ToList().Select(x => x.turno).FirstOrDefault() + ")")
+                                   }
+
+                                   totaleturni += Convert.ToInt32(t.ToList().Select(x => x.turno).FirstOrDefault());
+                               }
+                        }
+                    </div>
+                    <div class="col-md-4"><input type="text" class="form-control decimal-2-places" id="cost_@prj.idprogetto" value="0" /></div>
+                </div>
+                }
+        </div>
+
+    </div>*@
+<div class="container" style='font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;'>
+    <div class="row">
+        <div class="panel panel-primary">
+            <div class="panel-heading" style="max-height: 45px;">
+                <h4>
+                    <label>@Model.ResourceDisplayName</label>
+                </h4>
+            </div>
+            <table class="table table-fixed table-striped">
+                <thead style="background-color: lightgray">
+                    <tr style="background-color: lightgray">
+                        <th class="col-xs-8"><b>Project Day(Number of Shift)</></th>
+                        <th class="col-xs-4" >Cost</th>
+
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var prj in Model.ProjectsData)
+                    {
+                        <tr>
+                            <td class="col-xs-8">
+                                @Html.Raw(prj.DisplayName)<br />
+                                @{
+                        int totaleturni = 0;
+                        int conta = 0;
+                        foreach (var t in prj.Turni.GroupBy(x => x.inizio))
+                        {
+                            conta++;
+                            if (conta != prj.Turni.Count)
+                            {
+                                @Html.Raw(t.Key.Day + "(" + t.ToList().Select(x => x.turno).FirstOrDefault() + ")" + " - ")
+                            }
+                            else
+                            {
+                                @Html.Raw(t.Key.Day + "(" + t.ToList().Select(x => x.turno).FirstOrDefault() + ")")
+                            }
+
+                            totaleturni += Convert.ToInt32(t.ToList().Select(x => x.turno).FirstOrDefault());
+                        }
+                                }
+                            </td>
+
+                            <td class="col-xs-4"><input type="number" step="0.01" class="decimal-2-places" id="cost_@prj.idprogetto" value="0" /></td>
+                        </tr>
+                    }
+                    
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <br/>
+    <div class="row">
+        <div class="col-md-12" style="border-top: 1px solid black; font-size: 16px;">
+            <div class="col-md-8 text-right"><label>TOTAL</label></div>
+            <div class="col-md-4 text-left"> &euro;&nbsp;<input type="number" class="form.control" id="total" value="0" />
+<input type="hidden" id="grandtotal" value="0" /></div>
+        </div>
+    </div>
+    
+   
+</div>
+<br />
+<br/>
+
+<div align="center" id="savezone" style="display: none; float: none">
+    <div class="btn btn-primary">Save <i class="glyphicon glyphicon-save"></i></div>
+   @* <a href="#"><img width="20" height="20" src="~/Images/save.png" border="0"/>&nbsp;Save</a>*@
+</div>
+<script>
+    $(".decimal-2-places").numeric({ decimalPlaces: 2 });
+    $(".decimal-2-places").on('change keyup paste', function () {
+
+        var totale = 0;
+        $(":input[class^=decimal-2-places]").each(function (index, element) {
+            var numero = $(this).val();
+            $(this).val(Number(numero));
+            totale += Number($(element).val());
+            //    my_array.push(element.attr("id") + "-" + element.attr("class"));
+        });
+        if (totale > 0) {
+            $("#savezone").show();
+        } else {
+            $("#savezone").hide();
+        }
+        $("#total").val(totale);
+    });
+    //$("#total").on('change paste', function () {
+    //    $(":input[class^=decimal-2-places]").each(function (index, element) {
+    //        //alert($("#total").val());
+    //        //alert($("#cost_" + $(element)[0].id.split("_")[1]).val())
+    //        $("#cost_" + $(element)[0].id.split("_")[1]).val($("#total").val()/$("#hidden" + $(element)[0].id.split("_")[1]).val());
+    //    });
+    //});
+</script>

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:tm="http://microsoft.com/wsdl/mime/textMatching/" xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" xmlns:tns="http://tempuri.org/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" targetNamespace="http://tempuri.org/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">
+  <wsdl:types>
+    <s:schema elementFormDefault="qualified" targetNamespace="http://tempuri.org/">
+      <s:element name="GenerateBilling">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="parametersList" type="tns:ArrayOfBillingFromScheduler" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ArrayOfBillingFromScheduler">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="BillingFromScheduler" nillable="true" type="tns:BillingFromScheduler" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="BillingFromScheduler">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="idRisorsa" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="ProgettoExts" type="tns:ArrayOfProgettoExt" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfProgettoExt">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="ProgettoExt" nillable="true" type="tns:ProgettoExt" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ProgettoExt">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="idProgettoExt" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="TurnoExts" type="tns:ArrayOfTurnoExt" />
+          <s:element minOccurs="1" maxOccurs="1" name="generated" type="s:boolean" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfTurnoExt">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="TurnoExt" nillable="true" type="tns:TurnoExt" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="TurnoExt">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="inizio" type="s:dateTime" />
+          <s:element minOccurs="1" maxOccurs="1" name="fine" type="s:dateTime" />
+          <s:element minOccurs="1" maxOccurs="1" name="turno" nillable="true" type="s:int" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="GenerateBillingResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GenerateBillingResult" type="tns:ArrayOfBillingFromScheduler" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+    </s:schema>
+  </wsdl:types>
+  <wsdl:message name="GenerateBillingSoapIn">
+    <wsdl:part name="parameters" element="tns:GenerateBilling" />
+  </wsdl:message>
+  <wsdl:message name="GenerateBillingSoapOut">
+    <wsdl:part name="parameters" element="tns:GenerateBillingResponse" />
+  </wsdl:message>
+  <wsdl:portType name="BillingFromExtSoap">
+    <wsdl:operation name="GenerateBilling">
+      <wsdl:input message="tns:GenerateBillingSoapIn" />
+      <wsdl:output message="tns:GenerateBillingSoapOut" />
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="BillingFromExtSoap" type="tns:BillingFromExtSoap">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="GenerateBilling">
+      <soap:operation soapAction="http://tempuri.org/GenerateBilling" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="BillingFromExtSoap12" type="tns:BillingFromExtSoap">
+    <soap12:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="GenerateBilling">
+      <soap12:operation soapAction="http://tempuri.org/GenerateBilling" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="BillingFromExt">
+    <wsdl:port name="BillingFromExtSoap" binding="tns:BillingFromExtSoap">
+      <soap:address location="http://localhost/EDMS3.0/BillingFromExt.asmx" />
+    </wsdl:port>
+    <wsdl:port name="BillingFromExtSoap12" binding="tns:BillingFromExtSoap12">
+      <soap12:address location="http://localhost/EDMS3.0/BillingFromExt.asmx" />
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

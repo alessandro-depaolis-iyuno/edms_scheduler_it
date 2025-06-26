@@ -1,0 +1,442 @@
+﻿@using EDMS_Scheduler.Web.Models
+@model  EDMS_Scheduler.Model.Progetto
+
+
+
+@{
+    Layout = null;
+}
+
+
+@Styles.Render("~/Content/themes/base/css")
+@Styles.Render("~/Content/grid")
+
+
+<div class="container container-fluid">
+
+    <div class="col-md-12 form-horizontal">
+        @using (Html.BeginForm())
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true)
+            <fieldset>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Customer")
+                    </div>
+                    <div class="editor-field">
+                        @Html.DropDownListFor(m => m.idClient, (SelectList)ViewBag.Committente, "-- Select --", new Dictionary<string, object>
+                            {
+                                {"class", "form-control valid"},
+                                {"data-val-required", "*"},
+                                {"data-val", "true"}
+
+                            })
+                        @Html.ValidationMessageFor(model => model.idClient)
+                    </div>
+                </div>
+            <div class="form-group row">
+                <div class="editor-label">
+                    @Html.Label("Title")
+                </div>
+                <div class="editor-field">
+                    @Html.TextBoxFor(model => model.Titolo, new {@class = "form-control"})
+                    @Html.ValidationMessageFor(model => model.Titolo)
+                </div>
+            </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Display Name")
+                    </div>
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.DisplayName, new { @class = "form-control" })
+                        
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Navision Project Number")
+                    </div>
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.WO_Number, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.WO_Number)
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Director")
+                    </div>
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.Director, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.Director)
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("PaymentLine")
+                    </div>
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.PaymentLineCode, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.PaymentLineCode)
+                    </div>
+                </div>
+                <br />
+                @{
+            if (User.Identity.Name.ToUpper().Contains("PASA") || User.IsInRole("SuperUser"))
+            {
+                <div class="editor-label">
+                    @Html.Label("Closed")
+                </div>
+                    <div class="editor-field">
+                        @Html.EditorFor(model => model.Is_Closed, new { @class = "form-control checkbox" })
+                    </div>
+            }
+
+                }
+                <br />
+                <div class="col-md-12" style="text-align: center">
+                    <div class="col-md-10 btn btn-info" data-toggle="collapse" data-target="#activities_area">Activities</div>
+
+                    <div id="activitiescontainer" class="collapse"></div>
+                    <div id="activities_area" class="form-group row col-md-10" style="display: none; background-color: white">
+
+                        <div class=" col-md-12 ">
+                            <div class=" col-md-4">
+                                @Html.DropDownList("Activities", new SelectList(ViewBag.Quotes, "Value", "Text"), "-- Select --")
+                            </div>
+                            <div class="col-md-4">
+                                <span style="text-decoration: underline; cursor: pointer" id="new_activity">&nbsp;Add</span>
+                            </div>
+                        </div>
+                        <br />
+                        <br />
+                        @{
+            decimal totalactivities = 0;
+            decimal totalcost = 0;
+            decimal partialcost = 0;
+                        }
+                        @if (Model.ProjectActivities.Count > 0)
+                        {
+                            <div class="row col-md-12">
+                                <div class="col-md-3">
+                                    <b>Activity</b>
+                                </div>
+                                <div class="col-md-3">
+                                    <b>N° of Activities</b>
+                                </div>
+                                <div class="col-md-3">
+                                    <b>Unit Cost</b>
+                                </div>
+                                <div class="col-md-3">
+                                    <b>Total </b>
+                                </div>
+                            </div>
+                            foreach (var activity in Model.ProjectActivities)
+                            {
+                                <div class="row col-md-12">
+                                    <div class="col-md-3">
+                                        @activity.Activity.Description
+                                    </div>
+                                    <div class="col-md-3">
+                                        @activity.NumberOfActivities
+                                        @{ totalactivities += activity.NumberOfActivities; }
+                                    </div>
+                                    <div class="col-md-3 text-right">
+                                        @activity.UnitCost
+                                        @{ totalcost += (activity.UnitCost * activity.NumberOfActivities); }
+                                    </div>
+                                    <div class="col-md-3 text-right">
+                                        @{partialcost = (activity.UnitCost * activity.NumberOfActivities);}
+                                        @partialcost
+
+                                    </div>
+                                </div>
+                            }
+                            <br />
+                            <div class="row col-md-12">
+
+                                <div class="col-md-3">
+                                    &nbsp;
+                                </div>
+                                <div class="col-md-3" style="border-top: black solid thin">
+                                    <br />
+                                    @totalactivities
+                                </div>
+                                <div class="col-md-3" style="border-top: black solid thin">
+                                    &nbsp;
+                                </div>
+                                <div class="col-md-3 text-right" style="border-top: black solid thin">
+                                    <br />
+                                    @totalcost
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-12">&nbsp;</div>
+                <div class="col-md-12" style="text-align: center">
+                    <div class="col-md-10 btn btn-danger" data-toggle="collapse" data-target="#log_area">Log</div>
+                </div>
+                @{
+            if (User.IsInRole("SuperUser") || User.IsInRole("ClientManager") || User.IsInRole("Client Manager") || User.IsInRole("Administrator"))
+            {
+                <div id="log_area" class="col-md-10  collapse">
+                    <div class="panel-body">
+                        <table class="table table-striped  ">
+                            <thead>
+                                <tr>
+                                    <th class="text-center col-md-1">
+                                        <b>Date</b>
+                                    </th>
+                                    <th class="text-center">
+                                        <b>Class</b>
+                                    </th>
+                                    <th class="text-center">
+                                        <b>Operation</b>
+                                    </th>
+                                    <th class="text-center">
+                                        <b>Property</b>
+                                    </th>
+                                    <th class="text-center" style="width: 50px !important;">
+                                        <b>Old Value</b>
+                                    </th>
+                                    <th class="text-center">
+                                        <b>New value</b>
+                                    </th>
+                                    <th class="text-center">
+                                        <b>User</b>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+
+                                @foreach (LogViewModel log in ViewBag.ChangeLog)
+                            {
+                                @Html.Raw("<tr><td class=\"col-md-1\" >" + log.OperationDate.ToShortDateString() + "</td>")
+
+                                @Html.Raw("<td class=\"col-md-1\">" + log.Class + "</td>")
+                                @Html.Raw("<td class=\"col-md-2\">" + log.Operation + "</td>")
+                                @Html.Raw("<td class=\"col-md-2\">" + log.Property + "</td>")
+                                @Html.Raw("<td class=\"col-md-2\" style=\"word-wrap: break-word;\" title=\"" + log.OldValue + "\">" + (log.OldValue != null && log.OldValue.Length > 10 ? log.OldValue.Substring(0, 10) : log.OldValue) + "</td>")
+                                @Html.Raw("<td class=\"col-md-2\" style=\"word-wrap: break-word;\" title=\"" + log.NewValue + "\">" + (log.NewValue != null && log.NewValue.Length > 30 ? log.NewValue.Substring(0, 30) : log.NewValue) + "</td>")
+                                @Html.Raw("<td class=\"col-md-2\">" + log.UserName + "</td></tr>")
+
+
+
+
+                            }
+
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+                    <br />
+            }
+
+
+                }
+
+
+                @*<div class="editor-label   label-primary  " style="text-align: center">
+                        <span style="color: white; text-decoration: underline; cursor: pointer" id="quickplanning"><b>Planning</b></span>
+                    </div>*@
+                @*<div id="planning_area" class="grid-mvc " style="display: none;">
+
+                    </div>*@
+            <div class="col-md-12">
+                <span id="message" style="font-weight: bold;"></span>
+            </div>
+                <div class="col-md-12">
+                    <br />
+                    <p>
+                        <input type="submit" value="Save" id="EditPrj" class="btn btn-success" />
+
+                    </p>
+                </div>
+
+                <br />
+                
+            </fieldset>
+        }
+
+    </div>
+</div>
+@*<script src="~/Scripts/jquery-3.7.1.js"></script>
+    <script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+    @Scripts.Render("~/bundles/jqueryui")
+
+    <script src="~/Scripts/jquery.validate.min.js"></script>
+    <script src="~/Scripts/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/Scripts/bootstrap.min.js"></script>*@
+@*@Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/jqueryui")*@
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script type="text/javascript">
+    var selectedativities = [];
+    $(document).ready(function() {
+        $("#quickplanning").click(function() {
+            if ($("#planning_area").is(":visible")) {
+                $("#planning_area").hide();
+            } else {
+                $("#planning_area").show();
+
+            }
+
+            return false;
+        });
+        $("#activitieslink").click(function() {
+            if ($("#activities_area").is(":visible")) {
+                $("#activities_area").hide();
+            } else {
+                $("#activities_area").appendTo($("#activitiescontainer"));
+                $("#activities_area").show();
+
+            }
+            $("#log_area").hide();
+
+            return false;
+        });
+        $("#loglink").click(function() {
+            if ($("#log_area").is(":visible")) {
+                $("#log_area").hide();
+            } else {
+                $("#log_area").show();
+
+            }
+
+            $("#activities_area").hide();
+
+            return false;
+        });
+    });
+    $("#new_activity").click(function() {
+        if ($('#Activities').val().length == 0) {
+            alert("Select activity");
+            return false;
+        }
+        if (_.contains(selectedativities, $('#Activities').val())) {
+            alert("Activity already selected");
+            return false;
+        }
+
+        selectedativities.push($('#Activities').val());
+
+        var activs = $('#activities_area');
+        if ($('#activitiesTable').length == 0) {
+
+            var mytable = $('<table class="table table-striped grid-table" style="width:100%"></table>').attr({ id: "activitiesTable" }).appendTo(activs);
+            var rowl = $('<tr  class="grid-header"></tr>').appendTo(mytable);
+            var row = $('<tr></tr>').appendTo(mytable);
+            var tdl0 = $('<td  ></td>').appendTo(rowl);
+            var tdl1 = $('<td style="width:50px;"><b>Shift</b></td>').appendTo(rowl);
+            var tdl2 = $('<td style="width:100px;"><b>Price</b></td>').appendTo(rowl);
+            var tda = $('<td style="width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
+            var td = $('<td style="width:50px;"></td>').appendTo(row);
+            var numberof = $('<input style="width:50px;" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
+            var td1 = $('<td style="width:100px;"></td>').appendTo(row);
+            var costof = $('<input style="width:100px;" type="text" id="cost_' + $('#Activities').val() + '">').appendTo(td1);
+        } else {
+            var mytable = $("#activitiesTable");
+
+            var row = $('<tr ></tr>').appendTo(mytable);
+            var tda = $('<td style="min-width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
+
+            var td = $('<td style="width:50px;"></td>').appendTo(row);
+            var numberof = $('<input style="width:50px;" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
+            var td1 = $('<td style="width:100px;"></td>').appendTo(row);
+            var costof = $('<input style="width:100px;" type="text" id="cost_' + $('#Activities').val() + '">').appendTo(td1);
+        }
+
+        return false;
+
+
+    });
+    $("#EditPrj").click(function(event) {
+        event.preventDefault();
+        var $form = $(this).parents('#frm');
+
+        var prjacts = [];
+
+        $('#activitiesTable tr:has(input)').each(function() {
+            var row = this;
+            var values = "";
+            var prjact = {
+                idActivity: 0,
+                NumberOfActivities: 0,
+                UnitCost: 0
+            };
+            $('input', this).each(function() {
+                prjact.idActivity = $(this).attr('id').split('_')[1];
+                prjact.idProject = 1;
+                if ($(this).attr('id').indexOf('number') >= 0) {
+                    prjact.NumberOfActivities = $(this).val();
+                }
+                if ($(this).attr('id').indexOf('cost') >= 0) {
+                    prjact.UnitCost = $(this).val();
+                }
+            });
+            prjacts.push(prjact);
+
+
+        });
+        //debugger;
+        if ($('#WO_Number').val().length > 12) {
+            alert("Wrong NAV Number!");
+            return false;
+        }
+        var postingPrj = {
+            idProgetto: @Model.idProgetto,
+            idClient: $('#idClient').val(),
+            Titolo: $("#Titolo").val(),
+            WO_Number: $('#WO_Number').val(),
+            Director: $('#Director').val(),
+            IsActive: true,
+            PaymentLineCode: $("#PaymentLineCode").val(),
+            //Timelines: [],
+            prjActivities: prjacts,
+            IsClosed: $("#Is_Closed").is(":checked"),
+            DisplayName:$("#DisplayName").val()
+
+
+        };
+        //new Progetto(prjacts);
+
+
+
+
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("Edit", "Project")',
+            //data: $.toJSON(postingPrj),
+            data: JSON.stringify(postingPrj), // $form.serialize(),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            error: function(xhr, status, error) {
+                $("#message").css("color", response.color);
+                $("#message").html(response.message);
+
+            },
+            success: function(response) {
+                $("#message").css("color", response.color);
+                $("#message").html(response.message);
+            }
+        });
+
+
+
+        return false;
+    });
+
+    function Progetto(prjacts) {
+        var self = this;
+        self.idProgetto = @Model.idProgetto;
+        self.idClient = $('#idClient').val();
+        self.Titolo = $("#Titolo").val();
+        self.WO_Number = $('#WO_Number').val();
+        self.Director = $('#Director').val();
+        self.IsActive = true;
+        self.Timelines = [];
+        self.ProjectActivities = prjacts;
+    }
+</script>

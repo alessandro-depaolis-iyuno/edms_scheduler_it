@@ -1,0 +1,194 @@
+﻿@using System.Globalization
+@using System.Web.Optimization
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Sale</title>
+    <style>
+        body {
+            font-family: ModaerneHeavy;
+            background-color: #000000;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        #logotitle {
+            background-image: url('../../Images/logomini.jpg');
+            background-repeat: no-repeat;
+            height: 95px;
+        }
+
+        .noclose .ui-dialog-titlebar-close {
+            display: none;
+        }
+
+        .noclose .ui-dialog-titlebar {
+            display: none;
+        }
+
+        .jq-news-ticker {
+            width: auto;
+            height: 1em;
+            overflow: hidden;
+            padding: 5px 10px;
+            background-color: #fefefe;
+            box-shadow: inset 0px 0px .25em rgba(0, 0, 0, .4);
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            margin-bottom: 45px;
+        }
+
+            .jq-news-ticker .jq-news-ticker-items {
+                display: block;
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                position: relative;
+                margin-bottom: 45px;
+            }
+
+            .jq-news-ticker .jq-news-ticker-item {
+                display: none;
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                top: 0;
+                left: 0;
+                position: absolute;
+                white-space: nowrap;
+                line-height: 1em;
+                margin-bottom: 45px;
+            }
+
+            .jq-news-ticker .jq-news-ticker-item-focus {
+            }
+
+        .ui-dialog-titlebar-close {
+            visibility: hidden;
+        }
+
+        .myPosition {
+            position: absolute;
+            right: 200px; /* use a length or percentage */
+        }
+
+        .alpha60 {
+            /* Fallback for web browsers that don't support RGBa */
+            background-color: rgb(255, 255, 255);
+            /* RGBa with 0.6 opacity */
+            background-color: rgba(255, 255, 255, 1);
+            /* For IE 5.5 - 7*/
+            filter: progid:DXImageTransform.Microsoft.gradient(startColorstr=#99000000, endColorstr=#99000000);
+            /* For IE 8*/
+            -ms-filter: "progid:DXImageTransform.Microsoft.gradient(startColorstr=#99000000, endColorstr=#99000000)";
+        }
+    </style>
+</head>
+<body onload="startTime()">
+    <div id="logotitle">
+        &nbsp;
+        <center>
+            <div style="margin-left:700px">
+                <div style="color: #F4B164; font-weight: bold; font-size: 1.8em;float:left">
+                    @{
+                        CultureInfo ci = new CultureInfo("it-IT");
+
+                    }
+                    @ci.DateTimeFormat.DayNames[(int)System.DateTime.Now.DayOfWeek] @string.Format("{0}/{1}/{2}", DateTime.Now.Day.ToString(), DateTime.Now.Month.ToString(), DateTime.Now.Year.ToString())
+                </div>
+                <div style="color: #F4B164; font-weight: bold; font-size: 1.8em; float: left; padding-right: 10px;" id="clock"></div>
+            </div>
+
+        </center>
+    </div>
+    @*<div style="margin-top: -30px;margin-left: 300px;min-height: 50px; color: #F4B164; font-weight: bold; font-size: 1.3em;">
+
+            <img src="~/Images/wifi2.png" width="40" height="40" />&nbsp;La procedura di registrazione verrà esposta in reception e sui singoli piani. L’autenticazione è valida per una settimana, dopo deve essere rinnovata.
+        </div>*@
+    <div style="border-top: solid 2px #F4B164;">
+        <iframe id="content" width="100%" height="100%" scrolling="no" frameborder="0" src=""></iframe>
+    </div>
+
+    @*<div id="dialogtrafic" style="display: none; text-align: center; align-content: center; border: 0px; width: 95%; height: 100%; margin-top: 35px;">
+           <iframe id="iframetraffic" scrolling="no" frameborder="0" style="padding-top: 40px; border: 0px; width: 90%; height: 100%"></iframe>
+
+        </div>*@
+    @*<div id="dialogwifi" style="display: none; background-color: white; opacity: 50%; width: 1090px; height: 1080px;">*@
+    <div id="dialogwifi" style="display: none; text-align: center; align-content: center; border: 0px; width: 95%; height: 100%; margin-top: 35px;">
+        <div class="col-md-12 alpha60">
+            <img id="imgwifi" src="~/Images/SDI-Guest Instructions.png" width="1430" height="930" style="border: 0px;" />
+        </div>
+    </div>
+    <div style="min-height: 50px; color: #F4B164; font-weight: bold; font-size: 1.8em;">
+        @*<div id="news-ticker" class="jq-news-ticker">
+                <ul class="jq-news-ticker-items">
+                    <li class="jq-news-ticker-item"><a href="#">ã€ã‚³ãƒ©ãƒ ã€‘â—¯â—¯â—¯â—¯ãŒèªžã‚‹ã€ç›£ç£äº¤ä»£ã¨â–³â–³â–³â–³â–³â–³â–³ã®å¤‰åŒ–</a></li>
+                </ul>
+            </div>*@
+
+    </div>
+    @Scripts.Render("~/bundles/jquery")
+    <script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+    @Scripts.Render("~/bundles/jqueryui")
+    <script src="~/Scripts/jquery.news-ticker.js"></script>
+<script type="text/javascript">
+    setInterval(function () {
+        window.location.reload();
+    }, 1800000);
+    $(document).ready(function () {
+        $ticker = $('#news-ticker').newsTicker({
+            debug: true
+            , animationType: 'scroll'
+        });
+    });
+    var i = 0;
+    var startdate = new Date();
+    var enddate = new Date();
+    $(document).ready(function () {
+        $("#content").height($(window).innerHeight() - 120);
+        initialize();
+
+
+    });
+
+    function initialize() {
+        $("#content").attr('src', "@Url.Action("Index1", "Sale")");
+           
+        startit();
+    }
+
+    function startit() {
+        //;
+
+
+    }
+
+    //window.onload = initialize;
+</script>
+    <script>
+
+        function startTime() {
+            var today = new Date();
+            var h = today.getHours();
+            var m = today.getMinutes();
+            var s = today.getSeconds();
+            m = checkTime(m);
+            s = checkTime(s);
+            document.getElementById('clock').innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;" +
+                h + ":" + m + ":" + s;
+            var t = setTimeout(startTime, 500);
+        }
+        function checkTime(i) {
+            if (i < 10) { i = "0" + i };  // add zero in front of numbers < 10
+            return i;
+        }
+
+    </script>
+</body>
+</html>

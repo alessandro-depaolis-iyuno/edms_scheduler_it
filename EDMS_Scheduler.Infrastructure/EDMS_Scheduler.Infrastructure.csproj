@@ -1,0 +1,231 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.props" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{55443EC3-0169-42DA-A657-25CA3BD97D71}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>EDMS_Scheduler.Infrastructure</RootNamespace>
+    <AssemblyName>EDMS_Scheduler.Infrastructure</AssemblyName>
+    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <TargetFrameworkProfile />
+    <SolutionDir Condition="$(SolutionDir) == '' Or $(SolutionDir) == '*Undefined*'">..\</SolutionDir>
+    <RestorePackages>true</RestorePackages>
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+    <SccProjectName>SAK</SccProjectName>
+    <SccLocalPath>SAK</SccLocalPath>
+    <SccAuxPath>SAK</SccAuxPath>
+    <SccProvider>SAK</SccProvider>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+    <UseVSHostingProcess>true</UseVSHostingProcess>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
+    <Reference Include="itextsharp">
+      <HintPath>bin\itextsharp.dll</HintPath>
+    </Reference>
+    <Reference Include="itextsharp.xmlworker">
+      <HintPath>bin\itextsharp.xmlworker.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Practices.ServiceLocation">
+      <HintPath>bin\Microsoft.Practices.ServiceLocation.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Practices.Unity">
+      <HintPath>bin\Microsoft.Practices.Unity.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Practices.Unity.Configuration">
+      <HintPath>bin\Microsoft.Practices.Unity.Configuration.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Practices.Unity.RegistrationByConvention">
+      <HintPath>bin\Microsoft.Practices.Unity.RegistrationByConvention.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Mvc, Version=4.0.0.1, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\EDMS_Scheduler.Web\bin\System.Web.Mvc.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="BookingDbContext.cs" />
+    <Compile Include="DbCodeConfig.cs" />
+    <Compile Include="EDMSBookingContext.cs" />
+    <Compile Include="EDMSCommandInterceptor.cs" />
+    <Compile Include="DependencyControllerFactory.cs" />
+    <Compile Include="DomainEvent.cs" />
+    <Compile Include="DomainEvents.cs" />
+    <Compile Include="EDMSDbContext.cs" />
+    <Compile Include="EnumExtensions.cs" />
+    <Compile Include="IDependencyInjectionContainer.cs" />
+    <Compile Include="IDomainEvent.cs" />
+    <Compile Include="IDomainEventDispatcher.cs" />
+    <Compile Include="IDomainEventHandler.cs" />
+    <Compile Include="IEDMSUnitOfWork.cs" />
+    <Compile Include="IHandles.cs" />
+    <Compile Include="IoC.cs" />
+    <Compile Include="IoCEventDispatcher.cs" />
+    <Compile Include="IUnitOfWork.cs" />
+    <Compile Include="IWebCacheService.cs" />
+    <Compile Include="LocalizationEnumAttribute.cs" />
+    <Compile Include="Migrations\201805251854144_displayname.cs" />
+    <Compile Include="Migrations\201805251854144_displayname.Designer.cs">
+      <DependentUpon>201805251854144_displayname.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202401261656352_lastmigration.cs" />
+    <Compile Include="Migrations\202401261656352_lastmigration.Designer.cs">
+      <DependentUpon>202401261656352_lastmigration.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202401271555400_officeposition.cs" />
+    <Compile Include="Migrations\202401271555400_officeposition.Designer.cs">
+      <DependentUpon>202401271555400_officeposition.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202401271559334_serviceposition.cs" />
+    <Compile Include="Migrations\202401271559334_serviceposition.Designer.cs">
+      <DependentUpon>202401271559334_serviceposition.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202409131540296_dispatcher_integration_into_users_-_adding_ismain_flag_to_roles.cs" />
+    <Compile Include="Migrations\202409131540296_dispatcher_integration_into_users_-_adding_ismain_flag_to_roles.Designer.cs">
+      <DependentUpon>202409131540296_dispatcher_integration_into_users_-_adding_ismain_flag_to_roles.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202502201044496_TransferDetails.cs" />
+    <Compile Include="Migrations\202502201044496_TransferDetails.Designer.cs">
+      <DependentUpon>202502201044496_TransferDetails.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202502242006259_wodirector_locationpath.cs" />
+    <Compile Include="Migrations\202502242006259_wodirector_locationpath.Designer.cs">
+      <DependentUpon>202502242006259_wodirector_locationpath.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202502282136119_transfer2_0.cs" />
+    <Compile Include="Migrations\202502282136119_transfer2_0.Designer.cs">
+      <DependentUpon>202502282136119_transfer2_0.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\Configuration.cs" />
+    <Compile Include="PdfActionResult.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ResourceHelper.cs" />
+    <Compile Include="SerializationExtensions.cs" />
+    <Compile Include="TextHelper.cs" />
+    <Compile Include="UnitOfWorkManager.cs" />
+    <Compile Include="UnitOfWorkScope.cs" />
+    <Compile Include="UnitOfWorkScopedManager.cs" />
+    <Compile Include="UnityDependencyInjectionContainer.cs" />
+    <Compile Include="WebCacheService.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config">
+      <SubType>Designer</SubType>
+    </None>
+    <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EDMS_Scheduler.Model\EDMS_Scheduler.Model.csproj">
+      <Project>{cd90b583-6ad0-4b1d-bd86-516e859e13e3}</Project>
+      <Name>EDMS_Scheduler.Model</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="bin\Debug\EDMS_Scheduler.Infrastructure.dll" />
+    <Content Include="bin\Debug\EDMS_Scheduler.Model.dll" />
+    <Content Include="bin\Debug\EDMS_Scheduler.Model.pdb" />
+    <Content Include="bin\Debug\EntityFramework.dll" />
+    <Content Include="bin\Debug\EntityFramework.SqlServer.dll" />
+    <Content Include="bin\Debug\EntityFramework.SqlServer.xml" />
+    <Content Include="bin\Debug\EntityFramework.xml" />
+    <Content Include="bin\Debug\itextsharp.dll" />
+    <Content Include="bin\Debug\itextsharp.xmlworker.dll" />
+    <Content Include="bin\Debug\it\EntityFramework.resources.dll" />
+    <Content Include="bin\Debug\it\EntityFramework.SqlServer.resources.dll" />
+    <Content Include="bin\Debug\Microsoft.Practices.ServiceLocation.dll" />
+    <Content Include="bin\Debug\Microsoft.Practices.Unity.Configuration.dll" />
+    <Content Include="bin\Debug\Microsoft.Practices.Unity.Configuration.xml" />
+    <Content Include="bin\Debug\Microsoft.Practices.Unity.dll" />
+    <Content Include="bin\Debug\Microsoft.Practices.Unity.RegistrationByConvention.dll" />
+    <Content Include="bin\Debug\Microsoft.Practices.Unity.RegistrationByConvention.xml" />
+    <Content Include="bin\Debug\Microsoft.Practices.Unity.xml" />
+    <Content Include="Scriptsql\2024_1_1_-_dispatcher.sql" />
+  </ItemGroup>
+  <ItemGroup>
+    <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Migrations\201805251854144_displayname.resx">
+      <DependentUpon>201805251854144_displayname.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202401261656352_lastmigration.resx">
+      <DependentUpon>202401261656352_lastmigration.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202401271555400_officeposition.resx">
+      <DependentUpon>202401271555400_officeposition.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202401271559334_serviceposition.resx">
+      <DependentUpon>202401271559334_serviceposition.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202409131540296_dispatcher_integration_into_users_-_adding_ismain_flag_to_roles.resx">
+      <DependentUpon>202409131540296_dispatcher_integration_into_users_-_adding_ismain_flag_to_roles.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202502201044496_TransferDetails.resx">
+      <DependentUpon>202502201044496_TransferDetails.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202502242006259_wodirector_locationpath.resx">
+      <DependentUpon>202502242006259_wodirector_locationpath.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202502282136119_transfer2_0.resx">
+      <DependentUpon>202502282136119_transfer2_0.cs</DependentUpon>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Import Project="$(SolutionDir)\.nuget\NuGet.targets" Condition="Exists('$(SolutionDir)\.nuget\NuGet.targets')" />
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references NuGet package(s) that are missing on this computer. Enable NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(SolutionDir)\.nuget\NuGet.targets')" Text="$([System.String]::Format('$(ErrorText)', '$(SolutionDir)\.nuget\NuGet.targets'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.targets'))" />
+  </Target>
+  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" />
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+</Project>

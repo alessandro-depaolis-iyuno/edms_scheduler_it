@@ -1,0 +1,56 @@
+﻿@model EDMS_Scheduler.Model.User
+<div class="col-md-12" style="position: fixed;
+                                      top: 20%;
+                                      left: 25%;
+                                      margin-left: -100px;z-index:9999
+                                  ">
+    <div class="modal-content col-md-6 center-block">
+        <div class="modal-header">
+
+            <div class="panel panel-success">
+
+                <!-- Panel Heading -->
+                <div class="panel-heading col-md-12">
+                    <div class="panel-title">
+                        <div class="col-md-6">Manage Roles</div>
+                        <div class="col-md-6"><span id="registermessage"></span></div>
+                    </div>
+                </div><!-- End panel heading -->
+            </div>
+
+
+        </div>
+        <div class="modal-body">
+            <div class="well">
+                <br />
+                <div class="control-group">
+                    <label>List of roles assigned</label>
+                    @{
+                        <ul class="list-group checked-list-box">
+                            @foreach (var role in Model.Roleses)
+                            {
+                                <li class="list-group-item" value="@role.IdRuolo">@role.Descrizione</li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <br/>
+                <div class="control-group">
+
+                    @Html.DropDownList("Roles", (IEnumerable<SelectListItem>) ViewBag.Roles, new {@class = "form-control"})
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label"></label>
+                    <div class="controls">
+                        <button id="saveroles" type="button" class="btn btn-success">Save</button>
+                        <button type="button" class="btn btn-default" id="div_loginclose" data-dismiss="modal">Cancel</button>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

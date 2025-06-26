@@ -1,0 +1,195 @@
+﻿@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.PaymentLinesLogVM
+@{
+    ViewBag.Title = "PaymentLinesLog";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@Styles.Render("~/Content/grid")
+<fieldset>
+    <div class="container-fluid">
+        <br />
+        <div class="col-md-12">
+            <div class="form-group row">
+                @using (Html.BeginForm("PaymentLinesLog", "Finance", FormMethod.Post))
+                {
+                    if (ViewBag.Days == null)
+                    {
+                        <div class="col-md-3">@Html.DropDownList("Year", (SelectList) ViewBag.Years, "Select Year", new {@class = "form-control"})</div>
+                        <div class="col-md-3">@Html.DropDownList("Month", Enumerable.Empty<SelectListItem>(), "Select Month", new {@class = "form-control", @disabled = "disabled"})</div>
+                        <div class="col-md-3">@Html.DropDownList("Day", Enumerable.Empty<SelectListItem>(), "Select Day", new {@class = "form-control", @disabled = "disabled"})</div>
+                    }
+                    else
+                    {
+                        <div class="col-md-3">@Html.DropDownList("Year", (SelectList)ViewBag.Years, "Select Year", new { @class = "form-control" })</div>
+                        <div class="col-md-3">@Html.DropDownList("Month", (SelectList)ViewBag.Months, "Select Month", new { @class = "form-control"})</div>
+                        <div class="col-md-3">@Html.DropDownList("Day", (SelectList)ViewBag.Days, "Select Day", new { @class = "form-control" })</div>
+
+                    }
+                    <div class="col-md-3">
+                        <div class="col-md-12">
+                            <div class="col-md-4 btn btn-success" id="search" style="display: none;">Search</div>
+                         @*   <div class="col-md-4 btn btn-success" id="Last" >Last</div>*@
+                            <div class="col-md-4"></div>
+                         @if (Model.LogUploadPaymentLines != null)
+                         {
+
+                             <div class="col-md-4 btn btn-primary" id="excel"><i class="glyphicon glyphicon-download-alt"></i> Excel
+                             </div>
+                             @Html.HiddenFor(m=>m.toexcel)
+                         }
+
+                        </div>
+                    </div>
+                    @Html.HiddenFor(m=>m.searchdata);
+                }
+            </div>
+        </div>
+        @*<div class="col-md-12" id="grid" style="display: none;">
+
+            </div>*@
+        <div class="progress-animated hidden" id="wait"></div>
+
+        <br />
+        @if (Model.LogUploadPaymentLines != null)
+        {
+            @Html.Grid(Model.LogUploadPaymentLines).Columns(
+            c =>
+            {
+                c.Add(model => model.NavCode).Titled("Navision Code").Filterable(true).Sortable(true).SetWidth(200);
+                //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+                c.Add(model => model.PrjDesc).Titled("Project").Filterable(false).SetWidth(200).Sortable(true);
+                c.Add(model => model.PlDesc).Titled("Description").Filterable(false).SetWidth(100).Sortable(true);
+                //c.Add(model => model.director).Titled("Director").Filterable(false).SetWidth(100);
+                c.Add(model => model.Message).Titled("Message").Filterable(false).SetWidth(100).Sortable(true);
+                c.Add(model => model.PLCreated).Titled("PL Created").Filterable(true).SetWidth(100).Sortable(true);
+                c.Add().Encoded(false).Titled("Action").Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                    @<b>
+                        @*@Html.ActionLink("Action", "Action", "Project", null, new { @class = "btn btn-primary" })*@
+                        @{
+                            if (d.PLCreated)
+                            {
+                                <b>Payment Line Created</b>
+                            }
+                            else
+                            {
+                                <b>Payment Line NOT Created</b>
+                            }
+                        }
+
+                    </b>);
+
+            }).WithPaging(30).Sortable()
+            ;
+        }
+    </div>
+</fieldset>
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/grid")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script type="text/javascript">
+    $("#search").click(function() {
+        if ($("#Year").val().length == 0) {
+            alert("Select Year");
+            return false;
+        }
+        if ($("#Month").val().length == 0) {
+            alert("Select Month");
+            return false;
+        }
+        if ($("#Day").val().length == 0) {
+            alert("Select Day");
+            return false;
+        }
+        $("#wait").show();
+        // MVCGrid.reloadGrid('PaymentLogGrid');
+        var url = '@Url.Action("PaymentLinesLog", "Finance")';
+        var value = {
+            day: $("#Day").val(),
+            month: $("#Month").val(),
+            year: $("#Year").val()
+        }
+
+        $("form").submit();
+        @*$.ajax({
+            type: "POST",
+            url: '@Url.Action("PaymentLinesLog", "Finance")',
+            data: { day: $("#Day").val(), month: $("#Month").val(), year: $("#Year").val() },
+            error: function (xhr, status, error) {
+               
+            },
+            success: function (response) {
+              
+
+            }
+        });
+        //$('#grid').load(url, { day: $("#Day").val(), month: $("#Month").val(), year: $("#Year").val() });
+        //$('#grid').show();
+        $("#wait").hide();*@
+
+    });
+
+    $("#excel").click(function () {
+        $("#toexcel").val(true);
+        $("form").submit();
+        @*$.ajax({
+            type: "POST",
+            url: '@Url.Action("LogToExcel", "Finance")',
+            error: function (xhr, status, error) {
+               
+            },
+            success: function (response) {
+              
+
+            }
+        });*@ 
+    });
+    $("#Year").change(function () {
+        
+        $.ajax({
+            type: 'POST',
+            url: '@Url.Action("getmonths","Finance")',
+            dataType: 'json',
+            data: { year: $("#Year").val() },
+            success: function (city) {
+
+                $.each(city, function (i, city) {
+                    $("#Month").append('<option value="'
+                                               + city.Value + '">'
+                                         + city.Text + '</option>');
+                });
+                $("#Month").prop('disabled',false);
+            },
+            error: function (ex) {
+                alert('Failed.' + ex);
+            }
+        });
+        return false;
+    });
+    $("#Month").change(function () {
+
+        $.ajax({
+            type: 'POST',
+            url: '@Url.Action("getdays","Finance")',
+            dataType: 'json',
+            data: { year: $("#Year").val(), month: $("#Month").val() },
+            success: function (city) {
+
+                $.each(city, function (i, city) {
+                    $("#Day").append('<option value="'
+                                               + city.Value + '">'
+                                         + city.Text + '</option>');
+                });
+                $("#Day").prop('disabled', false);
+            },
+            error: function (ex) {
+                alert('Failed.' + ex);
+            }
+        });
+        return false;
+    });
+    $("#Month").change(function() {
+        $("#search").show();
+    });
+</script>

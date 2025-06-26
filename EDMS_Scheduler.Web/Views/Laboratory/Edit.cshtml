@@ -1,0 +1,78 @@
+﻿@model EDMS_Scheduler.Model.Laboratorio
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Edit</title>
+</head>
+<body>
+    
+    <script src="~/Scripts/jquery.validate.min.js"></script>
+    <script src="~/Scripts/jquery.validate.unobtrusive.min.js"></script>
+    
+    @using (Html.BeginForm()) {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true)
+    
+        <fieldset>
+            <legend>Dubbing Room</legend>
+    
+            @Html.HiddenFor(model => model.idLaboratorio)
+    
+            <div class="editor-label">
+                @Html.LabelFor(model => model.Descrizione)
+            </div>
+            <div class="editor-field">
+                @Html.EditorFor(model => model.Descrizione)
+                @Html.ValidationMessageFor(model => model.Descrizione)
+            </div>
+    
+            <div class="editor-label">
+                @Html.LabelFor(model => model.isActive)
+            </div>
+            <div class="editor-field">
+                @Html.EditorFor(model => model.isActive)
+                @Html.ValidationMessageFor(model => model.isActive)
+            </div>
+    
+            <p>
+                <input type="submit" value="Save" id="Edit"/>
+            </p>
+            <div id="message"></div>
+        </fieldset>
+    }
+    <script type="text/javascript">
+    $(document).ready(function () {
+        $("#Edit").click(function () {
+            var $form = $(this).parents('form');
+
+            $.ajax({
+                type: "POST",
+                url: $form.attr('action'),
+                data: $form.serialize(),
+                error: function (xhr, status, error) {
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+                },
+                success: function (response) {
+                    $("#message").css("color", response.color);
+                    $("#message").html(response.message);
+
+                }
+            });
+
+            return false;
+        });
+    }
+          );
+
+
+</script>
+</body>
+</html>

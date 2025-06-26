@@ -1,0 +1,687 @@
+﻿@using Web.Infrastructure
+@model EDMS_Scheduler.Web.Models.POViewModel
+
+@{
+    ViewBag.Title = "Create";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<link href="~/Content/typeahead.css" rel="stylesheet" />
+@*<link href="~/Content/fileinput.css" rel="stylesheet" />*@
+<style>
+    #radioBtn .noActive {
+        color: #3276b1;
+        background-color: #fff;
+    }
+
+    .tag {
+        font-size: 14px;
+        padding: .3em .4em .4em;
+        margin: 0 .1em;
+    }
+
+        .tag a {
+            color: #bbb;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+            .tag a:hover {
+                opacity: 0.1;
+            }
+
+        .tag .remove {
+            vertical-align: bottom;
+            top: 0;
+        }
+
+        .tag a {
+            margin: 0 0 0 .3em;
+        }
+
+            .tag a .glyphicon glyphicon-white {
+                color: #ffffff;
+                margin-bottom: 2px;
+            }
+
+    .width-textarea {
+        min-width: 500px !important;
+        max-width: 100% !important;
+    }
+</style>
+<div class="text-center">
+
+    @using (Html.BeginForm("Create", "PurchaseOrder", FormMethod.Post, new { enctype = "multipart/form-data" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="form-horizontal">
+            <hr />
+            <h4>Create Purchase Order <span id="podescr"></span></h4>
+            <hr />
+
+            <div class="form-group">
+                <div class="col-md-12">
+                    <div class="col-md-3 text-center">
+                        <div class="input-group">
+                            <b>Select type</b><br />
+                            <div id="radioBtn" class="btn-group">
+                                <a class="btn btn-primary btn-sm noActive" data-toggle="happy" data-title="Y">Customer</a>
+                                <a class="btn btn-primary btn-sm noActive" data-toggle="happy" data-title="N">Vendor</a>
+                            </div>
+                            @Html.HiddenFor(model => model.PurchaseOrderType, new { @class = "form-control" })
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        @Html.TextBoxFor(model => model.PONumber, new { @class = "form-control", @placeholder = "PO NUmber", style = "display: none;" })
+                    </div>
+                    <div class="col-md-3">
+
+                        <b>Total Amount&nbsp;</b>@Html.TextBoxFor(model => model.Amount, new { @class = "form-control", @placeholder = "Amount", @readonly = "readonly" })
+
+
+                    </div>
+                    <div class="col-md-3">
+                        <b>&nbsp;</b><input id="referencedate" class="form-control" placeholder="Select referring month" />
+                        @Html.HiddenFor(m => m.referringMonth)
+                        @Html.HiddenFor(m => m.referringYear)
+                        @Html.HiddenFor(m => m.Isresource);
+
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" id="VATrow" style="display: none">
+                <div class="col-md-12">
+                    <div class="col-md-6">
+                        <div class="col-md-12">
+                            <div class="col-md-3 text-right"><span><b>Payment Terms(day) </b></span> </div>
+                            <div class="col-md-9 text-left">
+                                @Html.TextBoxFor(m => m.PaymentTermsDay, new { @class = "form-control", @placeholder = "Payment Terms(day)", @type = "number", style = "width:150px;" })
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="checkbox text-left">
+                            <label>
+                                @Html.CheckBoxFor(m => m.IncludeVAT) <b>Include VAT</b>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-md-12" id="passivePO" style="display: none; padding-left: 0px;">
+                <div class="col-md-2" style="padding-left: 15px;">
+                    @Html.AutocompleteFor(m => m.VMVendor, m => m.IdVendor, "GetResourcesList", "PurchaseOrder", false, new { htmlAttributes = new { @class = "form-control ", @autocomplete = "off", @placeholder = "Vendor", @style = "width:350px" } })
+                    @Html.HiddenFor(model => model.IdVendor)
+                    @Html.HiddenFor(model => model.IdResources)
+                    @Html.HiddenFor(model => model.ResourcesAmount)
+                </div>
+
+                <div class="col-md-4 text-left" id="divbadgepassive">
+
+                </div>
+                <div class="col-md-4 text-left" id="divresources" style="display: none">
+
+                </div>
+                <div class="col-md-6 text-left" id="divprjs" style="display: none">
+                    <div class="col-md-12">
+                        <div class="col-md-6">
+                            @Html.AutocompleteFor(m => m.VMProjectP, m => m.IdProject, "GeProjectList", "PurchaseOrder", false, new { htmlAttributes = new { @class = "form-control ", @autocomplete = "off", @placeholder = "Select Project", @style = "width:350px" } })
+                            @Html.HiddenFor(model => model.ProjectsAmount)
+                        </div>
+                        <div class="col-md-6">
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+            <div class="col-md-12" id="divbadgeprjs">
+
+            </div>
+            <div class="form-group col-md-12" id="activePO" style="display: none; padding-left: 0px;">
+                <div class="col-md-2" style="padding-left: 0px;">
+                    @Html.AutocompleteFor(m => m.VMCustomer, m => m.IdCustomer, "GetCustomerList", "PurchaseOrder", false, new { htmlAttributes = new { @class = "form-control ", @autocomplete = "off", @placeholder = "Customer", @style = "width:350px" } })
+                    @Html.HiddenFor(model => model.IdCustomer)
+
+                </div>
+                <div class="col-md-3 text-left" id="prjsection" style="display: none">
+                    @Html.AutocompleteFor(m => m.VMProject, m => m.IdProject, "GeProjectList", "PurchaseOrder", false, new { htmlAttributes = new { @class = "form-control ", @autocomplete = "off", @placeholder = "Select Project", @style = "width:350px" } })
+                    @Html.HiddenFor(model => model.IdProject)
+                    @Html.HiddenFor(model => model.IdProjects)
+                    @*  @Html.ValidationMessageFor(model => model.IdProject, "", new { @class = "text-danger" })*@
+                </div>
+                <div class="col-md-6 text-left" style="padding-left: 0px;" id="divbadgeactive">
+
+                </div>
+            </div>
+
+
+            <div class="form-group col-md-12" id="filesection" style="display:none">
+                <div class="col-md-12">
+                    <h4>File Upload Section</h4>
+                </div>
+                <hr />
+                <div class="col-md-12">
+                    <div class="col-md-3">
+                        <input id="fileupl" type="file" multiple class="file" name="fileupl" style="display: none">
+                        <span class="col-md-3 btn btn-primary" id="btnupld">Browse</span>
+                    </div>
+                    <div class="col-md-8" id="filelist">
+
+                    </div>
+                </div>
+            </div>
+            <br />
+            <div class="form-group row">
+                <div class="form-group col-md-12">
+                    <textarea class="form-control width-textarea" id="DescriptionFk" rows="5" cols="50"></textarea>
+                    @*@Html.TextAreaFor(m => m.Description, new {@class = "form-control width-textarea", @cols = 50})*@
+                    @Html.HiddenFor(m => m.Description)
+
+                </div>
+
+            </div>
+
+
+
+            <div id="summaryerror">
+                @Html.ValidationSummary(true, "")
+
+            </div>
+            <div class="form-group">
+                <div class="col-md-offset-2 col-md-10">
+                    <input type="button" value="Create" class="btn btn-default" id="Create" />
+                </div>
+            </div>
+        </div>
+        @Html.HiddenFor(m => m.qtys)
+        @Html.HiddenFor(m => m.UoMs)
+        @Html.HiddenFor(m => m.Unitprice)
+    }
+</div>
+
+
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryval")
+<script src="~/Scripts/modernizr-2.6.2.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/datetime")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/FullCalendar/moment.min.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+<script src="~/Scripts/clockpicker.js"></script>
+<script src="~/Scripts/FullCalendar/fullcalendar.js"></script>
+<script src="~/Scripts/typeahead.mvcmultiple.model.js"></script>
+<script src="~/Scripts/typeahead.jquery.js"></script>
+<script src="~/Scripts/bloodhound.js"></script>
+@*<script src="~/Scripts/fileupload/fileinput.js"></script>*@
+<div>
+    @Html.ActionLink("Back to List", "Index")
+</div>
+<script type="text/javascript">
+    var qtys = [];
+    var UoMs = [];
+    var Unitprice = [];
+    var selectedItems = [];
+    function initializeform() {
+
+    }
+    $("#referencedate").datepicker({
+        format: "mm-yyyy",
+        viewMode: "months",
+        minViewMode: "months",
+
+    });
+    $("#referencedate").datepicker().on('changeDate', function (e) {
+
+        $("#referringMonth").val($(e.target).val().split('-')[0]);
+        $("#referringYear").val($(e.target).val().split('-')[1]);
+    });
+    $('#radioBtn a').on('click', function () {
+        $("#PurchaseOrderType").closest("div").removeClass("has-error");
+        $("#glypcnPurchaseOrderType").remove();
+        var sel = $(this).data('title');
+        if (sel == "Y") {
+            $("#VATrow").hide();
+            $("#passivePO").hide();
+            $("#PONumber").show();
+            $("#activePO").show();
+            $("#referringMonth").val("");
+            $("#referringMonth").hide();
+            $("#PurchaseOrderType").val("1");
+            $("#Vendors").val("");
+            $("#IdCustomer").val("");
+            $("#IdVendor").val("");
+            $("#IdProject").val("");
+            $("#podescr").html("");
+            $("#filesection").show();
+            $("#divresources").hide();
+            $("#IdResources").val("");
+            $("#ResourcesAmount").val("");
+
+
+        } else {
+            $("#PONumber").hide();
+            $("#VATrow").show();
+            $("#PurchaseOrderType").val("2");
+            $("#activePO").hide();
+            $("#passivePO").show();
+            $("#referringMonth").show();
+            $("#Vendors").val("");
+            $("#IdProject").val("");
+            $("#podescr").html("");
+            $("#filesection").hide();
+            $("#divresources").html("");
+            $("#divresources").show();
+            $("#IdResources").val("");
+            $("#ResourcesAmount").val("");
+
+        }
+        $("#Amount").val(0);
+        var tog = $(this).data('toggle');
+        $('#' + tog).prop('value', sel);
+
+        $('a[data-toggle="' + tog + '"]').not('[data-title="' + sel + '"]').removeClass('active').addClass('noActive');
+        $('a[data-toggle="' + tog + '"][data-title="' + sel + '"]').removeClass('noActive').addClass('active');
+        $("#divbadgeactive").empty();
+        $("#divbadgepassive").empty();
+
+
+    });
+    function removespan(id) {
+
+        $("#span_" + id).remove();
+        var totale = 0;
+        $(".decimal-2-places").each(function (index, element) {
+            var numero = $(this).val().replace(',', '.');
+            totale += parseFloat(numero);
+
+        });
+
+        $("#Amount").val(isNaN(totale) ? 0 : totale);
+        $("#divresources").html("");
+        $("#IdVendor").val(null);
+        $("#VMVendor").val("");
+        if ($("#divprjs").is(":visible")) {
+            if ($("#divbadgeprjs").childNodes().length == 0) {
+                $("#VMProjectP").val("");
+            }
+            $("#divbadgeprjs").empty();
+            
+            //  $("#divprjs").hide();
+        }
+    }
+
+    $("#vmVendor").on("change", function () {
+        $("#podescr").html($("#vmVendor").val());
+
+    });
+    $("#IdVendor").on("change", function () {
+        //alert("ok");
+    });
+    $(document).on('change keyup paste', '.decimal-2-places', function () {
+        var totale = 0;
+        var totalevendor = 0;
+        var idvendor = 0;
+        $(".decimal-2-places").each(function (index, element) {
+            if ($(element)[0].id.indexOf("txtamountresource") >= 0) {
+                var id = $(element)[0].id;
+                idvendor = $("#chkresource_" + id.split('_')[1]).attr("onclick").split(',')[1].replace("'", "").replace("')", "");
+                var numerov = $(this).val().length == 0 ? 0 : $(this).val().replace(',', '.');
+                //  $(this).val(parseFloat(numero));
+                // totalevendor += parseFloat(numerov);
+                totale += parseFloat(numerov);
+
+            } else {
+                var numero = $(this).val().length == 0 ? 0 : $(this).val().replace(',', '.');
+                //  $(this).val(parseFloat(numero));
+                totale += parseFloat(numero);
+            }
+
+
+            //totale += numero;
+            //    my_array.push(element.attr("id") + "-" + element.attr("class"));
+        });
+        if (totalevendor > 0) {
+            //$("#amount_" + idvendor).val(totalevendor.toString().replace('.', ','));
+        }
+        $("#Amount").val(totale.toString().replace('.', ','));
+    });
+    $(document).on('change keyup paste', '.moltiplicatore', function () {
+        var id = $(this)[0].id.split('_')[1];
+        var subtot = $("#projectqty_" + id).val() * $(this).val();
+        $("#projectamount_" + id).val(subtot);
+        $("#projectamount_" + id).change();
+    });
+    $("#Create").click(function () {
+
+        var PONUmberValid = $("#PurchaseOrderType").val() == 1 ? validatePOnumber($("#PONumber")) : true;
+        var PurchaseOrderTypeValid = validatePurchaseOrderType($("#PurchaseOrderType"));
+        var IdVendorValid = $("#PurchaseOrderType").val() > 0 && $("#PurchaseOrderType").val() == 2 ? validatefield($("#IdVendor")) : true;
+        var IdCustomerValid = $("#PurchaseOrderType").val() > 0 && $("#PurchaseOrderType").val() == 1 ? validatefield($("#IdCustomer")) : true;
+        var AmountValid = validateAmount($("#Amount"));
+        var ReferringMonthValid = validatefield($("#referringMonth"));
+        var IdResources = "";
+        var ResourcesAmount = 0;
+        var ProjectsAmount = 0;
+        var PaymentTermsDayValid = validateAmount($("#PaymentTermsDay"));
+        if (!PONUmberValid || !PurchaseOrderTypeValid || !IdVendorValid || !IdCustomerValid || !AmountValid || !ReferringMonthValid || !PaymentTermsDayValid) {
+            return false;
+        }
+        if ($("#PurchaseOrderType").val() == 2) {
+            $("#divresources input[type=checkbox]").each(function () {
+                if ($(this).is(":checked")) {
+                    IdResources += $(this)[0].id.split('_')[1] + "|";
+                    ResourcesAmount += $("#txtamountresource_" + $(this)[0].id.split('_')[1]).val() + "|";
+                }
+            });
+            $("#IdResources").val(IdResources);
+            $("#ResourcesAmount").val(ResourcesAmount);
+
+            if ($("#divprjs").is(":visible")) {
+                $('input[id^="projectamount_"').each(function () {
+                    ProjectsAmount += $(this).val() + "|";
+                });
+                $("#ProjectsAmount").val(ProjectsAmount);
+                $('[id^="UoMPrjs_"]').each(function () {
+                    if ($(this).val() == "0") {
+                        var div = $(this).closest("div");
+                        div.removeClass("has-success");
+                        //$("#glypcn" + id).remove();
+                        div.addClass("has-error has-feedback");
+                        return false;
+                    } else {
+                        var div = $(this).closest("div");
+                        div.addClass("has-success");
+                        //$("#glypcn" + id).remove();
+                        div.removeClass("has-error has-feedback");
+                        UoMs.push($("#" + $(this)[0].id + " option:selected").text());
+                    }
+                });
+                $('[id^="projectqty_"]').each(function () {
+                    qtys.push($(this).val());
+                });
+                $('[id^="projectunitcost_"]').each(function () {
+                    Unitprice.push($(this).val());
+
+                });
+                $("#qtys").val(qtys.join("|"));
+                $("#UoMs").val(UoMs.join("|"));
+                $("#Unitprice").val(Unitprice.join("|"));
+            }
+        }
+        //return false;
+        //var $form = $(this).parents('form');
+        //$(this).parents('form').submit();
+        $("#Description").val($("#DescriptionFk").val());
+        var poVM = {
+            IdProject: null,
+            IdProjects: $("#IdProject").val().split(";").length > 0 ? $("#IdProject").val().split(";") : [],
+            VMVendor: null,
+            VMProject: null,
+            VMCustomer: null,
+            PONumber: $("#PONumber").val(),
+            IdCustomer: $("#IdCustomer").val().length > 0 ? $("#IdCustomer").val() : null,
+            IdVendor: $("#IdVendor").val().length > 0 ? $("#IdVendor").val() : null,
+            PurchaseOrderType: $("#PurchaseOrderType").val(),
+            Amount: $("#Amount").val(),
+            IncludeVAT: $("#IncludeVAT").val(),
+            Description: $("#Description").val(),
+            PaymentTermsDay: $("#PaymentTermsDay").val()
+
+        };
+        var $form = $(this).parents('form');
+        var fileUpload = $("#fileupl").get(0);
+        var files = fileUpload.files;
+        var filedatadesc = [];
+        var fileData = new FormData();
+        for (var i = 0; i < files.length; i++) {
+            fileData.append(files[i].name, files[i]);
+            filedatadesc.push($("#fdescr_i" + (i + 1)).val());
+        }
+        fileData.append("filedata", JSON.stringify(filedatadesc));
+        var model = { po: poVM };
+
+        if ($("#IdProject").val().split(";").length > 0) {
+            $("#IdProjects").val($("#IdProject").val().split(";"));
+            $("#IdProject").val("0");
+        }
+        if ($("#divbadgeprjs").is(":visible")) {
+
+
+        }
+
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("Create", "PurchaseOrder")',
+            data: $form.serialize(),
+
+            error: function (xhr, status, error) {
+                alert("error on creation.");
+                console.log(xhr);
+                console.log(error);
+
+            },
+            success: function (response) {
+                fileData.append("idPo", response);
+
+
+
+                $.ajax({
+                    type: "POST",
+                    url: '@Url.Action("InsertDoc", "PurchaseOrder")',
+                    data: fileData,
+                    contentType: false,
+                    processData: false,
+                    method: "POST",
+                    cache: false,
+                    success: function (resp) {
+                        $form.trigger("reset");
+                        $("#divbadgeactive").empty();
+                        $("#divbadgepassive").empty();
+                        $("#divresources").empty();
+                        alert("Purchase Order Created");
+
+                    },
+                    error: function (xhr, status, error) {
+                        alert("error on creation.");
+                        console.log(xhr);
+                        console.log(error);
+                    }
+
+                });
+            },
+
+        });
+    });
+
+    function validatePurchaseOrderType(obj) {
+        var id = obj[0].id;
+        //alert($("#" + id).val());
+        //  if ($("#" + id).val() == null || $("#" + id).val() == "" || $("#" + id).val().trim().length < 2) {
+        if ($("#" + id).val() == null || isNaN($("#" + id).val()) || $("#" + id).val() == 0) {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-success");
+            $("#glypcn" + id).remove();
+            div.addClass("has-error has-feedback");
+            div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-alert form-control-feedback"></span>');
+            return false;
+        } else {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-error");
+            $("#glypcn" + id).remove();
+            div.addClass("has-success has-feedback");
+            //$("#glypcn" + id).remove();
+            //      div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-ok form-control-feedback"></span>');
+            return true;
+        }
+    }
+    function validatefield(obj) {
+        var id = obj[0].id;
+
+        //  if ($("#" + id).val() == null || $("#" + id).val() == "" || $("#" + id).val().trim().length < 2) {
+        if ($("#" + id).val() == null || isNaN($("#" + id).val()) || $("#" + id).val().length == 0) {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-success");
+            //$("#glypcn" + id).remove();
+            div.addClass("has-error has-feedback");
+            //div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-alert form-control-feedback"></span>');
+            return false;
+        } else {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-error");
+            //$("#glypcn" + id).remove();
+            div.addClass("has-success has-feedback");
+            //      div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-ok form-control-feedback"></span>');
+            return true;
+        }
+    }
+    function validateAmount(obj) {
+        var id = obj[0].id;
+
+        if ($("#" + id).val() == null || isNaN($("#" + id).val()) || $("#" + id).val().length == 0 || $("#" + id).val() == 0) {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-success");
+            //$("#glypcn" + id).remove();
+            div.addClass("has-error has-feedback");
+            //div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-alert form-control-feedback"></span>');
+            return false;
+        } else {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-error");
+            //$("#glypcn" + id).remove();
+            div.addClass("has-success has-feedback");
+            //      div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-ok form-control-feedback"></span>');
+            return true;
+        }
+    }
+    function validatePOnumber(obj) {
+        var id = obj[0].id;
+
+        //  if ($("#" + id).val() == null || $("#" + id).val() == "" || $("#" + id).val().trim().length < 2) {
+        if ($("#" + id).val() == null || $("#" + id).val().length == 0) {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-success");
+            //$("#glypcn" + id).remove();
+            div.addClass("has-error has-feedback");
+            //div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-alert form-control-feedback"></span>');
+            return false;
+        } else {
+            var div = $("#" + id).closest("div");
+            div.removeClass("has-error");
+            //$("#glypcn" + id).remove();
+            div.addClass("has-success has-feedback");
+            //      div.append('<span id="glypcn' + id + '" class="glyphicon glyphicon-ok form-control-feedback"></span>');
+            return true;
+        }
+    }
+
+    $(document).ready(function () {
+        $("#btnupld").click(function () {
+            $("#fileupl").click();
+        });
+        $("#fileupl").on("change", function () {
+            var flist = $("#filelist");
+            var fileUpload = $("#fileupl").get(0);
+            var files = fileUpload.files;
+
+            var index = fileUpload.files.length;
+            flist.append("<div class=\"col-md-12\"><div class=\"col-md-4\" id='fname_i" + index + "'>" + $(this).val().split("\\")[($(this).val().split("\\").length) - 1] + "</div><div class=\"col-md-6\"><input id='fdescr_i" + index + "' type=\"text\" class=\"form-control filedescription\"/></div>" +
+                "<div class=\"col-md-2\"><a class=\"close\" aria-label=\"close\" style=\"color:red;\"><span aria-hidden=\"true\">&times;</span></a></div></div>");
+        });
+        //$("#file-1").fileinput({
+        //    uploadUrl: null, // you must set a valid URL here else you will get an error
+        //    // allowedFileExtensions: ['xlsx', 'xls'],
+        //    overwriteInitial: false,
+        //    maxFileSize: 85600,
+        //    maxFilesNum: 10,
+        //    showUpload: false,
+        //    showPreview: false,
+        //    //allowedFileTypes: ['image', 'video', 'flash'],
+        //    slugCallback: function (filename) {
+        //        return filename.replace('(', '_').replace(']', '_');
+        //    },
+        //    filebatchuploadsuccess: function (event, data, previewId, index) {
+        //        var dt = data;
+        //    },
+        //    fileloaded: function (event, data, previewId, index) {
+        //        alert("ok");
+        //    }
+
+        //});
+        //$('#file-1').on('fileloaded', function (event, data, previewId, index) {
+        //    alert("loaded");
+        //});
+    });
+    function fillresources(idvendor) {
+
+        var div = $("#divresources").html("");
+        var appendTo = "";
+        var area = $("#divbadgepassive");
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("getResourcesForVendor","PurchaseOrder")',
+            contentType: "application/json; charset=utf-8",
+            data: '{idvendor: "' + idvendor + '"}',
+            datatype: 'Json',
+            success: function (response) {
+                // var items = JSON.parse(response);
+                if (response.length > 0) {
+                    $("#divbadgeprjs").empty();
+                    $("#divbadgeprjs").hide();
+                    $("#divresources").show();
+
+
+                } else {
+                    $("#partialamountsection").remove();
+                    $("#divprjs").show();
+                    area = $("#divbadgeprjs");
+
+                }
+                _.each(response, function (item) {
+                    appendTo += "<div class=\"col-md-12\">" +
+                        "<div class=\"col-md-4 text-left\">" + item.Cognome + " " + item.Nome + "</div>" +
+                        "<div class=\"col-md-4 text-left\"><input type=\"checkbox\" id=\"chkresource_" + item.IdRisorsa + "\" class=\"checkbox amountresource\" onclick=\"changechk('" + item.IdRisorsa + "','" + idvendor + "')\"/></div>" +
+                        "<div class=\"col-md-4 text-left\"><input type=\"number\" step=\"0.5\" id=\"txtamountresource_" + item.IdRisorsa + "\" class=\"form-control decimal-2-places \" style=\"display:none;\"/></div>" +
+                        "</div>";
+                });
+                $("#divresources").append(appendTo);
+
+            }
+        });
+
+        //divprjs
+
+    }
+    function changechk(idrisorsa, idvendor) {
+        if ($("#chkresource_" + idrisorsa).is(":checked")) {
+            $("#txtamountresource_" + idrisorsa).show();
+        } else {
+            $("#txtamountresource_" + idrisorsa).val(0);
+
+            $("#txtamountresource_" + idrisorsa).hide();
+            var totale = 0;
+            $(".decimal-2-places").each(function (index, element) {
+                if ($(this).id.indexOf("txtamountresource_") >= 0) {
+
+                }
+                var numero = $(this).val().length == 0 ? 0 : $(this).val().replace(',', '.');
+                //  $(this).val(parseFloat(numero));
+                totale += parseFloat(numero);
+                //totale += numero;
+                //    my_array.push(element.attr("id") + "-" + element.attr("class"));
+            });
+            //   $("#amount_" + idvendor).val(totale.toString().replace('.', ','));
+            $("#Amount").val(totale.toString().replace('.', ','));
+
+
+        }
+    }
+    $(".amountresource").on("change", function () {
+
+    });
+</script>

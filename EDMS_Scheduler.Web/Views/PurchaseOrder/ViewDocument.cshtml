@@ -1,0 +1,33 @@
+﻿@{
+    Layout = null;
+}
+@using GleamTech.AspNet.Mvc
+@using GleamTech.DocumentUltimate.AspNet.UI
+@model DocumentViewer
+
+<!DOCTYPE html>
+
+<html>
+<head>
+
+
+
+
+</head>
+@Scripts.Render("~/bundles/jquery")
+<body style="margin: 20px;">
+    <div id="partialViewContainer">
+        
+    </div>
+    <script type="text/javascript">
+
+        $(document).ready(function () {
+
+
+            var url = '@Url.Action("DocumentViewerPartialView", "PurchaseOrder", new RouteValueDictionary(new {iddoc = @ViewBag.IdDoc}))';
+            $("#partialViewContainer").load(url);
+        });
+    </script>
+    
+</body>
+</html>

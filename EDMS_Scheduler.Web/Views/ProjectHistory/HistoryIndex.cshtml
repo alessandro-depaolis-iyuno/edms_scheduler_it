@@ -1,0 +1,61 @@
+﻿@using DayPilot.Web.Mvc
+@using DayPilot.Web.Mvc.Enums.Scheduler
+@using DayPilot.Web.Mvc.Events.Scheduler
+ 
+ 
+@Styles.Render("~/Content/daypilot")
+@Styles.Render("~/Content/themes/base/css")
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<script src="~/Scripts/DayPilot/daypilot-all.min.js"></script>
+ <br/>
+    <div style="background-color: white; text-align: left;">
+
+        @Html.DayPilotBubble("bubble", new DayPilotBubbleConfig
+    {
+        CssOnly = true,
+        Theme = "bubble_default",
+        Position = DayPilot.Web.Mvc.Enums.Bubble.BubblePosition.Mouse,
+        ZIndex = 9999
+    })
+        @Html.DayPilotScheduler("dpshistory", new DayPilotSchedulerConfig
+        {
+            BackendUrl = @Url.Action("Backend", "ProjectHistory"),
+            HeightSpec = DayPilot.Web.Mvc.Enums.Scheduler.HeightSpec.Max,
+            HourNameBackColor = "#F0F0F0",
+            ContextMenu = "menu",
+            CssOnly = true,
+            Theme = "scheduler_white",
+            ShowNonBusiness = false,
+            EventBubble = "bubble",
+            CellWidthSpec = DayPilot.Web.Mvc.Enums.Scheduler.CellWidthSpec.Auto,
+            EventHeight = 150,
+            RowHeaderWidth = 160,
+            ShowToolTip = false,
+            DurationBarVisible = true,
+            DynamicLoading = false,
+            Height = 700,
+            MultiSelectRectangle = MultiSelectRectangleType.Free,
+            AllowMultiMove = true,
+            AllowMultiRange = true,
+            EventMoveHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventMoveHandlingType.CallBack : DayPilot.Web.Mvc.Events.Scheduler.EventMoveHandlingType.Disabled,
+            EventResizeHandling = !User.IsInRole("User") ? DayPilot.Web.Mvc.Events.Scheduler.EventResizeHandlingType.CallBack : DayPilot.Web.Mvc.Events.Scheduler.EventResizeHandlingType.Disabled,
+            DynamicEventRendering = DynamicEventRenderingType.Disabled,
+            EventMovingStartEndEnabled = true,
+            EventResizingStartEndEnabled = true,
+            EventClickHandling = EventClickHandlingType.Select,
+            
+            
+        })
+    </div>
+ 
+<script>
+    $(document).ready(function () {
+        debugger;
+      
+        var test = $("#dpshistory .scheduler_white_corner").children()[1];
+        $(test).html('');
+
+
+
+    });
+</script>

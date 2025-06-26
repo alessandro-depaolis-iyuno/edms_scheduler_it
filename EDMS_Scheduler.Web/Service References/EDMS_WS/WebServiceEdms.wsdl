@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:tm="http://microsoft.com/wsdl/mime/textMatching/" xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" xmlns:tns="http://tempuri.org/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" targetNamespace="http://tempuri.org/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">
+  <wsdl:types>
+    <s:schema elementFormDefault="qualified" targetNamespace="http://tempuri.org/">
+      <s:element name="HelloWorld">
+        <s:complexType />
+      </s:element>
+      <s:element name="HelloWorldResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="HelloWorldResult" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="InsertResources">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="resources" type="tns:ResponseScheduler" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ResponseScheduler">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="IdRisorsa" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="Nominativo" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="projectsDateses" type="tns:ArrayOfProjects_Dates" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfProjects_Dates">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="Projects_Dates" nillable="true" type="tns:Projects_Dates" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="Projects_Dates">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="IdProgetto" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="Lista_date" type="tns:ArrayOfDateTime" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfDateTime">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="dateTime" type="s:dateTime" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="InsertResourcesResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="InsertResourcesResult" type="tns:ResponseScheduler" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="AutocompletaListaRisorse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="ss" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="AutocompletaListaRisorseResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="AutocompletaListaRisorseResult" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ArrayOfString">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="string" nillable="true" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="AutocompletaListaProgetti">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="ss" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="AutocompletaListaProgettiResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="AutocompletaListaProgettiResult" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+    </s:schema>
+  </wsdl:types>
+  <wsdl:message name="HelloWorldSoapIn">
+    <wsdl:part name="parameters" element="tns:HelloWorld" />
+  </wsdl:message>
+  <wsdl:message name="HelloWorldSoapOut">
+    <wsdl:part name="parameters" element="tns:HelloWorldResponse" />
+  </wsdl:message>
+  <wsdl:message name="InsertResourcesSoapIn">
+    <wsdl:part name="parameters" element="tns:InsertResources" />
+  </wsdl:message>
+  <wsdl:message name="InsertResourcesSoapOut">
+    <wsdl:part name="parameters" element="tns:InsertResourcesResponse" />
+  </wsdl:message>
+  <wsdl:message name="AutocompletaListaRisorseSoapIn">
+    <wsdl:part name="parameters" element="tns:AutocompletaListaRisorse" />
+  </wsdl:message>
+  <wsdl:message name="AutocompletaListaRisorseSoapOut">
+    <wsdl:part name="parameters" element="tns:AutocompletaListaRisorseResponse" />
+  </wsdl:message>
+  <wsdl:message name="AutocompletaListaProgettiSoapIn">
+    <wsdl:part name="parameters" element="tns:AutocompletaListaProgetti" />
+  </wsdl:message>
+  <wsdl:message name="AutocompletaListaProgettiSoapOut">
+    <wsdl:part name="parameters" element="tns:AutocompletaListaProgettiResponse" />
+  </wsdl:message>
+  <wsdl:portType name="WebServiceEdmsSoap">
+    <wsdl:operation name="HelloWorld">
+      <wsdl:input message="tns:HelloWorldSoapIn" />
+      <wsdl:output message="tns:HelloWorldSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="InsertResources">
+      <wsdl:input message="tns:InsertResourcesSoapIn" />
+      <wsdl:output message="tns:InsertResourcesSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="AutocompletaListaRisorse">
+      <wsdl:input message="tns:AutocompletaListaRisorseSoapIn" />
+      <wsdl:output message="tns:AutocompletaListaRisorseSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="AutocompletaListaProgetti">
+      <wsdl:input message="tns:AutocompletaListaProgettiSoapIn" />
+      <wsdl:output message="tns:AutocompletaListaProgettiSoapOut" />
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="WebServiceEdmsSoap" type="tns:WebServiceEdmsSoap">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="HelloWorld">
+      <soap:operation soapAction="http://tempuri.org/HelloWorld" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="InsertResources">
+      <soap:operation soapAction="http://tempuri.org/InsertResources" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AutocompletaListaRisorse">
+      <soap:operation soapAction="http://tempuri.org/AutocompletaListaRisorse" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AutocompletaListaProgetti">
+      <soap:operation soapAction="http://tempuri.org/AutocompletaListaProgetti" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="WebServiceEdmsSoap12" type="tns:WebServiceEdmsSoap">
+    <soap12:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="HelloWorld">
+      <soap12:operation soapAction="http://tempuri.org/HelloWorld" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="InsertResources">
+      <soap12:operation soapAction="http://tempuri.org/InsertResources" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AutocompletaListaRisorse">
+      <soap12:operation soapAction="http://tempuri.org/AutocompletaListaRisorse" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AutocompletaListaProgetti">
+      <soap12:operation soapAction="http://tempuri.org/AutocompletaListaProgetti" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="WebServiceEdms">
+    <wsdl:port name="WebServiceEdmsSoap" binding="tns:WebServiceEdmsSoap">
+      <soap:address location="http://localhost/EDMS/WebServiceEdms.asmx" />
+    </wsdl:port>
+    <wsdl:port name="WebServiceEdmsSoap12" binding="tns:WebServiceEdmsSoap12">
+      <soap12:address location="http://localhost/EDMS/WebServiceEdms.asmx" />
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

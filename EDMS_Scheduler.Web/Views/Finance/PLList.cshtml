@@ -1,0 +1,42 @@
+﻿@using System.Globalization
+@using GridMvc.Html
+@model IEnumerable<EDMS_Scheduler.Web.Controllers.PLListModel>
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <titlePLList</title>
+    <style>
+        .grid-cell {
+            font-size: 12px;
+        }
+    </style>
+</head>
+@Styles.Render("~/Content/grid")
+<body style="font-size: 10px">
+@{var cultureInfo = CultureInfo.GetCultureInfo("it-IT"); }
+@Html.Grid(Model).Columns(
+    c =>
+    {
+        c.Add(model => model.PrjDescription).Titled("Description").Filterable(false).SetWidth(200);
+        c.Add(model => model.ADD).Titled("ADD").Format("{0:dd/MM/yyyy}").Filterable(false).SetWidth(200);
+        //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+        c.Add(model => model.PDD).Titled("PDD").Format("{0:dd/MM/yyyy}").Filterable(false).SetWidth(200);
+        c.Add(model => model.Amount).Titled("Amount").Format("€ {0:N2}").Filterable(false).SetWidth(100);
+        c.Add(model => model.Posted).Titled("Posted").Filterable(false).SetWidth(100);
+        c.Add(model => model.RTI).Titled("Ready To Invoice").Filterable(false).SetWidth(100);
+    }).WithPaging(30)
+@Scripts.Render("~/bundles/jquery")
+@Scripts.Render("~/bundles/jqueryui")
+@Scripts.Render("~/bundles/grid")
+</body>
+<script type="text/javascript">
+    
+</script>
+</html>

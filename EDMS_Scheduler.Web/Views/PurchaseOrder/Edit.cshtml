@@ -1,0 +1,420 @@
+﻿@using System.Globalization
+@using EDMS_Scheduler.Web.Infrastructure
+@model EDMS_Scheduler.Web.Models.POViewModel
+
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+
+<link href="~/Content/font-awesome.css" rel="stylesheet" />
+<div class="container container-fluid">
+    @{
+        string Disabled = (bool)ViewBag.enabled ? "" : "disabled";
+        string ReadOnly = (bool)ViewBag.enabled ? "" : "readonly";
+
+    }
+    @using (Html.BeginForm("Edit", "PurchaseOrder", FormMethod.Post, new { enctyoe = "multipart/form-data" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true)
+        @Html.HiddenFor(model => model.idPurchaseOder)
+
+        <div class="form-horizontal">
+            <div class="form-group row">
+                <div class="col-md-12">
+                    <div class="col-md-6">
+                        @Html.LabelFor(model => model.PONumber)
+                        @Html.TextBoxFor(model => model.PONumber, new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled == false)
+                    </div>
+                    <div class="col-md-6">
+                        @Html.Label("OrderType")
+                        @if (!Model.Active)
+                        {
+                            @Html.Raw("<div class=\"label label-danger\" style=\"font-size:large\">Vendor</div>")
+                        }
+                        else
+                        {
+                            @Html.Raw("<div class=\"label label-success\" style=\"font-size:large\">Customer</div>")
+                        }
+                        @*    @Html.TextBoxFor(model => model.PurchaseOrderType, new { @class = "form-control" })*@
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                @if (!Model.Active)
+                {
+                    <div class="col-md-12">
+                        <div class="col-md-6">
+                            @Html.Label("Vendor")
+                            @Html.TextBoxFor(model => model.VMVendor, new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled == false)
+                        </div>
+                        <div class="col-md-6">
+                            @Html.Label("Amount")
+                            @Html.TextBoxFor(model => model.Amount, new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled == false)
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-md-12">
+                        <div class="col-md-6">
+                            @Html.Label("Customer")
+                            @Html.TextBoxFor(model => model.VMCustomer, new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled == false)
+                        </div>
+                        <div class="col-md-6">
+                            @Html.Label("Amount")
+                            @Html.TextBoxFor(model => model.Amount, new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled == false)
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="form-group row">
+                <div class="col-md-12">
+                    @*<div class="col-md-6">
+                            @Html.LabelFor(model => model.PONumber)
+                            @Html.TextBoxFor(model => model.PONumber, new {@class = "form-control"}).Disableif(() => (bool) ViewBag.enabled == false)
+                        </div>*@
+
+                    <div class="col-md-4">
+                        @Html.Label("Reference Period")
+                        @Html.Raw("<input id=\"referencedate\" class=\"form-control\"/>")
+                        @if ((bool)ViewBag.Enabled)
+                        {
+
+                        }
+                        else
+                        {
+
+
+
+                        }
+
+                        @*@Html.TextBox("referencedate", new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled==false)*@
+                        @Html.HiddenFor(m => m.referringMonth)
+                        @Html.HiddenFor(m => m.referringYear)
+                    </div>
+                    <div class="col-md-2">
+                        @Html.Label("Payment Terms Day")
+                        @Html.TextBoxFor(model => model.PaymentTermsDay, new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled == false)
+                    </div>
+                    <div class="col-md-4">
+                        @Html.Label("Status")
+
+                        @Html.DropDownListFor(model => model.IdPOStatus, (SelectList)ViewBag.statuslist, new { @class = "form-control" }).Disableif(() => (bool)ViewBag.enabled == false)
+                    </div>
+                </div>
+            </div>
+            @*<div class="form-group row">
+                    <div class="col-md-12">
+                        <div class="col-md-6">
+                            @Html.Label("Payment Terms Day")
+                            @Html.TextBoxFor(model => model.PaymentTermsDay, new {@class = "form-control"}).Disableif(() => (bool) ViewBag.enabled == false)
+                        </div>
+                        <div class="col-md-6">
+                            @Html.Label("Status")
+
+                            @Html.DropDownListFor(model => model.IdPOStatus, (SelectList) ViewBag.statuslist, new {@class = "form-control"}).Disableif(() => (bool) ViewBag.enabled == false)
+                        </div>
+                    </div>
+                </div>*@
+            <div class="form-group row">
+                <div class="col-md-12">
+                    <div class="col-md-4">
+                        @Html.Label("Include Vat")
+                        @Html.CheckBoxFor(model => model.IncludeVAT, new { @class = "checkbox" }).Disableif(() => (bool)ViewBag.enabled == false)
+                    </div>
+
+                    <div class="col-md-4">
+                        @Html.Label("Creation Date")
+                        @Html.Raw(string.Format("<div>{0}</div>", Model.Creationdate.ToShortDateString()))
+                    </div>
+                    <div class="col-md-4">
+                        @Html.Label("Created By")
+                        @Html.Raw(string.Format("<div>{0} {1}</div>", Model.UserCreation.Cognome, Model.UserCreation.Nome))
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-12">
+                    <textarea class="form-control width-textarea" id="Description" name="Description" rows="5" cols="50" style="min-width: 500px !important;"></textarea>
+                </div>
+            </div>
+
+            @if (Model.Active && Model.Projects.Count > 0)
+            {
+                <div class="form-group row">
+                    <div class="col-md-12">
+                        <h4>Project Section</h4>
+                    </div>
+
+                    <div class="col-md-12">
+                        <table class="table table-responsive table-striped" style="width: 80%">
+                            <thead>
+                                <tr><th>Title</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @{
+                foreach (var prj in Model.Projects)
+                {
+                    <tr>
+                        <td>@prj.Titolo</td>
+                        <td></td>
+                    </tr>
+                }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            @if (!Model.Active && Model.POResourcesInfo.Count > 0)
+            {
+                <div class="form-group row">
+                    <div class="col-md-12">
+                        <h4>Resources Info Section</h4>
+                    </div>
+
+                    <div class="col-md-12">
+                        <table class="table table-responsive table-striped" style="width: 80%">
+                            <thead>
+                                <tr><th>Resource</th><th>Amount</th></tr>
+                            </thead>
+                            <tbody>
+                                @{
+                foreach (var info in Model.POResourcesInfo)
+                {
+                    <tr>
+                        <td>@string.Format("{0} {1}", info.Risorsa.Cognome, info.Risorsa.Nome)</td>
+                        <td>@info.Amount.ToString("C", CultureInfo.CreateSpecificCulture("it-It"))</td>
+                    </tr>
+                }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            @if (!Model.Active && Model.PoProjectInfo.Count > 0)
+            {
+                <div class="form-group row">
+                    <div class="col-md-12">
+                        <h4>Projects Info Section</h4>
+                    </div>
+
+                    <div class="col-md-12">
+                        <table class="table table-responsive table-striped" style="width: 80%">
+                            <thead>
+                                <tr><th>Project</th><th>Amount</th></tr>
+                            </thead>
+                            <tbody>
+                                @{
+                foreach (var info in Model.PoProjectInfo)
+                {
+                    <tr>
+                        <td>@string.Format("{0} {1}", info.Progetto.Titolo, info.Progetto.WO_Number)</td>
+                        <td>@info.Amount.ToString("C", CultureInfo.CreateSpecificCulture("it-It"))</td>
+                    </tr>
+                }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            <hr />
+            <div class="form-group row col-md-12" id="filesection">
+                <div class="col-md-12">
+                    <h4>File Upload Section</h4>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="col-md-3">
+                        <input id="fileupl" type="file" multiple class="file" name="fileupl" style="display: none">
+                        <span class="col-md-6 btn btn-primary" id="btnupld">Add File</span>
+                    </div>
+                    <div class="col-md-8" id="filelist">
+
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.Documents.Count > 0)
+            {
+                <div class="form-group row">
+                    <div class="col-md-12">
+                        <table class="table table-responsive table-striped" style="width: 80%">
+                            <thead>
+                                <tr><th>File</th><th>Description</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @{
+                foreach (var doc in Model.Documents)
+                {
+                    <tr>
+                        <td>@doc.FileName</td>
+                        <td>@doc.Description</td>
+                        <td><span class="btn btn-primary" onclick="('@doc.IdPoDocument') "><i class=" glyphicon glyphicon-download-alt"></i> Download</span> </td>
+                         
+
+                    </tr>
+                }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+
+
+
+
+
+
+        <p>
+            <div id="save" class="btn btn-success">Save</div>
+            @*<input type="submit" class="btn btn-success" value="Save"/>*@
+        </p>
+
+    }
+ 
+    <div id="myModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content" style="width:800px">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                    <h3 id="myModalLabel"></h3>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div id="partialViewContainer"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script src="~/Scripts/FullCalendar/moment.min.js"></script>
+<script src="~/Scripts/bootstrap-datepicker.js"></script>
+
+@*<script src="~/Scripts/bootstrap.js"></script>*@
+@*@Scripts.Render("~/bundles/jquery")*@
+<script type="text/javascript">
+    function viewddoc(iddoc) {
+        var url = '@Url.Action("ViewDocument", "PurchaseOrder")?IdDoc=' + iddoc;
+        $("partialViewContainer").load(url);
+    }
+    function download(id) {
+
+        window.location = "/PurchaseOrder/Download/" + id;
+    }
+
+    $(document).ready(function () {
+
+        // var date = '@string.Format("{0}-{1}",Model.referringMonth.ToString(),Model.referringYear.ToString())';
+        //    alert(date);
+        //$("#referencedate").val(date);
+        $("#btnupld").click(function () {
+            $("#fileupl").click();
+        });
+
+    });
+    $("#referencedate").datepicker({
+        format: "mm-yyyy",
+        viewMode: "months",
+        minViewMode: "months",
+
+    });
+    $("#referencedate").datepicker().on('changeDate', function (e) {
+
+        $("#referringMonth").val($(e.target).val().split('-')[0]);
+        $("#referringYear").val($(e.target).val().split('-')[1]);
+    });
+    $("#referencedate").datepicker("update", new Date());
+    $("#referencedate").datepicker().on('changeDate', function (e) {
+
+        $("#referringMonth").val($(e.target).val().split('-')[0]);
+        $("#referringYear").val($(e.target).val().split('-')[1]);
+    });
+    $("#fileupl").on("change", function () {
+        var flist = $("#filelist");
+        var fileUpload = $("#fileupl").get(0);
+        var files = fileUpload.files;
+
+        var index = fileUpload.files.length;
+        flist.append("<div class=\"col-md-12\"><div class=\"col-md-4\" id='fname_i" + index + "'>" + $(this).val().split("\\")[($(this).val().split("\\").length) - 1] + "</div><div class=\"col-md-6\"><input id='fdescr_i" + index + "' type=\"text\" class=\"form-control filedescription\"/></div>" +
+            "<div class=\"col-md-2\"><a class=\"close\" aria-label=\"close\" style=\"color:red;\"><span aria-hidden=\"true\">&times;</span></a></div></div>");
+
+
+    });
+    $("#save").click(function () {
+        var $form = $(this).parents('form');
+        $.ajax({
+            type: "POST",
+            url: '@Url.Action("Edit", "PurchaseOrder")',
+            data: $form.serialize(),
+
+            error: function (xhr, status, error) {
+                //  alert("error on creation.");
+                showtoast("Error on creation", "error");
+
+            },
+            success: function () {
+                var fileUpload = $("#fileupl").get(0);
+                var files = fileUpload.files;
+                if (files.length == 0) {
+                    alert("Purchase Order Updated");
+                    return;
+                }
+                var fileData = new FormData();
+                var filedatadesc = [];
+                for (var i = 0; i < files.length; i++) {
+                    fileData.append(files[i].name, files[i]);
+                    filedatadesc.push($("#fdescr_i" + (i + 1)).val());
+                }
+                fileData.append("filedata", JSON.stringify(filedatadesc));
+                fileData.append("idPo", $("#idPurchaseOder").val());
+
+
+
+                $.ajax({
+                    type: "POST",
+                    url: '@Url.Action("InsertDoc", "PurchaseOrder")',
+                    data: fileData,
+                    contentType: false,
+                    processData: false,
+                    method: "POST",
+                    cache: false,
+                    success: function (resp) {
+                        $form.trigger("reset");
+                        $("#divbadge").empty();
+                        alert("Purchase Order Updated");
+
+                    }
+
+                });
+            }
+        });
+    });
+    $('#showtoast').click();
+    function showtoast(message, type) {
+
+        toastr[type](message, "");
+
+    }
+</script>

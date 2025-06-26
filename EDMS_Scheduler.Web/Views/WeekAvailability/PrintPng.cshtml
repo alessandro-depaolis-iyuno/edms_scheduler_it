@@ -1,0 +1,21 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>PrintPng</title>
+</head>
+<body>
+    <div>
+        <img src='@Url.Action("Print", "WeekAvailability", new { datastart = DateTime.Now })' />
+        <script type="text/javascript">
+            window.print()
+        </script>
+
+    </div>
+</body>
+</html>

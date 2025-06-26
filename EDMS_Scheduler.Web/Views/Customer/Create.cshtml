@@ -1,0 +1,72 @@
+﻿@model EDMS_Scheduler.Model.Client
+
+@{
+    Layout = null;
+}
+
+
+
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    
+    <fieldset>
+        <legend>Client</legend>
+
+        <div class="editor-label">
+            @Html.LabelFor(model => model.DescrizioneCliente)
+            <b>Customer</b>
+        </div>
+        <div class="editor-field">
+            @Html.EditorFor(model => model.DescrizioneCliente)
+            @Html.ValidationMessageFor(model => model.DescrizioneCliente)
+        </div>
+
+        <p>
+            <input type="submit" value="Create" id="Create" />
+        </p>
+        <br />
+        <div id="messagecreateok" style="display: none;color:green">Customer CREATED successfully.</div>
+        <div id="messagecreateko" style="display: none;color:red">Customer NOT CREATED, error while saving!</div>
+    </fieldset>
+}
+
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}
+<script type="text/javascript">
+    $(document).ready(function () {
+        $("#Create").click(function () {
+            $("#messagecreateok").hide();
+            $("#messagecreateko").hide();
+            var $form = $(this).parents('form');
+
+            $.ajax({
+                type: "POST",
+                url: $form.attr('action'),
+                data: $form.serialize(),
+                error: function (xhr, status, error) {
+                    //$("#message").css("color", response.color);
+                    //$("#message").html(response.message);
+                    $("#messagecreateko").show();
+
+                },
+                success: function (response) {
+                    $("#messagecreateok").show();
+                    //$("#message").css("color", response.color);
+                    //$("#message").html(response.message);
+                    
+
+                }
+            });
+
+            return false;
+        });
+    }
+          );
+
+
+</script>

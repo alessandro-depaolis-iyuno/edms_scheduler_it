@@ -1,0 +1,177 @@
+﻿@model EDMS_Scheduler.Model.User
+
+@{
+    Layout = null;
+}
+<style>
+     #cover-spin {
+            position: fixed;
+            width: 100%;
+            left: 0;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background-color: rgba(255,255,255,0.7);
+            z-index: 9999;
+            display: none;
+        }
+
+
+            #cover-spin::after {
+                content: '';
+                display: block;
+                position: absolute;
+                left: 48%;
+                top: 40%;
+                width: 40px;
+                height: 40px;
+                border-style: solid;
+                border-color: black;
+                border-top-color: transparent;
+                border-width: 4px;
+                border-radius: 50%;
+                -webkit-animation: spin .8s linear infinite;
+                animation: spin .8s linear infinite;
+            }
+</style>
+<script>
+    @functions{
+
+        public string GetAntiForgeryToken()
+        {
+            string cookieToken, formToken;
+            AntiForgery.GetTokens(null, out cookieToken, out formToken);
+            return cookieToken + "," + formToken;
+        }
+
+    }
+
+
+
+
+
+</script>
+@Styles.Render("~/Content/css")
+@Styles.Render("~/Content/themes/base/css")
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />    
+<div class="col-md-12" style="  position: fixed;
+                                       top: 50%;
+                                       left: 25%;
+                                       margin-left: -100px;
+                                       margin-top: -100px;">
+    <div class="modal-content col-md-6 center-block">
+        <div class="modal-header">
+
+            <div class="panel panel-success">
+
+                <!-- Panel Heading -->
+                <div class="panel-heading col-md-12">
+                    <div class="panel-title">
+                        <div id="signinmessage" class="col-md-6">&nbsp;Sign In</div>
+                        <div class="col-md-6"><span id="loginmessage"></span></div>
+                    </div>
+                </div><!-- End panel heading -->
+            </div>
+
+
+        </div>
+        <div class="modal-body">
+            @*<input type="hidden" id="forgeryToken" value="@GetAntiForgeryToken()" />*@
+            <div class="col-md-2" style="vertical-align: middle; display: none" id="loading">
+                <img src="~/Images/laoding.gif" class="img-responsive" />
+            </div>
+
+            <form id="loginForm1" method="post" class="form-horizontal" style="text-align: center; display:none;"  autocomplete="off">
+                @Html.AntiForgeryToken()
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<!-- End col div -->
+@Scripts.Render("~/bundles/jquery")
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script>
+    function addRequestVerificationToken(data) {
+        data.__RequestVerificationToken = $('input[name=__RequestVerificationToken]').val();
+        return data;
+    };
+
+    
+    $(document).ready(function () {
+
+        //IF IS A LOGIN...
+        var dispatcherJwt = '@ViewBag.DispatcherJwt';
+
+        if (dispatcherJwt != null && dispatcherJwt != '')
+            getValidation(dispatcherJwt);
+        else
+        {
+            $("#loginmessage").empty();
+            $("#loginmessage").css("color", "red");
+            $("#loginmessage").html("EDMS - Contact Support To Login");
+            $("#signinmessage").empty();
+            $("#signinmessage").css("color", "green");
+            $("#signinmessage").html("Dear EDMS User,<br>this is not the correct procedure to access. Please Contact Support.");
+        }
+
+
+        //IF IS LOGOUT AND INCOMING USER FROM LOGOUT HAS DISPATCHERTOKEN...
+        const urlParams = new URLSearchParams(window.location.search);
+        const myParam = urlParams.get('dispatcherTokenLogout');
+        if (myParam != null) {
+            $("#loginmessage").empty();
+            $("#signinmessage").empty();
+            $("#signinmessage").css("color", "green");
+            $("#signinmessage").html("Session End.");
+        }
+        
+    });
+    var that = this;
+   
+
+    function getValidation(dispatcherJwt) {
+
+         var forgeryId = $('input[name="__RequestVerificationToken"]').val(); //$("[name=__RequestVerificationToken]") //$("#forgeryToken").val();
+            var url = '@Url.Action("Login","Account")';
+            var form = $('#loginForm1');
+            var token = $('input[name="__RequestVerificationToken"]', form).val();
+
+            $("#loading").show();
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: { 
+                    dispatcherJwt: dispatcherJwt,
+                    persistCookie: true
+                },
+                error: function (xhr, status, error) {
+                    //24092021-Following was used before Dispatcher, in traditional login 
+                    //It still need now?
+                    //if (xhr.status == 403) {
+                    //    alert("You don't have the permission to do this");
+                    //}
+                },
+                success: function (response) {
+                    if (response.responseOk || response.responseOk == "true") {
+                        //    setTimeout($("#loading").hide(), 1000);
+                        location.href = response.Url;
+                        response.message = "";
+
+                    }
+                    if (dispatcherJwt == '' || (dispatcherJwt != '' && ( !response.responseOk || response.responseOk == "false"))) {
+                        setTimeout($("#loading").hide(), 1000);
+                        $("#loginmessage").empty();
+                        $("#loginmessage").css("color", response.color);
+                        $("#loginmessage").html(response.message);
+                    }
+
+                }
+            });
+            return false;
+    };
+
+</script>

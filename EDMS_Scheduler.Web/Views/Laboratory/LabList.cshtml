@@ -1,0 +1,153 @@
+﻿@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.GridLabViewModel
+
+@{
+    ViewBag.Title = "PrjList";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Styles.Render("~/Content/grid")
+<link href="~/Content/themes/base/jquery-ui.css" rel="stylesheet" />
+@Html.Grid(Model.labList).Columns(
+                c =>
+                {
+                    c.Add(model => model.Descrizione).Titled("Laboratory").Filterable(true).SetWidth(100);
+                    c.Add().Titled("Position").Encoded(false).Sanitized(false).SetWidth(5).RenderValueAs(d =>
+                   @<b>
+                      
+                           <a href="#" onclick="up('@d.Id','@d.Position')"  >
+                               <img src="~/Images/ArrowUp.png" width="15" height="15" /></a> 
+                      
+                        
+                       <span style="font-size: 12pt;">@Html.Raw(d.Position)</span>
+
+                       <a href="#" onclick="down('@d.Id')"  >
+                           <img width="15" height="15" src="~/Images/ArrowDown.png" /></a>
+                   </b>);
+
+                    c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+                 @<b>
+                        @Html.ActionLink("Edit", "Edit", "Laboratory", new { idLaboratorio = d.Id }, new { @class = "modal-link" })
+                    </b>);
+                    c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+
+                                   @<b>
+                                       @if (d.Active)
+                                       {@Html.ActionLink("Delete", "Delete", "Laboratory", new { idLaboratorio = d.Id }, new { @class = "modal-link-delete" })}
+                                       else
+                                       {@Html.ActionLink("Undelete", "UnDelete", "Laboratory", new { idLaboratorio = d.Id }, new { @class = "modal-link-undelete" })}
+                                   </b>);
+                }).WithPaging(10).Sortable().WithMultipleFilters()
+
+<div id="myModal" style="display: none;">
+</div>
+
+@Scripts.Render("~/bundles/jquery")
+@*@Scripts.Render("~/bundles/jqueryui")*@
+@Scripts.Render("~/bundles/grid")
+<script src="~/Scripts/bootstrap.min.js"></script>
+<script>
+    //this script reset modal each time when you click on the link:
+    $(function () {
+        $(".modal-link").click(function (event) {
+            event.preventDefault();
+
+            $('#myModal').removeData("modal");
+            $("#myModal").load($(this).attr("href"));
+            $('#myModal').dialog({
+                width: 500,
+                height: 550,
+                modal: true,
+                position: { at: "right top", of: "#logo_home" },
+                close: function () {
+                    location.reload(true);
+                    location.href = window.location;
+                }
+            });
+
+        });
+        $(".modal-link-delete").click(function (event) {
+            if (!confirm('Delete?')) {
+                return false;
+            }
+
+            event.preventDefault();
+
+            $.ajax({
+                type: "POST",
+                url: $(this).attr("href"),
+                // data: $form.serialize(),
+                error: function (xhr, status, error) {
+                    alert(error);
+                },
+                success: function (response) {
+                    alert(response);
+
+                    location.reload(true);
+                    location.href = window.location;
+                }
+            });
+
+        });
+        $(".modal-link-undelete").click(function (event) {
+            if (!confirm('Undelete?')) {
+                return false;
+            }
+
+            event.preventDefault();
+
+            $.ajax({
+                type: "POST",
+                url: $(this).attr("href"),
+                // data: $form.serialize(),
+                error: function (xhr, status, error) {
+                    alert(error);
+                },
+                success: function (response) {
+                    alert(response);
+                    location.reload(true);
+                    location.href = window.location;
+                }
+            });
+
+        });
+    });
+    function up(id,position) {
+        if (position == 1)
+        {
+            alert("Min value reached.");
+            return false;
+        }
+        var url = "/Laboratory/Up?idLaboratorio=" + id;
+        $.ajax({
+            type: "POST",
+            url: url,
+            // data: $form.serialize(),
+            error: function (xhr, status, error) {
+                alert(error);
+            },
+            success: function (response) {
+               alert(response);
+
+               location.reload(true);
+               location.href = window.location;
+            }
+        });
+    }
+    function down(id) {
+        var url = "/Laboratory/Down?idLaboratorio=" + id;
+        $.ajax({
+            type: "POST",
+            url: url,
+            // data: $form.serialize(),
+            error: function (xhr, status, error) {
+                alert(error);
+            },
+            success: function (response) {
+                alert(response);
+
+                location.reload(true);
+                location.href = window.location;
+            }
+        });
+    }
+</script>

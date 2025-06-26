@@ -1,0 +1,37 @@
+﻿@using GridMvc.Html
+@model EDMS_Scheduler.Web.Models.PaymentLinesLogVM
+
+
+@Styles.Render("~/Content/grid")
+<br/>adadadadada
+<br/>
+    @Html.Grid(Model.LogUploadPaymentLines).Columns(
+    c =>
+    {
+        c.Add(model => model.NavCode).Titled("Navision Code").Filterable(true).Sortable(true).SetWidth(200);
+        //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
+        c.Add(model => model.PrjDesc).Titled("Project").Filterable(false).SetWidth(200).Sortable(true);
+        c.Add(model => model.PlDesc).Titled("Description").Filterable(false).SetWidth(100).Sortable(true);
+        //c.Add(model => model.director).Titled("Director").Filterable(false).SetWidth(100);
+        c.Add(model => model.Message).Titled("Message").Filterable(false).SetWidth(100).Sortable(true);
+        c.Add(model => model.PLCreated).Titled("PL Created").Filterable(true).SetWidth(100).Sortable(true);
+        c.Add().Encoded(false).Titled("Change").Sanitized(false).SetWidth(100).RenderValueAs(d =>
+            @<b>
+                @*@Html.ActionLink("Action", "Action", "Project", null, new { @class = "btn btn-primary" })*@
+                @{
+                    if (d.PLCreated)
+                    {
+                        <b>Payment Line Created</b>
+                    }
+                    else
+                    {
+                        <b>Payment Line NOT Created</b>
+                    }
+}
+
+            </b>);
+
+    }).WithPaging(30).Sortable();
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/jqueryui")
+    @Scripts.Render("~/bundles/grid")

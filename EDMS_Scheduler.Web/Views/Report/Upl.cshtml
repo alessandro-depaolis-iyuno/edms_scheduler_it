@@ -1,0 +1,186 @@
+﻿@model List<EDMS_Scheduler.Model.PaymentLine>
+@{
+    ViewBag.Title = "Upl";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<style>
+    .btn-file {
+    position: relative;
+    overflow: hidden;
+}
+.btn-file input[type=file] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 100%;
+    min-height: 100%;
+    font-size: 100px;
+    text-align: right;
+    filter: alpha(opacity=0);
+    opacity: 0;
+    outline: none;
+    background: white;
+    cursor: inherit;
+    display: block;
+}
+.glyphicon-refresh-animate {
+    -animation: spin .7s infinite linear;
+    -webkit-animation: spin2 .7s infinite linear;
+}
+
+</style>
+<h2>Upl</h2>
+
+<div class="container">
+    <br/>
+  @using (Html.BeginForm("Upl",
+      "Report",
+      FormMethod.Post,
+      new { enctype = "multipart/form-data" }))
+  {
+    <div class="row">
+        <div class="form-group">
+            <input id="lefile" type="file" style="display:none">
+            <div class="input-append">
+                @*  <input id="photoCover" class="input-large" type="text">*@
+                <label id="filename"></label>
+                <a class="btn" onclick="$('input[id=lefile]').click();">Browse</a>
+                <a class="btn" id="upload" style="display: none">Upload</a>
+
+            </div>
+        </div>
+    </div>
+  }
+  
+    <div class="loading" style="display: none;">
+        <div class="progress">
+            <div class="progress-bar progress-bar-striped active" id="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%">
+                Wait for upload
+            </div>
+        </div>
+    </div>
+  
+    
+</div>
+@if (Model != null && Model.Count > 0)
+{
+    foreach (var pl in Model)
+    {
+        <div>@pl.IdProject</div>
+    }
+}
+<div id="results">
+    
+</div>
+<script src="http://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
+
+
+<script src="~/Scripts/bootstrap.js"></script>
+<script type="text/javascript">
+    
+    $('input[id=lefile]').change(function () {
+        //$('#photoCover').val();
+        $("#filename").html($('input[type=file]').val().split('\\').pop());
+        $("#upload").show();
+    });
+    var value = 0;
+    $("#upload").click(function(){
+        if (window.FormData !== undefined) {
+            $(".loading").show();
+            var fileUpload = $("#lefile").get(0);  
+            var files = fileUpload.files;  
+              
+            // Create FormData object  
+            var fileData = new FormData();  
+  
+            // Looping over all files and add it to FormData object  
+            for (var i = 0; i < files.length; i++) {  
+                fileData.append(files[i].name, files[i]);  
+            }  
+              
+            // Adding one more key to FormData object  
+         
+            $(function () {
+                var value = 0;
+                var interval = setInterval(function () {
+                    value += 10;
+                    $("#progress-bar")
+                    .css("width", value + "%")
+                    .attr("aria-valuenow", value)
+                    .text("Wait for upload");
+                    //   .text(value + "%");
+                    if (value >= 90)
+                        clearInterval(interval);
+                }, 1000);
+            });
+            $.ajax({  
+                url: '/Report/Upl',  
+                type: "POST",  
+                contentType: false, // Not to set any content header  
+                processData: false, // Not to process data  
+                data: fileData,  
+
+                success: function (data) {  
+                 //   alert(result);
+                    //    $("#results").append(CreateDynamicTable(result));
+                    if (data) {
+                        value += 10;
+                        $("#progress-bar")
+                            .css("width", value + "%")
+                            .attr("aria-valuenow", value)
+                            //  .text(value + "%");
+                            .text("Wait for upload");
+                        $(".loading").hide();
+                        var len = data.length;
+                        var txt = "<table>";
+                        var tbl = "</table>";
+                        if (len > 0) {
+                            for (var i = 0; i < len; i++) {
+                                if (data[i].Titolo.length>0 ) {
+                                    txt += "<tr><td>" + data[i].Titolo + "</td><td>" + data[i].Amount + "</td><td>" + data[i].NavisionCode + "</td><td>" + data[i].Progressive + "</td></tr>";
+                                  //  tbl.append(txt);
+                                }
+                               
+                            }
+                            txt += "</table>";
+                            $("#results").append(txt);
+                           
+                        }
+                    }
+                },  
+                error: function (err) {  
+                    alert(err.statusText);  
+                }  
+            });  
+        } else {  
+            alert("FormData is not supported.");  
+        }  
+    });
+    function CreateDynamicTable(objArray) {
+        var array = JSON.parse(objArray);
+
+        var str = '<table class="lightPro">';
+        str += '<tr>';
+        for (var index in objArray) {
+            str += '<th scope="col">' + index + '</th>';
+        }
+        str += '</tr>';
+        str += '<tbody>';
+        for (var i = 0; i < array.length; i++) {
+            str += (i % 2 == 0) ? '<tr class="alt">' : '<tr>';
+            for (var index in array[i]) {
+                str += '<td>' + array[i][index] + '</td>';
+            }
+            str += '</tr>';
+        }
+        str += '</tbody>'
+        str += '</table>';
+        return str;
+    }
+</script>
+
+<script>
+  
+    
+</script>
