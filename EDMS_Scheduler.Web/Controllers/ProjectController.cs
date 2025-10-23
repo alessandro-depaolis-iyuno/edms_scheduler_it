@@ -378,26 +378,33 @@ namespace EDMS_Scheduler.Web.Controllers
                         //todo modificare su EDMS
                         try
                         {
-                            EDMSDbContext dbContext = new EDMSDbContext();
-                            using (var transaction = dbContext.Database.BeginTransaction())
+                            using (EDMSDbContext dbContext = new EDMSDbContext())
                             {
-                                try
+                                using (var transaction = dbContext.Database.BeginTransaction())
                                 {
-                                    string sql = "update EDMS.dbo.progetto set titolo='{0}',codice='{1}' where idscheduler={2}";
-                                    string finalSql = string.Format(sql, Titolo.Trim(), WO_Number, prj.idProgetto);
-                                   // dbContext.Database.ExecuteSqlCommandAsync(finalSql);
-                                    dbContext.Database.ExecuteSqlCommand(finalSql);
-                                    transaction.Commit();
-                                }
-                                catch (Exception ex)
-                                {
-                                    response = false;
-                                    m.color = "Red";
-                                    m.message = "Project SAVED; ERROR while update EDMS maybe project don't exist!";
-                                    transaction.Rollback();
-                                }
-                                response = true;
+                                    try
+                                    {
+                                        // Use parameterized query to prevent SQL injection
+                                        string sql = "UPDATE EDMS.dbo.progetto SET titolo=@titolo, codice=@codice WHERE idscheduler=@idscheduler";
 
+                                        dbContext.Database.ExecuteSqlCommand(
+                                            sql,
+                                            new SqlParameter("@titolo", Titolo.Trim()),
+                                            new SqlParameter("@codice", WO_Number),
+                                            new SqlParameter("@idscheduler", prj.idProgetto)
+                                        );
+
+                                        transaction.Commit();
+                                        response = true;
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        response = false;
+                                        m.color = "Red";
+                                        m.message = "ERROR while updating EDMS project - maybe project doesn't exist!";
+                                        transaction.Rollback();
+                                    }
+                                }
                             }
 
 
