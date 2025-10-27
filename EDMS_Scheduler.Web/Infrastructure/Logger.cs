@@ -52,11 +52,14 @@ namespace EDMS_Scheduler.Web.Infrastructure
             log.Info(message + " - user:" + (System.Web.HttpContext.Current != null ? System.Web.HttpContext.Current.User.Identity.Name : "async"));
         }
 
+        public void Warning(string message)
+        {
+            log.Warn(message + " - user:" + (System.Web.HttpContext.Current != null ? System.Web.HttpContext.Current.User.Identity.Name : "async"));
+        }
         public void Warn(string message)
         {
             log.Warn(message + " - user:" + (System.Web.HttpContext.Current != null ? System.Web.HttpContext.Current.User.Identity.Name : "async"));
         }
-
         public void Debug(string message)
         {
             log.Debug(message + " - user:" + (System.Web.HttpContext.Current != null ? System.Web.HttpContext.Current.User.Identity.Name : "async"));

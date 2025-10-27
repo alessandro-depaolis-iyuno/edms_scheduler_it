@@ -12,7 +12,7 @@ namespace EDMS_Scheduler.Web.Properties {
     
     
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.VisualStudio.Editors.SettingsDesigner.SettingsSingleFileGenerator", "17.10.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.VisualStudio.Editors.SettingsDesigner.SettingsSingleFileGenerator", "17.14.0.0")]
     internal sealed partial class Settings : global::System.Configuration.ApplicationSettingsBase {
         
         private static Settings defaultInstance = ((Settings)(global::System.Configuration.ApplicationSettingsBase.Synchronized(new Settings())));
@@ -161,6 +161,18 @@ namespace EDMS_Scheduler.Web.Properties {
         public string EDMS_Scheduler_Web_retrievewoinfodemo_RetrieveWOInfo {
             get {
                 return ((string)(this["EDMS_Scheduler_Web_retrievewoinfodemo_RetrieveWOInfo"]));
+            }
+        }
+        
+        [global::System.Configuration.ApplicationScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.SpecialSettingAttribute(global::System.Configuration.SpecialSetting.WebServiceUrl)]
+        [global::System.Configuration.DefaultSettingValueAttribute("https://api.businesscentral.dynamics.com/v2.0/2474247c-aa32-48ba-b9a0-38e47044949" +
+            "7/ITALYPROD/WS/32451%20SDI%20Media%20Italia%20SRL/Codeunit/BPM_WS?tenant=msweua6" +
+            "461t97152189&aid=FIN")]
+        public string EDMS_Scheduler_Web_BC_PROD_BPM_WS {
+            get {
+                return ((string)(this["EDMS_Scheduler_Web_BC_PROD_BPM_WS"]));
             }
         }
     }

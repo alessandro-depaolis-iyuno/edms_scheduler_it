@@ -9,6 +9,7 @@ namespace EDMS_Scheduler.Web.Infrastructure
     {
         void Info(string message);
 
+        void Warning(string message);
         void Warn(string message);
 
         void Debug(string message);

@@ -14,34 +14,23 @@ using DayPilot.Web.Mvc.Events.Common;
 using DayPilot.Web.Mvc.Events.Scheduler;
 using EDMS_Scheduler.Infrastructure;
 using EDMS_Scheduler.Model;
-using Web.EDMS_WS;
-
 using System.Web.UI.WebControls;
 using System.Drawing;
 using System.IO;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.Net.Mail;
-using System.Net.Mime;
-using System.Security.Policy;
 using System.Text;
 using System.Threading;
-using System.Web.Script.Serialization;
 using DayPilot.Web.Mvc;
 using DayPilot.Web.Ui.Enums;
 using DayPilot.Web.Ui.Enums.Scheduler;
 using DayPilot.Web.Ui.Events;
 using DayPilot.Web.Ui.Events.Scheduler;
 using EDMS_Scheduler.Web.Models;
-using EDMS_Scheduler.Web.RetrieveWOInfoTest;
 using Web.Infrastructure;
-
-using Elmah;
-using iTextSharp.xmp.impl;
-using Microsoft.Ajax.Utilities;
 using Newtonsoft.Json;
 
-using WebGrease.Css.Extensions;
 using CallBackUpdateType = DayPilot.Web.Mvc.Enums.CallBackUpdateType;
 using DayPilotScheduler = DayPilot.Web.Mvc.DayPilotScheduler;
 using Resource = DayPilot.Web.Mvc.Resource;
@@ -52,13 +41,15 @@ using Year = DayPilot.Web.Mvc.Utils.Year;
 using System.ComponentModel;
 //using EDMS_Scheduler.Web.retrievewoinfodemo;
 using EDMS_Scheduler.Web.ResourcesForDayRome;
-using iTextSharp.text;
 using DayPilot.Web.Mvc.Enums;
 using DayPilot.Web.Mvc.Data;
 using EDMS_Scheduler.Web.Infrastructure;
+
+using EDMS_Scheduler.Web.Infrastructure.DataTableAjax;
+using System.Linq.Expressions;
+using GleamTech.Util;
 using System.Windows.Media.Animation;
-using DotNetOpenAuth.Messaging;
-using EDMS_Scheduler.Infrastructure.Migrations;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.DateTime;
 namespace EDMS_Scheduler.Web.Controllers
 {
 
@@ -475,15 +466,15 @@ namespace EDMS_Scheduler.Web.Controllers
             List<Autocomplete> people = new List<Autocomplete>();
             try
             {
-                var results = user.IdOffice == 0 || 1==1 ? (from p in uow.Progetti
-                                                    where (p.Titolo).Contains(query) && p.idStato != (int)StatusEnum.CLOSED && p.IsActive
-                                                    orderby p.Titolo
-                                                    select p).ToList() :
+                var results = user.IdOffice == 0 || 1 == 1 ? (from p in uow.Progetti
+                                                              where (p.Titolo).Contains(query) && p.idStato != (int)StatusEnum.CLOSED && p.IsActive
+                                                              orderby p.Titolo
+                                                              select p).ToList() :
                                 (from p in uow.Progetti
                                  where (p.Titolo).Contains(query) && p.idStato != (int)StatusEnum.CLOSED && p.IdOffice == user.IdOffice && p.IsActive
                                  orderby p.Titolo
                                  select p).ToList();
-                
+
                 var result = results.OrderByDescending(p => p.idProgetto).Take(20).Select(r => new
                 {
 
@@ -797,7 +788,7 @@ namespace EDMS_Scheduler.Web.Controllers
                     message = "Error on creation"
 
                 });
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
             }
 
 
@@ -1064,33 +1055,93 @@ namespace EDMS_Scheduler.Web.Controllers
                     List<Turni> myloop = new List<Turni>();
                     DateTime endloop = DateTime.MinValue;
                     DateTime startloop = datastart;
+                    //if (hours > 3 && hours < 20)
+                    //{
+                    //    int add3 = 0;
+                    //    int adde = 3;
+                    //    TimeSpan checkstart = datastart.TimeOfDay;
+                    //    TimeSpan checkend = datastart.TimeOfDay.Add(new TimeSpan(3, 0, 0));
+                    //    foreach (var item in TurniList)
+                    //    {
+                    //        // if (item.Start <= checkstart && item.Stop >= checkend)
+                    //        if (checkstart < item.Stop && checkend > item.Start)
+                    //        {
+                    //            myloop.Add(item);
+                    //            checkstart = item.Stop;
+                    //            checkend = item.Stop.Add(new TimeSpan(adde, 0, 0));
+                    //        }
+                    //        if (item.Descrizione == "1P")
+                    //        {
+                    //            if (evento.continuous)
+                    //            {
+                    //                myloop.Add(item);
+                    //            }
+                    //            checkstart = item.Stop;
+                    //            checkend = item.Stop;
+                    //        }
+
+                    //    }
+                    //}
                     if (hours > 3 && hours < 20)
                     {
-                        int add3 = 0;
                         int adde = 3;
                         TimeSpan checkstart = datastart.TimeOfDay;
                         TimeSpan checkend = datastart.TimeOfDay.Add(new TimeSpan(3, 0, 0));
+                        bool isFirstItem = true;
+                        Turni lastItem = null;
+
                         foreach (var item in TurniList)
                         {
-                            if (item.Start <= checkstart && item.Stop >= checkend)
+                            // Skip 1P items if continuous is false
+                            if (item.Descrizione == "1P" && !evento.continuous)
                             {
-                                myloop.Add(item);
+                                // Just update the time tracking and continue
+                                checkstart = item.Stop;
+                                checkend = item.Stop.Add(new TimeSpan(adde, 0, 0));
+                                continue;
+                            }
+
+                            // The main condition to include an item
+                            if (checkstart <= item.Stop && checkend >= item.Start)
+                            {
+                                Turni adjustedItem = new Turni();
+                                adjustedItem.Descrizione = item.Descrizione;
+                                adjustedItem.idTurno = item.idTurno;
+
+                                // Special handling for first item
+                                if (isFirstItem && checkstart < item.Start)
+                                {
+                                    adjustedItem.Start = checkstart;
+                                    isFirstItem = false;
+                                }
+                                else
+                                {
+                                    adjustedItem.Start = item.Start;
+                                }
+
+                                adjustedItem.Stop = item.Stop;
+                                myloop.Add(adjustedItem);
+                                lastItem = adjustedItem;
+
+                                // Update time windows for next iteration
                                 checkstart = item.Stop;
                                 checkend = item.Stop.Add(new TimeSpan(adde, 0, 0));
                             }
-                            if (item.Descrizione == "1P")
-                            {
-                                if (evento.continuous)
-                                {
-                                    myloop.Add(item);
-                                }
-                                checkstart = item.Stop;
-                                checkend = item.Stop;
-                            }
+                        }
 
+                        // After processing all items, check if we need to extend the last item
+                        if (lastItem != null && lastItem.Stop < dataend.TimeOfDay)
+                        {
+                            lastItem.Stop = dataend.TimeOfDay;
+                        }
+
+                        // Debug output
+                        Logger.Instance.Info($"Created {myloop.Count} items in myloop");
+                        foreach (var item in myloop)
+                        {
+                            Logger.Instance.Info($"Item: {item.Descrizione}, Start: {item.Start}, Stop: {item.Stop}");
                         }
                     }
-
                     if (shifts == 1)
                     {
                         if (hours > 3 && hours < 20)
@@ -1284,7 +1335,7 @@ namespace EDMS_Scheduler.Web.Controllers
                     Logger.Instance.Info("Error in create wo: " + ex.StackTrace);
                     if (ex.Message != "Date")
                     {
-                        Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                        Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                         m.color = "Red";
                         m.message = "Error updating event. WO NOT CREATED";
                     }
@@ -1304,7 +1355,8 @@ namespace EDMS_Scheduler.Web.Controllers
                         res += ";" + error.ErrorMessage;
                     }
                 }
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(new ValidationException(res)));
+                //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(new ValidationException(res)));
+                Logger.Instance.Info("Error in create wo: " + res);
                 m.color = "Red";
                 m.message = res;//"Some fields are missing. Event NOT UPDATED";
                 return Json(m);
@@ -1393,9 +1445,12 @@ namespace EDMS_Scheduler.Web.Controllers
                 ViewBag.Service = timelines.Laboratorio.Service.Description;
                 return View(events);
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
+                string stacktrace = exception != null ? exception.StackTrace : "";
+                Logger.Instance.Error($"Error getting WO (Edit) {message}");
+                Logger.Instance.Error($"Error getting WO (Edit) {stacktrace}");
 
 
             }
@@ -1430,7 +1485,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 //{
                 //    dataend = Convert.ToDateTime(form.dataend.Value.ToString(), ci);
                 //}
-                
+
                 DateTime datastart = form.datastart.HasValue ? form.datastart.Value : form.datastart_str == null ? form.datastart.HasValue ? Convert.ToDateTime(form.datastart.Value, ci) : new DateTime() : Convert.ToDateTime(form.datastart_str);
                 DateTime dataend = form.dataend.HasValue ? form.dataend.Value : form.dataend_str == null ? Convert.ToDateTime(form.dataend.Value, ci) : Convert.ToDateTime(form.dataend_str);
 
@@ -1445,7 +1500,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 //t.StartDate = new DateTime(form.datastart.Value.Year, form.datastart.Value.Month, form.datastart.Value.Day, form.datastart.Value.Hour, form.datastart.Value.Minute, 0); //evento.datastart.Value;
                 //t.EndDate = new DateTime(form.dataend.Value.Year, form.dataend.Value.Month, form.dataend.Value.Day, form.dataend.Value.Hour, form.dataend.Value.Minute, 0); // evento.dataend.Value;
 
-                t.StartDate = form.datastart.HasValue ? form.datastart.Value:  new DateTime(datastart.Year, datastart.Month, datastart.Day, form.hhstart.Value, form.mmstart.Value, 0);
+                t.StartDate = form.datastart.HasValue ? form.datastart.Value : new DateTime(datastart.Year, datastart.Month, datastart.Day, form.hhstart.Value, form.mmstart.Value, 0);
                 t.EndDate = form.dataend.HasValue ? form.dataend.Value : new DateTime(dataend.Year, dataend.Month, dataend.Day, form.hhend.Value, form.mmend.Value, 0); // evento.dataend.Value;
 
                 Logger.Instance.Info($"EDIT DATASTART {t.StartDate}");
@@ -1495,10 +1550,10 @@ namespace EDMS_Scheduler.Web.Controllers
                 }
 
                 //transfedetails
-                if(form.TransferDetails != null && form.TransferDetails.Count()>0)
+                if (form.TransferDetails != null && form.TransferDetails.Count() > 0)
                 {
                     var todelete = t.TransferDetails.Where(td => !form.TransferDetails.Any(f => f.IdTransferDetails == td.IdTransferDetails)).ToList();
-                    var toadd = form.TransferDetails.Where(td => !t.TransferDetails.Any(f => f.IdTransferDetails == td.IdTransferDetails)).ToList() ;
+                    var toadd = form.TransferDetails.Where(td => !t.TransferDetails.Any(f => f.IdTransferDetails == td.IdTransferDetails)).ToList();
 
                     // Gestisci prima le dipendenze (TranfserDetailHistory)
                     foreach (var item in todelete)
@@ -1529,7 +1584,7 @@ namespace EDMS_Scheduler.Web.Controllers
                         t.TransferDetails.Add(item);  // Usa Add invece di AddRange per maggiore controllo
                     }
 
-                    
+
                 }
 
                 uow.Commit();
@@ -1541,13 +1596,15 @@ namespace EDMS_Scheduler.Web.Controllers
                     uow.Commit();
                 }
             }
-            catch (Exception ex)
+
+            catch (Exception exception)
             {
-                Logger.Instance.Error($"Error in EDIT WO: {ex.Message} WOid: {form.id}");
-                Logger.Instance.Error($"Error in EDIT WO : {ex.StackTrace}");
-                //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
-                m.color = "Red";
-                m.message = "Error updating event. Event NOT UPDATED " + form.datastart.Value + " " + form.dataend.Value;
+                string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
+                string stacktrace = exception != null ? exception.StackTrace : "";
+                Logger.Instance.Error($"Error saving WO (Edit) {message} WOid: {form.id}");
+                Logger.Instance.Error($"Error saving WO (Edit) {stacktrace}");
+
+
             }
             return Json(m);
         }
@@ -1631,7 +1688,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 m.color = "Red";
                 m.message = "Error updating event. Event NOT UPDATED " + form.datastart.Value + " " + form.dataend.Value;
             }
@@ -1651,6 +1708,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
         public ActionResult NewPrint()
         {
+            var englishCulture = new CultureInfo("en-US");
             string[] dt = Request.QueryString[0].Split('/');
             ViewBag.dt = Request.QueryString[0];
             DateTime newdate = Convert.ToDateTime(Request.QueryString[0]);// new DateTime(Convert.ToInt32(dt[2]), Convert.ToInt32(dt[1]), Convert.ToInt32(dt[0]));
@@ -1659,19 +1717,20 @@ namespace EDMS_Scheduler.Web.Controllers
             ViewBag.Dataprint = string.Format("{0} {1} {2} {3}",
                newdate.DayOfWeek,
                newdate.Day,
-               CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(newdate.Month), newdate.Year);
+               englishCulture.DateTimeFormat.GetMonthName(newdate.Month), newdate.Year);
             return View();
         }
 
         [HttpGet]
         public ActionResult Print(DateTime datastart)
         {
+            var englishCulture = new CultureInfo("en-US");
             User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
             Office office = uow.Offices.Where(o => o.IdOffice == user.IdOffice).SingleOrDefault();
             ViewBag.Dataprint = string.Format("{0} {1} {2} {3}",
               datastart.DayOfWeek,
               datastart.Day,
-              CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(datastart.Month), datastart.Year);
+              englishCulture.DateTimeFormat.GetMonthName(datastart.Month), datastart.Year);
             DayPilot.Web.Ui.DayPilotScheduler DayPilotScheduler1 = new DayPilot.Web.Ui.DayPilotScheduler();
 
             DateTime input = Convert.ToDateTime(datastart);
@@ -1692,7 +1751,8 @@ namespace EDMS_Scheduler.Web.Controllers
             DayPilotScheduler1.ScrollY = 0;
             DayPilotScheduler1.Resources.Clear();
             //   List<Laboratorio> laboratori = uow.Laboratori.Where(l => l.isActive && l.IsInternal).OrderBy(l => l.Position).ToList();
-            List<Laboratorio> laboratori = office == null ? uow.Laboratori.Where(l => l.isActive && (l.Descrizione.ToUpper().Contains("ADR") || l.Descrizione.ToUpper().Contains("MIX"))).OrderBy(l => l.Position).ToList() : uow.Laboratori.Where(l => l.isActive && l.IdOffice == user.IdOffice).OrderBy(l => l.Position).ToList();
+            List<Laboratorio> laboratori = office == null ? uow.Laboratori.Where(l => l.isActive && (l.Descrizione.ToUpper().Contains("ADR") ||
+            l.Descrizione.ToUpper().Contains("MIX"))).OrderBy(l => l.Position).ToList() : uow.Laboratori.Where(l => l.isActive && l.IdOffice == user.IdOffice).OrderBy(l => l.Position).ToList();
             DayPilot.Web.Ui.ResourceCollection listares = new DayPilot.Web.Ui.ResourceCollection();
             foreach (Laboratorio l in laboratori)
             {
@@ -1715,35 +1775,23 @@ namespace EDMS_Scheduler.Web.Controllers
             DayPilotScheduler1.EventHeight = 120;
             DayPilotScheduler1.EventFontSize = "14pt";
             DayPilotScheduler1.CellWidth = 35;
-            //   DayPilotScheduler1.CellWidthSpec = DayPilot.Web.Ui.Enums.Scheduler.CellWidthSpec.;
             DayPilotScheduler1.RowHeaderWidth = 100;
             DayPilotScheduler1.DurationBarVisible = true;
-            //    DayPilotScheduler1.Layout = DayPilot.Web.Ui.Enums.LayoutEnum.Auto;
-            //DayPilotScheduler1.ShowNonBusiness = false;
-            //DayPilotScheduler1.CellDuration = 30;
-            //DayPilotScheduler1.Days = 6;
-            //DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Hour;
-            //DayPilotScheduler1.BusinessBeginsHour = 7;
-            //DayPilotScheduler1.BusinessEndsHour = 23;
+
 
             DayPilotScheduler1.BusinessBeginsHour = 8;
             DayPilotScheduler1.BusinessEndsHour = 23;
-            //DayPilotScheduler1.EventHeight = 60;
-            DayPilotScheduler1.CellWidth = 100;
-            //   DayPilotScheduler1.CellWidthSpec = DayPilot.Web.Ui.Enums.Scheduler.CellWidthSpec.;
+            // DayPilotScheduler1.CellWidth = 100;
             DayPilotScheduler1.RowHeaderWidth = 100;
-            //DayPilotScheduler1.DurationBarVisible = true;
             DayPilotScheduler1.Layout = DayPilot.Web.Ui.Enums.LayoutEnum.Auto;
             DayPilotScheduler1.ShowNonBusiness = false;
             DayPilotScheduler1.CellDuration = 30;
             DayPilotScheduler1.Days = 1;
-            DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Hour;
-            //   DayPilotScheduler1.BusinessBeginsHour = 7;
-            //   DayPilotScheduler1.BusinessEndsHour = 23;
+
+            DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Day;
             DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Day));
             DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Hour));
-            //DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(groupBy: GroupByEnum.Day));
-            //DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(groupBy: GroupByEnum.Hour));
+            DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Hour));
             DateTime dataend = StartDate.AddDays(1);
             var timelines =
                 uow.TimeLines.Where(
@@ -1751,6 +1799,7 @@ namespace EDMS_Scheduler.Web.Controllers
                         t.StartDate >= StartDate && t.StartDate < dataend && !t.Deleted).OrderBy(t => t.StartDate).ToList();
             // var timelines = uow.TimeLines.Where(t => t.StartDate >= StartDate && t.StartDate < dataend).OrderBy(t => t.StartDate).ToList();
 
+            bool viewSecret = System.Web.HttpContext.Current.User.IsInRole("ViewSecret");
 
             var events = from e in timelines
                          select new EventViewModel
@@ -1762,7 +1811,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
                                         string.Format("{0}\nD: {1} {2} {3}",
 
-                                       e.Progetto.Titolo,
+                                      !viewSecret ? e.Progetto.Titolo : string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.Titolo : e.Progetto.DisplayName,
                                         e.Progetto.Director,
                                         //e.Risorsa != null ? "\nRisorsa:  " + e.Risorsa.Cognome + " " + e.Risorsa.Nome : "") :
                                         e.Risorsa != null ? "\n" + e.Risorsa.Cognome + " " + e.Risorsa.Nome + "" : "", string.Format("\n{0} - {1}", e.StartDate.ToShortTimeString(), e.EndDate.ToShortTimeString())),
@@ -1864,13 +1913,14 @@ namespace EDMS_Scheduler.Web.Controllers
 
         private MemoryStream Img(string room, int office)
         {
+            var englishCulture = new CultureInfo("en-US");
             DateTime today = DateTime.Today;
             //int mondayint = today.AddDays(((int) DayOfWeek.Monday - (int) today.DayOfWeek + 7)%7);
             DateTime datastart = today.AddDays(1); //today.AddDays(((int)DayOfWeek.Monday - (int)today.DayOfWeek + 7) % 7);
             ViewBag.Dataprint = string.Format("{0} {1} {2} {3}",
               datastart.DayOfWeek,
               datastart.Day,
-              CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(datastart.Month), datastart.Year);
+              englishCulture.DateTimeFormat.GetMonthName(datastart.Month), datastart.Year);
             DayPilot.Web.Ui.DayPilotScheduler DayPilotScheduler1 = new DayPilot.Web.Ui.DayPilotScheduler();
 
             DateTime input = Convert.ToDateTime(datastart);
@@ -1920,6 +1970,54 @@ namespace EDMS_Scheduler.Web.Controllers
 
             // match the theme
 
+            //DayPilotScheduler1.CssOnly = true;
+            //DayPilotScheduler1.Theme = "scheduler_white";
+            //DayPilotScheduler1.HourNameBackColor = ColorTranslator.FromHtml("#F0F0F0");
+            //DayPilotScheduler1.BackColor = Color.White;
+            //DayPilotScheduler1.BorderColor = ColorTranslator.FromHtml("#ccc");
+            //DayPilotScheduler1.HeaderFontColor = ColorTranslator.FromHtml("#666");
+            //DayPilotScheduler1.CellBorderColor = ColorTranslator.FromHtml("#F0F0F0");
+            //DayPilotScheduler1.EventFontColor = Color.White;
+            //DayPilotScheduler1.EventFontSize = "11pt";
+
+            //DayPilotScheduler1.EventBorderColor = ColorTranslator.FromHtml("#F0F0F0");
+            //DayPilotScheduler1.EventBackColor = ColorTranslator.FromHtml("#fafafa");
+            //DayPilotScheduler1.EventHeight = 120;
+            //DayPilotScheduler1.CellWidth = 35;
+            ////   DayPilotScheduler1.CellWidthSpec = DayPilot.Web.Ui.Enums.Scheduler.CellWidthSpec.;
+            //DayPilotScheduler1.RowHeaderWidth = 100;
+            //DayPilotScheduler1.DurationBarVisible = true;
+            ////    DayPilotScheduler1.Layout = DayPilot.Web.Ui.Enums.LayoutEnum.Auto;
+            ////DayPilotScheduler1.ShowNonBusiness = false;
+            ////DayPilotScheduler1.CellDuration = 30;
+            ////DayPilotScheduler1.Days = 6;
+            ////DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Hour;
+            ////DayPilotScheduler1.BusinessBeginsHour = 7;
+            ////DayPilotScheduler1.BusinessEndsHour = 23;
+
+            //DayPilotScheduler1.BusinessBeginsHour = 8;
+            //DayPilotScheduler1.BusinessEndsHour = 23;
+            ////DayPilotScheduler1.EventHeight = 60;
+            //DayPilotScheduler1.CellWidth = 40;
+            ////   DayPilotScheduler1.CellWidthSpec = DayPilot.Web.Ui.Enums.Scheduler.CellWidthSpec.;
+            //DayPilotScheduler1.RowHeaderWidth = 100;
+            ////DayPilotScheduler1.DurationBarVisible = true;
+            //DayPilotScheduler1.Layout = DayPilot.Web.Ui.Enums.LayoutEnum.Auto;
+            //DayPilotScheduler1.ShowNonBusiness = false;
+            //DayPilotScheduler1.CellDuration = 30;
+            //DayPilotScheduler1.Days = 1;
+            //DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Day;
+            ////   DayPilotScheduler1.BusinessBeginsHour = 7;
+            ////   DayPilotScheduler1.BusinessEndsHour = 23;
+            //DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Day));
+            //DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Hour));
+            //DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Hour));
+            DayPilotScheduler1.Width = Unit.Percentage(100);
+
+            DayPilotScheduler1.DurationBarColor = ColorTranslator.FromHtml("#ccc");
+
+            // match the theme
+
             DayPilotScheduler1.CssOnly = true;
             DayPilotScheduler1.Theme = "scheduler_white";
             DayPilotScheduler1.HourNameBackColor = ColorTranslator.FromHtml("#F0F0F0");
@@ -1956,12 +2054,12 @@ namespace EDMS_Scheduler.Web.Controllers
             DayPilotScheduler1.ShowNonBusiness = false;
             DayPilotScheduler1.CellDuration = 30;
             DayPilotScheduler1.Days = 1;
-            DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Hour;
+            DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Day;
             //   DayPilotScheduler1.BusinessBeginsHour = 7;
             //   DayPilotScheduler1.BusinessEndsHour = 23;
             DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Day));
             DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Hour));
-
+            DayPilotScheduler1.TimeHeaders.Add(new TimeHeader(GroupByEnum.Hour));
             var timelines =
                 uow.TimeLines.Where(
                     t =>
@@ -1969,18 +2067,22 @@ namespace EDMS_Scheduler.Web.Controllers
             // var timelines = uow.TimeLines.Where(t => t.StartDate >= StartDate && t.StartDate < dataend).OrderBy(t => t.StartDate).ToList();
 
 
+            bool viewSecret = System.Web.HttpContext.Current.User.IsInRole("ViewSecret");
+
             var events = from e in timelines
                          select new EventViewModel
                          {
                              id = e.idTimeLine,
                              datastart = e.StartDate,
                              dataend = e.EndDate,
+                             Testo =
 
-                             Testo = string.Format("{0}\nDirector: \n{1}\n{2}",
-                                      e.StartDate.ToShortTimeString() + "-" + e.EndDate.ToShortTimeString() + "\n" + e.Progetto.Titolo,
+                                        string.Format("{0}\nD: {1} {2} {3}",
+
+                                      !viewSecret ? e.Progetto.Titolo : string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.Titolo : e.Progetto.DisplayName,
                                         e.Progetto.Director,
-                                        (e.Risorsa != null ? e.Risorsa.Cognome + " " + e.Risorsa.Nome : "")),
-
+                                        //e.Risorsa != null ? "\nRisorsa:  " + e.Risorsa.Cognome + " " + e.Risorsa.Nome : "") :
+                                        e.Risorsa != null ? "\n" + e.Risorsa.Cognome + " " + e.Risorsa.Nome + "" : "", string.Format("\n{0} - {1}", e.StartDate.ToShortTimeString(), e.EndDate.ToShortTimeString())),
 
                              DescrizioneCliente = e.Progetto.Cliente.DescrizioneCliente,
                              Direttore = string.IsNullOrEmpty(e.Director) ? e.Progetto.Director : e.Director,
@@ -2013,12 +2115,13 @@ namespace EDMS_Scheduler.Web.Controllers
 
         private void DayPilotScheduler2_OnBeforeTimeHeaderRender(object sender, BeforeTimeHeaderRenderEventArgs e)
         {
+            var englishCulture = new CultureInfo("en-US");
 
 
             if (e.Level == 0)
             {
                 e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
-                    CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                    englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
                 //  e.InnerHtml = String.Format("<span \">{0} {1} {2}</span>", e.Start.DayOfWeek, e.Start.Day, CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month));
             }
             int days = HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["Days"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["Days"]) : 1;
@@ -2029,7 +2132,7 @@ namespace EDMS_Scheduler.Web.Controllers
             if (e.Level == 0)
             {
                 e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
-                    CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                    englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
 
             }
 
@@ -2077,37 +2180,54 @@ namespace EDMS_Scheduler.Web.Controllers
 
 
         }
+
+
         private void DayPilotScheduler1_OnBeforeTimeHeaderRender(object sender, BeforeTimeHeaderRenderEventArgs e)
         {
-            //style=\"font-weight: bold\
+            var englishCulture = new CultureInfo("en-US");
+            if (e.Level == 0)
+            {
 
-
-            //if (e.Level == 0)
-            //{
-            //    e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
-            //        CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
-            //}
-
+                if (e.Level == 0)
+                {
+                    e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
+                        englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                }
+            }
             int days = HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["Days"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["Days"]) : 1;
             int zoomHfrom = HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHfrom"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHfrom"]) : 8;
             int zoomHto = HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHto"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHto"]) : 24;
 
-
             if (e.Level == 0)
             {
                 e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
-                    CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                    englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
 
             }
+
             if (e.Level == 0 && days > 1)
             {
 
-                e.InnerHTML = string.Format("{0} {1}", e.Start.DayOfWeek.ToString().Substring(0, 3),
-                    e.Start.ToString("MMMM dd,yyyy"));// e.Start.ToString("D"); //e.Start.ToString("MMMM DD dd, yyyy");
+                //e.InnerHTML = string.Format("{0} {1} {2} {3}", e.Start.DayOfWeek.ToString().Substring(0, 3),
+                //    //e.InnerHTML .ToString("MMMM dd,yyyy")
+                //    ); 
             }
-            if (days == 1)
+            if (days <= 5)
             {
-
+                if (days <= 2)
+                {
+                    if (e.Level == 2 && e.InnerHTML == e.Start.Hour.ToString())
+                    {
+                        e.ToolTip = e.Start.Minute.ToString();
+                    }
+                }
+                else
+                {
+                    if (e.Level == 2)
+                    {
+                        e.InnerHTML = "<span style=\"font-size=5px !important;\">" + e.Start.Minute.ToString() + "</span>";
+                    }
+                }
                 if (e.Level == 2 && e.InnerHTML == e.Start.Hour.ToString())
                 {
                     e.InnerHTML = e.Start.Minute.ToString();
@@ -2133,12 +2253,69 @@ namespace EDMS_Scheduler.Web.Controllers
 
                 }
             }
-
-            //if (e.Level > 0 && e.Start.Hour >= 8)
-            //    e.InnerHtml = String.Format("<span \">{0}</span>", e.Start.ToString("HH:mm"));
-            //else if (e.Start.Hour < 8)
-            //    e.Visible = false;
         }
+        //private void DayPilotScheduler1_OnBeforeTimeHeaderRender(object sender, BeforeTimeHeaderRenderEventArgs e)
+        //{
+        //    //style=\"font-weight: bold\
+
+
+        //    //if (e.Level == 0)
+        //    //{
+        //    //    e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
+        //    //        CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+        //    //}
+
+        //    int days = HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["Days"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["Days"]) : 1;
+        //    int zoomHfrom = HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHfrom"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHfrom"]) : 8;
+        //    int zoomHto = HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHto"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["zoomHto"]) : 24;
+
+
+        //    if (e.Level == 0)
+        //    {
+        //        e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
+        //            CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+
+        //    }
+        //    if (e.Level == 0 && days > 1)
+        //    {
+
+        //        e.InnerHTML = string.Format("{0} {1}", e.Start.DayOfWeek.ToString().Substring(0, 3),
+        //            e.Start.ToString("MMMM dd,yyyy"));// e.Start.ToString("D"); //e.Start.ToString("MMMM DD dd, yyyy");
+        //    }
+        //    if (days == 1)
+        //    {
+
+        //        if (e.Level == 2 && e.InnerHTML == e.Start.Hour.ToString())
+        //        {
+        //            e.InnerHTML = e.Start.Minute.ToString();
+        //        }
+
+        //    }
+        //    else
+        //    {
+        //        if (e.Level > 0 && e.Start.Hour >= zoomHfrom && e.End.Hour <= zoomHto)
+        //        {
+        //            if (((DayPilotScheduler)sender).CellDuration > 60)
+        //            {
+        //                e.InnerHTML = String.Format("{0}-{1}", e.Start.Hour,
+        //                e.Start.AddMinutes(((DayPilotScheduler)sender).CellDuration).Hour, e.Start.ToString("HH:mm"), e.Start.AddMinutes(((DayPilotScheduler)sender).CellDuration).ToString("HH:mm"));
+
+        //            }
+        //            if (((DayPilotScheduler)sender).CellDuration == 60)
+        //            {
+        //                e.InnerHTML = String.Format("{0}", e.Start.Hour,
+        //               e.Start.AddMinutes(((DayPilotScheduler)sender).CellDuration).Hour, e.Start.ToString("HH:mm"), e.Start.AddMinutes(((DayPilotScheduler)sender).CellDuration).ToString("HH:mm"));
+        //            }
+
+
+        //        }
+        //    }
+
+        //    //if (e.Level > 0 && e.Start.Hour >= 8)
+        //    //    e.InnerHtml = String.Format("<span \">{0}</span>", e.Start.ToString("HH:mm"));
+        //    //else if (e.Start.Hour < 8)
+        //    //    e.Visible = false;
+        //}
 
         protected void DayPilotScheduler1_BeforeCellRender(object sender, DayPilot.Web.Ui.Events.BeforeCellRenderEventArgs e)
         {
@@ -2405,16 +2582,15 @@ namespace EDMS_Scheduler.Web.Controllers
                 //    e.InnerHtml = String.Format("<span \">{0}</span>", e.Start.ToString("HH:mm"));
                 //    e.Visible = false;
                 //}
-
+                var englishCulture = new CultureInfo("en-US");
                 if (e.Level == 0)
                 {
 
-                    if (e.Level == 0)
-                    {
+                     
                         e.InnerHtml = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
-                            CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                            englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
                         //  e.InnerHtml = String.Format("<span \">{0} {1} {2}</span>", e.Start.DayOfWeek, e.Start.Day, CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month));
-                    }
+                    
                     //  e.InnerHtml = String.Format("<span \">{0} {1} {2}</span>", e.Start.DayOfWeek, e.Start.Day, CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month));
                 }
                 int days = this.Days;// HttpUtility.ParseQueryString( HttpContext.Request.UrlReferrer.Query)["Days"] != null ? Convert.ToInt32(HttpUtility.ParseQueryString(this.HttpContext.Request.UrlReferrer.Query)["Days"]) : 1;
@@ -2425,16 +2601,16 @@ namespace EDMS_Scheduler.Web.Controllers
                 if (e.Level == 0)
                 {
                     e.InnerHtml = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
-                        CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                        englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
 
                 }
 
-                if (e.Level == 0 && days > 1)
-                {
+                //if (e.Level == 0 && days > 1)
+                //{
 
-                    e.InnerHtml = string.Format("{0} {1}", e.Start.DayOfWeek.ToString().Substring(0, 3),
-                        e.Start.ToString("MMMM dd,yyyy"));// e.Start.ToString("D"); //e.Start.ToString("MMMM DD dd, yyyy");
-                }
+                //    e.InnerHtml = string.Format("{0} {1}", e.Start.DayOfWeek.ToString().Substring(0, 3),
+                //        e.Start.ToString("MMMM dd,yyyy"));// e.Start.ToString("D"); //e.Start.ToString("MMMM DD dd, yyyy");
+                //}
                 if (days <= 5)
                 {
                     if (days <= 2)
@@ -2586,6 +2762,8 @@ namespace EDMS_Scheduler.Web.Controllers
             {
                 try
                 {
+                    bool viewSecret = System.Web.HttpContext.Current.User.IsInRole("ViewSecret");
+
                     int id = Convert.ToInt32(e.Id);
                     TimeLine timeline = uow.TimeLines.Where(t => t.idTimeLine == id).SingleOrDefault();
                     User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
@@ -2596,30 +2774,38 @@ namespace EDMS_Scheduler.Web.Controllers
                     sb.Append("<br/><b><u style=\"color:#FFFFFF\">Resources</u></b><br/>");
                     if (timeline.Laboratorio.Descrizione.ToUpper().Contains("MIX"))
                     {
-                        e.BubbleHtml = string.Format("<span style=\"background-color:#e9e9e9;font-color:#000 !important;\">WO#: {9}<br/>{0}<br/>{1} - {2}<br/>Direttore: {3}<br/>{4}<br/>Risorsa: {5}{6}<br/>{7}<br/>{8}</span>",
+
+                        e.BubbleHtml = string.Format("<span style=\"background-color:#e9e9e9;font-color:#000 !important;\">WO#: {9}<br/>{0}<br/>{1} - {2}<br/>Direttore: {3}<br/>{4}{10}<br/>Risorsa: {5}{6}<br/>{7}<br/>{8}</span>",
                                         timeline.Progetto.Cliente.DescrizioneCliente,
                                         timeline.StartDate.ToShortTimeString(),
                                         timeline.EndDate.ToShortTimeString(),
-                                        timeline.Progetto.Director,
-                                        timeline.Progetto.Titolo,
+                                        string.IsNullOrEmpty(timeline.Director) ? timeline.Progetto.Director : timeline.Director,
+                                        !viewSecret ? timeline.Progetto.Titolo : string.IsNullOrEmpty(timeline.Progetto.DisplayName) ? timeline.Progetto.Titolo : timeline.Progetto.DisplayName,
+                                        // timeline.Progetto.Titolo,
                                         timeline.Risorsa != null ? timeline.Risorsa.Cognome + " " + timeline.Risorsa.Nome : "",
                                         timeline.idQualityChecker != null ? "Q.C.: " + timeline.QualityChecker.Cognome + " " + timeline.QualityChecker.Nome : "",
                                         timeline.DeliverDate != null ? "<u>Delivery Date:" + timeline.DeliverDate.Value.ToString("dd/MM/yyyy") + "</u>: " : "",
                                         timeline.Note != null ? "<b>-- Special Instruction --</b> <br/> " + timeline.Note : "",
-                                        id.ToString());
+                                        id.ToString(),
+                                        !string.IsNullOrEmpty(timeline.Progetto.DisplayName) ? "<br/>" + timeline.Progetto.DisplayName : "");
                     }
                     else
                     {
-                        e.BubbleHtml = string.Format("<span style=\"background-color:color:#e9e9e9;font-color:#FFF !important;\">WO#:{7} <br/> {0}<br/>{1} - {2}<br/>Direttore: {3}<br/>{4}<br/>Risorsa: {5}{8}<br/>{6}</span>",
+                        e.BubbleHtml = string.Format("<span style=\"background-color:color:#e9e9e9;font-color:#FFF !important;\">WO#:{7} <br/> {0}{9}<br/>{1} - {2}<br/>Direttore: {3}<br/>{4}<br/>Risorsa: {5}{8}<br/>{6}</span>",
                                             timeline.Progetto.Cliente.DescrizioneCliente,
                                             timeline.StartDate.ToShortTimeString(),
                                             timeline.EndDate.ToShortTimeString(),
-                                            timeline.Progetto.Director,
-                                            timeline.Progetto.Titolo,
+                                        string.IsNullOrEmpty(timeline.Director) ? timeline.Progetto.Director : timeline.Director,
+
+                                        //timeline.Progetto.Director,
+                                        !viewSecret ? timeline.Progetto.Titolo : string.IsNullOrEmpty(timeline.Progetto.DisplayName) ? timeline.Progetto.Titolo : timeline.Progetto.DisplayName,
+
+                                            // timeline.Progetto.Titolo,
                                             timeline.Risorsa != null ? timeline.Risorsa.Cognome + " " + timeline.Risorsa.Nome : "",
                                              timeline.Note != null ? "<b>-- Special Instruction --</b> <br/> " + timeline.Note : "",
                                              id.ToString(),
-                                             timeline.TransferDetails.Any(x => x.OnnlySource) ? "<br/>Source: " + timeline.TransferDetails.Where(x => x.OnnlySource).Last().source + " " + timeline.TransferDetails.Where(x => x.OnnlySource).Last().path : ""
+                                             timeline.TransferDetails.Any(x => x.OnnlySource) ? "<br/>Source: " + timeline.TransferDetails.Where(x => x.OnnlySource).Last().source + " " + timeline.TransferDetails.Where(x => x.OnnlySource).Last().path : "",
+                                             !string.IsNullOrEmpty(timeline.Progetto.DisplayName) ? "<br/>" + timeline.Progetto.DisplayName : ""
                                              );
 
                     }
@@ -2657,7 +2843,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 catch (Exception ex)
                 {
 
-                    Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                    Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 }
 
                 //e.BubbleHtml = "Event details for id: " + e.Id;
@@ -2824,7 +3010,7 @@ namespace EDMS_Scheduler.Web.Controllers
                             this.Resources.Add((Resource)item);
                         }
                         _viewType = string.IsNullOrEmpty(_viewType) ? "1" : _viewType;
-
+                        bool viewSecret = System.Web.HttpContext.Current.User.IsInRole("ViewSecret");
                         events = tls.Select(e => new EventViewModel()
                         {
                             deleted = e.Deleted,
@@ -2839,12 +3025,15 @@ namespace EDMS_Scheduler.Web.Controllers
                                                     string.IsNullOrEmpty(e.Director) ? e.Progetto.Director : e.Director,
                                                       System.Web.HttpContext.Current.Session["ViewType"] != null ?
                                                          System.Web.HttpContext.Current.Session["ViewType"].ToString() == "1" ?
-                                                             e.Progetto.Titolo :
-                                                                 "<b><u style='font-size:14px;'>" + e.Laboratorio.Descrizione + "</u></b>" : e.Progetto.Titolo,
+
+                                                          !viewSecret ? e.Progetto.Titolo : string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.Titolo : e.Progetto.DisplayName :
+
+                                                                 "<b><u style='font-size:14px;'>" + e.Laboratorio.Descrizione + "</u></b>" :
+                                                                 !viewSecret ? e.Progetto.Titolo : string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.Titolo : e.Progetto.DisplayName,
                                                                    System.Web.HttpContext.Current.Session["ViewType"] != null ?
                                                          System.Web.HttpContext.Current.Session["ViewType"].ToString() == "1" ?
                                                      e.Risorsa != null ? "<br/>" + e.Risorsa.Cognome + " " + e.Risorsa.Nome : "" :
-                                                     System.Web.HttpContext.Current.Session["ViewType"].ToString() == "2" ? "<br/>Project:  " + e.Progetto.Titolo + " " :
+                                                     System.Web.HttpContext.Current.Session["ViewType"].ToString() == "2" ? "<br/>Project:  " + (!viewSecret ? e.Progetto.Titolo : string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.Titolo : e.Progetto.DisplayName) + " " :
                                                                      e.Risorsa != null ? "<br/> " + e.Risorsa.Cognome + " " + e.Risorsa.Nome : "" : e.Risorsa != null ? "<br/>" + e.Risorsa.Cognome + " " + e.Risorsa.Nome : "",
                                                      e.Laboratorio.Descrizione.ToUpper().Contains("MIX") ?
                                                              e.idQualityChecker != null ? "Q.C:  " + e.QualityChecker.Cognome + " " + e.QualityChecker.Nome + (e.Note != null ? " <u>-- Special Instruction --</u> " : "") : e.Note != null ? "-- Special Instruction -- " : ""
@@ -3730,7 +3919,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
 
 
-            
+
             return Json(JsonConvert.SerializeObject(alertlist));
         }
         [HttpPost]
@@ -3859,7 +4048,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 return Json("Error:" + ex.Message);
                 throw;
             }
@@ -3869,15 +4058,23 @@ namespace EDMS_Scheduler.Web.Controllers
         [HttpPost]
         public JsonResult GetTransferTitles(string query)
         {
-
-            var quaryBase = from p in uow.Progetti
-                            where (p.Titolo.ToUpper().Contains(query.ToUpper()) && p.IsActive)
-                            select new { Id = p.idProgetto, Description = p.Titolo, Director = p.Director };
-
-            var response = quaryBase.Select(r => new
+            var querybase = uow.Progetti.Where(x => x.IsActive && (x.Titolo.ToUpper().Contains(query.ToUpper()) || x.DisplayName.ToUpper().Contains(query.ToUpper()))).Select(x => new
             {
-                Text = r.Description,
-                ID = r.Id,
+                Text = x.Titolo,
+                displayname = !string.IsNullOrEmpty(x.DisplayName) ? x.DisplayName : "",
+                ID = x.idProgetto,
+                Director = x.Director
+
+            }).ToList(); ;
+
+            //var quaryBase = from p in uow.Progetti
+            //                where ((p.Titolo.ToUpper().Contains(query.ToUpper()) || p.DisplayName.ToUpper().Contains(query.ToUpper())) && p.IsActive)
+            //                select new { Id = p.idProgetto, Description = p.Titolo, Director = p.Director };
+
+            var response = querybase.Select(r => new
+            {
+                Text = r.Text + (!string.IsNullOrEmpty(r.displayname) ? " (" + r.displayname + ")" : ""),
+                ID = r.ID,
                 Director = r.Director
             });
 
@@ -3928,14 +4125,670 @@ namespace EDMS_Scheduler.Web.Controllers
                 return Json(new { error = ex.Message });
             }
         }
-        public JsonResult GetTransferlist(DateTime? date, int? projectId)
+        [HttpPost]
+        public JsonResult GetTransferSpecialist()
+        {
+            var t_specialsts = uow.Utenti.Where(x => x.Attivo && x.Roleses.Any(r => r.Descrizione.ToUpper().Contains("TRANSFER"))).Select(x => new { id = x.IdUtente, username = x.UserName }).ToList();
+            return Json(t_specialsts);
+        }
+        [HttpPost]
+        public JsonResult ServerSideSearchAction(Infrastructure.DataTableDTO.DataTableAjaxPostModel model)
+        {
+
+            // action inside a standard controller
+            int filteredResultsCount = 0;
+            int totalResultsCount = 0;
+            DateTime? dateFrom = String.IsNullOrEmpty(Request.Form["dateFrom"]) ? (DateTime?)null : Convert.ToDateTime(Request.Form["dateFrom"]);
+
+            DateTime? dateTo = String.IsNullOrEmpty(Request.Form["dateTo"]) ? (DateTime?)null : Convert.ToDateTime(Request.Form["dateTo"]);
+            int? projectId = String.IsNullOrEmpty(Request.Form["projectId"]) ? (int?)null : Convert.ToInt32(Request.Form["projectId"]);
+            int? transferspecialistid = String.IsNullOrEmpty(Request.Form["transferspecialistid"]) ? (int?)null : Convert.ToInt32(Request.Form["transferspecialistid"]);
+            Logger.Instance.Info("ServerSideSearchAction start");
+            var res = SearchFunc(model, out filteredResultsCount, out totalResultsCount, dateFrom, dateTo, projectId, transferspecialistid);
+            Logger.Instance.Info("ServerSideSearchAction end");
+
+            return Json(new
+            {
+                // this is what datatables wants sending back
+                draw = model.draw,
+                recordsTotal = totalResultsCount,
+                recordsFiltered = filteredResultsCount,
+                data = res
+            });
+            //return Json(res);
+        }
+
+        private object SearchFunc(Infrastructure.DataTableDTO.DataTableAjaxPostModel model, out int filteredResultsCount, out int totalResultsCount, DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid)
+        {
+            try
+            {
+                var searchList = model.columns.Where(x => x.search != null).Select(x => new SearchColumn
+                {
+                    column = x.data,
+                    value = x.search.value,
+                    regex = x.search.value
+
+                }).ToList();
+                var take = model.length;
+                var skip = model.start;
+
+                string sortBy = "";
+                bool sortDir = true;
+
+                if (model.order != null)
+                {
+                    // in this example we just default sort on the 1st column
+                    sortBy = model.columns[model.order[0].column].data;
+                    sortDir = model.order[0].dir.ToLower() == "asc";
+                }
+                Logger.Instance.Info("SearchFunc start");
+                // search the dbase taking into consideration table sorting and paging
+                var result = GetDataFromDbase(searchList, take, skip, sortBy, sortDir, out filteredResultsCount, out totalResultsCount, dateFrom, dateTo, projectId, transferspecialistid);
+                Logger.Instance.Info("SearchFunc end");
+                if (result == null)
+                {
+                    // empty collection...
+                    return new List<object>();
+                }
+                return result;
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
+        }
+
+        private object GetDataFromDbase(List<SearchColumn> searchBy, int take, int skip, string sortBy, bool sortDir, out int filteredResultsCount, out int totalResultsCount, DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid)
+        {
+            filteredResultsCount = 0;
+            totalResultsCount = 0;
+            try
+            {
+                User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+                var confirmed = (int)StatusEnum.CONFIRMED;
+                bool segregateoffice = true;
+                if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) || user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+                {
+                    segregateoffice = false;
+                }
+
+                // Imposta date predefinite se non specificate
+                //DateTime startDate = dateFrom;// ?? DateTime.Today;
+                //DateTime endDate = dateTo;// ?? startDate.AddDays(1).AddSeconds(-1); // Fino alla fine della giornata
+
+                // Crea i criteri di ricerca
+                var searchCriteria = DynamicWhere(uow, searchBy);
+                var andcriteria = new List<Expression<Func<TimeLine, bool>>>();
+                if (dateFrom == null && dateTo == null && projectId == null && transferspecialistid == null)
+                {
+                    andcriteria.Add(q => q.idStato == confirmed);
+                    // Imposta date predefinite se non specificate
+                    //dateFrom = dateFrom ?? DateTime.Today;
+                    //dateTo = dateTo ?? dateFrom.Value.AddDays(1).AddSeconds(-1); // Fino alla fine della giornata
+                }
+
+                // Aggiungi il criterio dell'ufficio solo se necessario
+                if (segregateoffice)
+                {
+                    andcriteria.Add(q => q.Laboratorio.IdOffice == user.IdOffice);
+                }
+
+                // Aggiungi condizioni per date
+                if (dateFrom != null)
+                {
+                    andcriteria.Add(q => DbFunctions.TruncateTime(q.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value) && DbFunctions.TruncateTime(q.StartDate) <= DbFunctions.TruncateTime(dateTo.Value));
+
+                }
+
+                // Aggiungi condizione per projectId se presente
+                if (projectId.HasValue)
+                {
+                    andcriteria.Add(q => q.idProgetto == projectId.Value);
+                }
+
+                // Aggiungi condizione per transferspecialistid se presente
+                if (transferspecialistid.HasValue)
+                {
+                    andcriteria.Add(q => q.TransferDetails.Any(td => td.IdUser == transferspecialistid.Value));
+                }
+
+                // Unisci i criteri
+                string properties = getproperties(string.IsNullOrEmpty(sortBy) ? "StartDate" : sortBy);
+                var joinedandcriteria = andcriteria.Count > 0 ? ExpressionReplacer.Join(System.Linq.Expressions.Expression.And, andcriteria) : null;
+
+                // Query di base
+                var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.TransferDetails.Count() > 0);
+
+                // Calcola il totale prima di applicare filtri aggiuntivi
+                totalResultsCount = query.Count();
+
+                // Applica i criteri in modo condizionale
+                if (searchCriteria.Count() > 0)
+                {
+                    var joinedSearchCriteria = ExpressionReplacer.Join(System.Linq.Expressions.Expression.And, searchCriteria);
+                    query = query.Where(joinedSearchCriteria);
+                }
+
+                // Applica sempre i criteri AND (date, projectId, ecc.)
+                if (joinedandcriteria != null)
+                {
+                    query = query.Where(joinedandcriteria);
+                }
+
+                // Calcola il numero di risultati filtrati
+                filteredResultsCount = query.Count();
+                Logger.Instance.Info("ServerSideSearchAction start query");
+
+                // Ordina e applica paginazione
+                var timelines = query.OrderByProperty<TimeLine>(properties, string.IsNullOrEmpty(sortBy) ? false : sortDir).Select(x => new
+                {
+                    Timeline = x,
+                    Id = x.idTimeLine,
+                    Title = x.Progetto.Titolo,
+                    SecurityTitle = x.Progetto.DisplayName,
+                    Data = DbFunctions.TruncateTime(x.StartDate),
+                    Start = x.StartDate,
+                    End = x.EndDate,
+                    Note = x.Note,
+
+                })
+                    .Skip(skip)
+                    .Take(take)
+                    .ToList();
+                Logger.Instance.Info("ServerSideSearchAction end query");
+                var result = timelines.Select(x =>
+                {
+                    // Carica esplicitamente i dettagli con lo stato
+                    List<Model.TransferDetails> details = uow.TransferDetails.Where(td => td.IdTimeLine == x.Id)
+                        .Include(td => td.Status).Include(td => td.user).ToList();
+
+                    // Calcola lo stato usando il metodo dedicato
+                    string status = GetTimelineStatus(details);
+
+                    // Calcola i conteggi
+                    int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+                    int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+                    int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+                    int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+                    var specialists = details.Select(detail =>
+                    {
+                        // Ottieni l'ultimo username dalla cronologia, ordinata per data (discendente)
+                        var latestUser = detail.TranfserDetailHistory
+                            .OrderByDescending(h => h.Date)
+                            .Select(h => h.User != null ? h.User.UserName : "")
+                            .FirstOrDefault();
+
+                        return new
+                        {
+                            Detail = detail,
+                            Status = detail.Status.Descrizione,
+                            TransferSpecialist = detail.user?.UserName,
+                            LatestHistoryUser = latestUser ?? "N/A"
+                        };
+                    }).ToList(); // details.SelectMany(d => d.TranfserDetailHistory).GroupBy(h => h.User).Select(u => u.Key.UserName);
+                    //x.details.Any(Dx=>Dx.IdUser.HasValue) ?string.Join(", ", x.details.Where(Dx => Dx.user!=null).Select(d=>d.user.UserName).ToList()):"";
+                    return new
+                    {
+                        x.Id,
+                        x.Title,
+                        x.SecurityTitle,
+                        x.Data,
+                        x.Start,
+                        x.End,
+                        x.Note,
+                        Status = status,
+                        TotalDetails = details.Count,
+                        ToDoCount = todoCount,
+                        InProgressCount = inProgressCount,
+                        OnHoldCount = onHoldCount,
+                        DoneCount = doneCount,
+                        Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0,
+                        Specialists = string.Join(", ", specialists.Where(xs => xs.TransferSpecialist != null).Select(xs => xs.TransferSpecialist).Distinct().ToList()),
+                        WObtns = status,
+                        //WObtns = details.Where(d=>d.Status.Descrizione.ToUpper()!="DONE").All(d=>d.Status.Descrizione.ToUpper()=="TODO") ? "TODO" 
+                        //        : details.All(d => d.Status.Descrizione.ToUpper() == "DONE") ? "DONE"
+                        //        : details.All(d => d.Status.Descrizione.ToUpper() == "ONHOLD") ? "ONHOLD" :
+                        //        details.Any(d => d.Status.Descrizione.ToUpper() == "INPROGRESS") ? "INPROGRESS" :""
+                    };
+                }).ToList();
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error($"Error in getdatafrom db {ex.Message}");
+                Logger.Instance.Error($"Error in getdatafrom db {ex.StackTrace}");
+                throw;
+            }
+        }
+
+        public List<Expression<Func<TimeLine, bool>>> DynamicWhere(IEDMSUnitOfWork entities, List<SearchColumn> searchValue)
+        {
+            var searchCriteria = new List<Expression<Func<TimeLine, bool>>>();
+            DateTime retval = new DateTime();
+            if (searchValue.Count() > 0)
+            {
+                foreach (var item in searchValue.Where(x => x.value != null))
+                {
+                    switch (item.column.ToLower())
+                    {
+
+                        default:
+                            break;
+                    }
+
+
+
+
+
+
+
+                }
+            }
+
+            return searchCriteria;
+        }
+
+        public string getproperties(string field)
+        {
+            string item = field.ToLower();
+            string retvalue = "StartDate";
+            switch (item.ToLower())
+            {
+                case "facility":
+                    retvalue = "Office.Legacy.Description";
+
+                    break;
+                case "Id":
+                    retvalue = "idProgetto";
+                    break;
+                case "titolo":
+                    retvalue = "Titolo";
+                    break;
+                case "descrizionecliente":
+                    retvalue = "Cliente.DescrizioneCliente";
+                    break;
+                case "director":
+                    retvalue = "Director";
+                    break;
+                case "wo_number":
+                    retvalue = "WO_Number";
+                    break;
+                case "active":
+                    retvalue = "IsActive";
+                    break;
+                case "startdate":
+                    retvalue = "StartDate";
+                    break;
+                case "creationdate":
+                    retvalue = "CreationDate";
+                    break;
+                case "projectmanager":
+                    retvalue = "ProjectManager.FullName";
+                    break;
+                case "bookers":
+                    retvalue = "BookersString";
+                    break;
+                case "finalddate":
+                    retvalue = "FinalDeliveryDate";
+                    break;
+                case "office":
+                    retvalue = "Office.Description";
+                    break;
+
+
+                default:
+                    break;
+            }
+            return retvalue;
+        }
+        [HttpPost]
+        public JsonResult GetTransferlist_wrong(DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid,
+    int draw = 1, int start = 0, int length = 10, string search = "", string order = null)
+        {
+            try
+            {
+                // Get current user and check permissions
+                User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+                var confirmed = (int)StatusEnum.CONFIRMED;
+                bool segregateoffice = true;
+
+                if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) && user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+                {
+                    segregateoffice = false;
+                }
+
+                // Base query
+                var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.TransferDetails.Count() > 0);
+
+                // Filter by date range if provided
+                if (dateFrom.HasValue && dateTo.HasValue)
+                {
+                    // Include both dates in the range by setting dateTo to end of day
+                    DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+                    query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value) &&
+                                            DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+                }
+                else if (dateFrom.HasValue)
+                {
+                    // Only "from date" specified
+                    query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value));
+                }
+                else if (dateTo.HasValue)
+                {
+                    // Only "to date" specified
+                    DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+                    query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+                }
+
+                // Filter by project ID if provided
+                if (projectId.HasValue)
+                {
+                    query = query.Where(x => x.idProgetto == projectId.Value);
+                }
+                // Filter by transfer specialist if provided
+                else if (transferspecialistid.HasValue)
+                {
+                    query = query.Where(x => x.TransferDetails.Any(t => t.IdUser == transferspecialistid.Value));
+                }
+
+                // Apply office segregation if needed
+                if (segregateoffice && user.IdOffice > 0)
+                {
+                    query = query.Where(x => x.Laboratorio.IdOffice == user.IdOffice);
+                }
+
+                // Apply search if provided
+                if (!string.IsNullOrEmpty(search))
+                {
+                    string searchLower = search.ToLower();
+                    query = query.Where(x => x.Progetto.Titolo.ToLower().Contains(searchLower) ||
+                                             x.Note.ToLower().Contains(searchLower));
+                }
+
+                // Get total count before pagination
+                int totalRecords = query.Count();
+                int totalRecordsFiltered = totalRecords;
+
+                // Apply ordering if provided
+                // DataTables sends columns index and direction in the request
+                int orderColumn = 0;
+                string orderDir = "asc";
+                bool hasOrderingInfo = false;
+
+                // Get ordering parameters directly from Request
+                if (Request["order[0][column]"] != null)
+                {
+                    hasOrderingInfo = true;
+                    orderColumn = int.Parse(Request["order[0][column]"]);
+                    orderDir = Request["order[0][dir]"];
+                }
+
+                if (hasOrderingInfo)
+                {
+                    // Get the name of the column to sort by
+                    string orderColumnName = Request["columns[" + orderColumn + "][data]"] ?? "Start";
+
+                    // Apply sorting based on column name
+                    switch (orderColumnName.ToLower())
+                    {
+                        case "title":
+                            query = orderDir.ToLower() == "asc"
+                                ? query.OrderBy(x => x.Progetto.Titolo)
+                                : query.OrderByDescending(x => x.Progetto.Titolo);
+                            break;
+                        case "start":
+                            query = orderDir.ToLower() == "asc"
+                                ? query.OrderBy(x => x.StartDate)
+                                : query.OrderByDescending(x => x.StartDate);
+                            break;
+                        default:
+                            // Default to sorting by start date
+                            query = query.OrderBy(x => x.StartDate);
+                            break;
+                    }
+                }
+                else
+                {
+                    // Default sorting if no ordering info provided
+                    query = query.OrderBy(x => x.StartDate);
+                }
+
+
+                // Apply pagination
+                var paginatedQuery = query.Skip(start).Take(length);
+
+                // Get base data from database
+                var timelines = paginatedQuery.Include(x => x.TransferDetails.Select(d => d.user))
+                    .Select(x => new
+                    {
+                        Timeline = x,
+                        Id = x.idTimeLine,
+                        Title = x.Progetto.Titolo,
+                        Data = DbFunctions.TruncateTime(x.StartDate),
+                        Start = x.StartDate,
+                        End = x.EndDate,
+                        Note = x.Note,
+                    }).ToList();
+
+                // Then calculate status for each timeline
+                var result = timelines.Select(x =>
+                {
+                    // Explicitly load details with status
+                    List<Model.TransferDetails> details = uow.TransferDetails.Where(td => td.IdTimeLine == x.Id)
+                        .Include(td => td.Status).Include(td => td.user).ToList();
+
+                    // Calculate status using dedicated method
+                    string status = GetTimelineStatus(details);
+
+                    // Calculate counts
+                    int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+                    int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+                    int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+                    int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+
+                    var specialists = details.Select(detail =>
+                    {
+                        // Get latest username from history, ordered by date (descending)
+                        var latestUser = detail.TranfserDetailHistory
+                            .OrderByDescending(h => h.Date)
+                            .Select(h => h.User != null ? h.User.UserName : "")
+                            .FirstOrDefault();
+
+                        return new
+                        {
+                            Detail = detail,
+                            Status = detail.Status.Descrizione,
+                            TransferSpecialist = detail.user?.UserName,
+                            LatestHistoryUser = latestUser ?? "N/A"
+                        };
+                    }).ToList();
+
+                    return new
+                    {
+                        x.Id,
+                        x.Title,
+                        x.Data,
+                        x.Start,
+                        x.End,
+                        x.Note,
+                        Status = status,
+                        TotalDetails = details.Count,
+                        ToDoCount = todoCount,
+                        InProgressCount = inProgressCount,
+                        OnHoldCount = onHoldCount,
+                        DoneCount = doneCount,
+                        Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0,
+                        Specialists = string.Join(", ", specialists.Where(xs => xs.TransferSpecialist != null).Select(xs => xs.TransferSpecialist).Distinct().ToList()),
+                        WObtns = status,
+                    };
+                }).ToList();
+
+                // Format response for DataTables
+                var response = new
+                {
+                    draw = draw,
+                    recordsTotal = totalRecords,
+                    recordsFiltered = totalRecordsFiltered,
+                    data = result
+                };
+
+                return Json(response);
+            }
+            catch (Exception ex)
+            {
+                // Log error
+                System.Diagnostics.Debug.WriteLine(ex.Message);
+                // Return error object that DataTables can handle
+                return Json(new
+                {
+                    draw = draw,
+                    recordsTotal = 0,
+                    recordsFiltered = 0,
+                    data = new object[] { },
+                    error = "Server communication error: " + ex.Message
+                });
+            }
+        }
+        public JsonResult GetTransferlist_3(DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid)
         {
             try
             {
                 User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
                 var confirmed = (int)StatusEnum.CONFIRMED;
                 bool segregateoffice = true;
-                if(user.Roleses.Any(x=> x.Descrizione.ToUpper().Contains("SUPER")) && user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+
+                if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) && user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+                {
+                    segregateoffice = false;
+                }
+
+                var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.TransferDetails.Count() > 0);
+
+                // Apply date range filter if provided
+                if (dateFrom.HasValue && dateTo.HasValue)
+                {
+                    // Include both dates in the range by setting dateTo to end of day
+                    DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+                    query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value) &&
+                                             DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+                }
+                else if (dateFrom.HasValue)
+                {
+                    // Only "from date" specified
+                    query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value));
+                }
+                else if (dateTo.HasValue)
+                {
+                    // Only "to date" specified
+                    DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+                    query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+                }
+
+                if (projectId.HasValue)
+                {
+                    query = query.Where(x => x.idProgetto == projectId.Value);
+                }
+                else if (transferspecialistid.HasValue)
+                {
+                    query = query.Where(x => x.TransferDetails.Any(t => t.IdUser == transferspecialistid.Value));
+                    //query = query.Where(x => x.idStato == confirmed);
+                }
+
+                if (segregateoffice && user.IdOffice > 0)
+                {
+                    query = query.Where(x => x.Laboratorio.IdOffice == user.IdOffice);
+                }
+
+                // Prima otteniamo i dati di base dal database
+                var timelines = query.Include(X => X.TransferDetails.Select(D => D.user)).Select(x => new
+                {
+                    Timeline = x,
+                    Id = x.idTimeLine,
+                    Title = x.Progetto.Titolo,
+                    Data = DbFunctions.TruncateTime(x.StartDate),
+                    Start = x.StartDate,
+                    End = x.EndDate,
+                    Note = x.Note,
+
+                }).ToList();
+
+                // Poi calcoliamo lo stato per ogni timeline
+                var result = timelines.Select(x =>
+                {
+                    // Carica esplicitamente i dettagli con lo stato
+                    List<Model.TransferDetails> details = uow.TransferDetails.Where(td => td.IdTimeLine == x.Id)
+                        .Include(td => td.Status).Include(td => td.user).ToList();
+
+                    // Calcola lo stato usando il metodo dedicato
+                    string status = GetTimelineStatus(details);
+
+                    // Calcola i conteggi
+                    int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+                    int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+                    int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+                    int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+                    var specialists = details.Select(detail =>
+                    {
+                        // Ottieni l'ultimo username dalla cronologia, ordinata per data (discendente)
+                        var latestUser = detail.TranfserDetailHistory
+                            .OrderByDescending(h => h.Date)
+                            .Select(h => h.User != null ? h.User.UserName : "")
+                            .FirstOrDefault();
+
+                        return new
+                        {
+                            Detail = detail,
+                            Status = detail.Status.Descrizione,
+                            TransferSpecialist = detail.user?.UserName,
+                            LatestHistoryUser = latestUser ?? "N/A"
+                        };
+                    }).ToList();
+
+                    return new
+                    {
+                        x.Id,
+                        x.Title,
+                        x.Data,
+                        x.Start,
+                        x.End,
+                        x.Note,
+                        Status = status,
+                        TotalDetails = details.Count,
+                        ToDoCount = todoCount,
+                        InProgressCount = inProgressCount,
+                        OnHoldCount = onHoldCount,
+                        DoneCount = doneCount,
+                        Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0,
+                        Specialists = string.Join(", ", specialists.Where(xs => xs.TransferSpecialist != null).Select(xs => xs.TransferSpecialist).Distinct().ToList()),
+                        WObtns = status,
+                    };
+                }).ToList();
+
+                // Se non ci sono risultati, restituisci un array vuoto
+                if (result.Count == 0)
+                {
+                    return Json(new object[] { });
+                }
+                return Json(result);
+            }
+            catch (Exception ex)
+            {
+                // Log dell'errore
+                System.Diagnostics.Debug.WriteLine(ex.Message);
+                // Restituisci un oggetto di errore che DataTables può gestire
+                return Json(new { error = "Server comunication error" });
+            }
+        }
+        public JsonResult GetTransferlistold_2(DateTime? date, int? projectId, int? transferspecialistid)
+        {
+            try
+            {
+                User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+                var confirmed = (int)StatusEnum.CONFIRMED;
+                bool segregateoffice = true;
+                if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) && user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
                 {
                     segregateoffice = false;
                 }
@@ -3948,11 +4801,12 @@ namespace EDMS_Scheduler.Web.Controllers
                 {
                     query = query.Where(x => x.idProgetto == projectId.Value);
                 }
-                else
+                else if (transferspecialistid.HasValue)
                 {
-                    query = query.Where(x => x.idStato == confirmed);
+                    query = query.Where(x => x.TransferDetails.Any(t => t.IdUser == transferspecialistid.Value));
+                    //query = query.Where(x => x.idStato == confirmed);
                 }
-                if (segregateoffice && user.IdOffice>0)
+                if (segregateoffice && user.IdOffice > 0)
                 {
                     query = query.Where(x => x.Laboratorio.IdOffice == user.IdOffice);
                 }
@@ -3989,7 +4843,7 @@ namespace EDMS_Scheduler.Web.Controllers
                         // Ottieni l'ultimo username dalla cronologia, ordinata per data (discendente)
                         var latestUser = detail.TranfserDetailHistory
                             .OrderByDescending(h => h.Date)
-                            .Select(h => h.User!=null ?  h.User.UserName:"")
+                            .Select(h => h.User != null ? h.User.UserName : "")
                             .FirstOrDefault();
 
                         return new
@@ -4247,7 +5101,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
                 // Ottieni l'utente corrente
                 User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
-                if (user == null || !user.Roleses.Any(x =>    x.Descrizione.ToUpper().Contains("TRANSFER") ||    x.Descrizione.ToUpper().Contains("SUPER")))
+                if (user == null || !user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("TRANSFER") || x.Descrizione.ToUpper().Contains("SUPER")))
                 {
                     return Json(new { success = false, message = "Utente non trovato o non autorizzato" });
                 }
@@ -4365,7 +5219,7 @@ namespace EDMS_Scheduler.Web.Controllers
                     }
                     else if (newStatus.ToUpper() == "DONE" && detail.end == null)
                     {
-                        detail.idStatus= statuses.Where(x=>x.Descrizione.ToUpper()=="DONE").First().idStato;
+                        detail.idStatus = statuses.Where(x => x.Descrizione.ToUpper() == "DONE").First().idStato;
                         detail.end = DateTime.Now;
                         description += " Timestamp di fine registrato.";
                     }
@@ -4406,7 +5260,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
                 // Salva le modifiche
                 uow.Commit();
-                
+
                 var doneCount = WO.TransferDetails.Count(x => x.Status.Descrizione.ToUpper() == "DONE");
                 var inProgressCount = WO.TransferDetails.Count(x => x.Status.Descrizione.ToUpper() == "INPROGRESS");
                 var onHoldCount = WO.TransferDetails.Count(x => x.Status.Descrizione.ToUpper() == "ONHOLD");

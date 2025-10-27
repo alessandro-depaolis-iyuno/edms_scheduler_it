@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data.Entity;
 using System.Data.SqlClient;
 using System.Globalization;
@@ -8,7 +9,6 @@ using System.Reflection;
 using System.Web;
 using System.Web.Hosting;
 using System.Web.Mvc;
-using System.Windows.Media.Animation;
 using EDMS_Scheduler.Infrastructure;
 using EDMS_Scheduler.Model;
 using EDMS_Scheduler.Web.Controllers;
@@ -29,13 +29,13 @@ namespace EDMS_Scheduler.Web.Controllers
             this.uow = uow;
         }
 
-        public ActionResult Sale(string city = "",string piano="2")
+        public ActionResult Sale(string city = "",int piano=2)
         {
             ViewBag.city = city;
             ViewBag.piano = piano;
             return View();
         }
-        public ActionResult Index(string city="castrense",string piano="2")
+        public ActionResult Index(string city="castrense",int piano=2)
         {
             ViewBag.city = city;
             ViewBag.piano = piano;
@@ -53,23 +53,11 @@ namespace EDMS_Scheduler.Web.Controllers
             DateTime datastart = Convert.ToDateTime(DateTime.Now.ToShortDateString());
             int? idoffice = office != null ? office.IdOffice : (int?)null;
             DateTime datafine = datastart.AddDays(1);
-            List<TimeLine> timelines = new List<TimeLine>();
-            var query = uow.TimeLines.AsNoTracking().Where(t => t.StartDate >= datastart && t.EndDate <= datafine && t.Stato.Descrizione == "CONFIRMED" && !t.Deleted);
-            if (idoffice.HasValue)
-            {
-                query=query.Where(t => t.Laboratorio.IdOffice == idoffice.Value);
-            }
-            if (piano != "999")
-            {
-                var lista = piano.Split(',').Select(int.Parse).ToList();
-                query = query.Where(t => lista.Contains(t.Laboratorio.Floor));
-            }
-            timelines= query.ToList().OrderBy(t => t.Laboratorio.Descrizione).ThenBy(t => t.StartDate).ToList();
-           // List <TimeLine> timelines = uow.TimeLines.AsNoTracking().Where(t => t.StartDate >= datastart && t.EndDate <= datafine && t.Stato.Descrizione == "CONFIRMED"
-           // && !t.Deleted && (idoffice.HasValue ? t.Laboratorio.IdOffice == idoffice.Value : 1 == 1) &&
-           //(piano == 999 ? 1 == 1 : t.Laboratorio.Floor == piano))
-           //     .OrderBy(t => t.Laboratorio.Descrizione).ThenBy(t => t.StartDate).ToList();
-           
+            List<TimeLine> timelines = uow.TimeLines.Where(t => t.StartDate >= datastart && t.EndDate <= datafine && t.Stato.Descrizione == "CONFIRMED" && t.Laboratorio.Service.Description.ToUpper().Contains("ADR")
+            && !t.Deleted && (idoffice.HasValue ? t.Laboratorio.IdOffice == idoffice.Value : 1 == 1) &&
+           (piano == 999 ? 1 == 1 : t.Laboratorio.Floor == piano))
+                //.Include(t => t.Risorsa).Include(t => t.Laboratorio)
+                .OrderBy(t => t.Laboratorio.Descrizione).ThenBy(t => t.StartDate).ToList();//.Include(l=>l.Risorsa).Include(l=>l.Progetto).ToList();
 
             List<Turno> turni = new List<Turno>();
             turni.Add(new Turno() { inizioconfronto = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 30, 0), inizio = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 9, 30, 0), fine = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 13, 30, 0), fineconfronto = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 13, 30, 0) });
@@ -85,6 +73,8 @@ namespace EDMS_Scheduler.Web.Controllers
             List<int> toremove = new List<int>();
             List<TimeLineViewModel> toadd = new List<TimeLineViewModel>();
             List<Recordreader> result = new List<Recordreader>();
+            var env = ConfigurationSettings.AppSettings["UAT"].ToUpper() == "TRUE" ? "_STAGE" : "";
+
             using (var context = new EDMSDbContext())
             {
                 var connection = context.Database.Connection;
@@ -185,6 +175,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 {
                     toadd.Add(new TimeLineViewModel()
                     {
+                        Director =t.Director,
                         EndDate = t.EndDate,
                         StartDate = t.StartDate,
                         Continuous = t.Continuous,
@@ -208,6 +199,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 {
                     toadd.Add(new TimeLineViewModel()
                     {
+                        Director = t.Director,
                         EndDate = t.EndDate,
                         StartDate = t.StartDate,
                         Continuous = t.Continuous,
@@ -245,6 +237,7 @@ namespace EDMS_Scheduler.Web.Controllers
                         }
                         toadd.Add(new TimeLineViewModel()
                         {
+                            Director = t.Director,
                             EndDate = fine,
                             StartDate = inizio,
                             Continuous = t.Continuous,
@@ -266,10 +259,7 @@ namespace EDMS_Scheduler.Web.Controllers
                         });
                     }
 
-                    foreach (Turno tt in turni)
-                    {
-                        //if()
-                    }
+                    
                 }
                
             }
@@ -282,17 +272,16 @@ namespace EDMS_Scheduler.Web.Controllers
                     timelines.RemoveAt(i);
                 }
             }
-            var sala5 = toadd.Where(x => x.idLaboratorio == 32).ToList();
-            var test = sala5.ToList();
+             
             foreach (var th in toadd)
             {
                 timelines.Add(th);
             }
             var appoadd = toadd.ToList().OrderBy(t => t.Laboratorio.Descrizione).ThenBy(t => t.StartDate).ToList();
-            foreach (TimeLineViewModel tlv in appoadd)
-            {
+            //foreach (TimeLineViewModel tlv in appoadd)
+            //{
 
-            }
+            //}
             return View(toadd.ToList().OrderBy(t => t.Laboratorio.Descrizione).ThenBy(t => t.StartDate).ToList());
 
         }

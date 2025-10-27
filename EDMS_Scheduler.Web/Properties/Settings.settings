@@ -44,5 +44,8 @@
     <Setting Name="EDMS_Scheduler_Web_retrievewoinfodemo_RetrieveWOInfo" Type="(Web Service URL)" Scope="Application">
       <Value Profile="(Default)">http://edmsdemo.sdimediagroup.com/retrievewoinfo.asmx</Value>
     </Setting>
+    <Setting Name="EDMS_Scheduler_Web_BC_PROD_BPM_WS" Type="(Web Service URL)" Scope="Application">
+      <Value Profile="(Default)">https://api.businesscentral.dynamics.com/v2.0/2474247c-aa32-48ba-b9a0-38e470449497/ITALYPROD/WS/32451%20SDI%20Media%20Italia%20SRL/Codeunit/BPM_WS?tenant=msweua6461t97152189&amp;aid=FIN</Value>
+    </Setting>
   </Settings>
 </SettingsFile>

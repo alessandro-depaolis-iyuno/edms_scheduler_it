@@ -429,7 +429,7 @@ namespace EDMS_Scheduler.Web.Controllers
             {
                 if (ex.Message != "Date")
                 {
-                    Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                    Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                     m.color = "Red";
                     m.message = "Error updating event. Holiday NOT CREATED";
                 }

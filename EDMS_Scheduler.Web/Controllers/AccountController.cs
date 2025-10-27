@@ -83,7 +83,39 @@ namespace EDMS_Scheduler.Web.Controllers
             }
 
         }
+        [HttpPost]
+        
+        public JsonResult SaveRoles(string idroles, int iduser)
 
+        {
+
+
+
+            int[] idrs = idroles.Split(",".ToCharArray(), StringSplitOptions.RemoveEmptyEntries).Select(x => Convert.ToInt32(x)).ToArray();
+ 
+
+            try
+            {
+                User u = uow.Utenti.Find(iduser);
+                foreach (int item in idrs.Except(u.Roleses.Select(X => X.IdRuolo)))
+                {
+                    u.Roleses.Add(uow.Ruoli.Find(item));
+                }
+                var removeroles = u.Roleses.Where(x => !x.isMain).Select(X => X.IdRuolo).ToList().Except(idrs).ToList();
+
+                foreach (int item in u.Roleses.Where(x => !x.isMain).Select(X => X.IdRuolo).ToList().Except(idrs).ToList())
+                {
+                    u.Roleses.Remove(uow.Ruoli.Find(item));
+                }
+                uow.Commit();
+            }
+            catch (Exception)
+            {
+
+                return Json("KO");
+            }
+            return Json("OK");
+        }
         string GetQueryString(string url, string key)
         {
             string query_string = string.Empty;
@@ -438,7 +470,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 var message = ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
                 Logger.Instance.Info("Error reactivating User " + olduser.UserName + " " + message);
 
-                //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                //Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
 
             }
 
@@ -463,8 +495,8 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
-              
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
             }
            
             return Json("User Deleted");

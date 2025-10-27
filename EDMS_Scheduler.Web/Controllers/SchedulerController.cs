@@ -611,7 +611,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 }
                 catch (Exception ex)
                 {
-                    Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                    Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                     m.color = "Red";
                     m.message = "Error updating event. WO NOT CREATED";
                 }
@@ -672,7 +672,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
 
 
             }
@@ -763,7 +763,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 m.color = "Red";
                 m.message = "Error updating event. Event NOT UPDATED";
             }
@@ -834,7 +834,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 m.color = "Red";
                 m.message = "Error updating event. Event NOT UPDATED";
             }
@@ -854,18 +854,20 @@ namespace EDMS_Scheduler.Web.Controllers
 
         public ActionResult NewPrint(string datastart, int ndays, int idService)
         {
+            var englishCulture = new CultureInfo("en-US");
+            Logger.Instance.Info($"englishCulture {englishCulture.Name}");
             string[] dt = Request.QueryString[0].Split('/');
             ViewBag.dt = Request.QueryString[0];
             string dts = new JavaScriptSerializer().Deserialize<string>(datastart);
             DateTime newdate = Convert.ToDateTime(dts);// Convert.ToDateTime(Request.QueryString[0]);// new DateTime(Convert.ToInt32(dt[2]), Convert.ToInt32(dt[1]), Convert.ToInt32(dt[0]));
             //ViewBag.datastart =  Convert.ToDateTime(Request.QueryString[0]);
             ViewBag.datastart = newdate;
-            ViewBag.days = days;//Request.QueryString[1];
+            ViewBag.days = ndays;//Request.QueryString[1];
             ViewBag.idService = idService;//Request.QueryString[1];
             ViewBag.Dataprint = string.Format("{0} {1} {2} {3}",
                newdate.DayOfWeek,
                newdate.Day,
-               CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(newdate.Month), newdate.Year);
+               englishCulture.DateTimeFormat.GetMonthName(newdate.Month), newdate.Year);
             return View();
         }
 
@@ -917,29 +919,18 @@ namespace EDMS_Scheduler.Web.Controllers
             // DayPilotScheduler1.DurationBarVisible = true;
             DayPilotScheduler1.Layout = DayPilot.Web.Ui.Enums.LayoutEnum.Auto;
             DayPilotScheduler1.ShowNonBusiness = false;
-            DayPilotScheduler1.CellDuration = days == 1 ? 30 : ndays < 5 ? 60 : ndays < 8 ? 90 : 180;
+            DayPilotScheduler1.CellDuration = ndays == 1 ? 30 : ndays < 5 ? 60 : ndays < 8 ? 90 : 180;
             DayPilotScheduler1.Days = ndays;
             //DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Hour;
-            DayPilotScheduler1.BusinessBeginsHour = 9;
+            DayPilotScheduler1.BusinessBeginsHour = 8;
             DayPilotScheduler1.BusinessEndsHour = 23;
-            DayPilotScheduler1.Scale = TimeScale.CellDuration;
+            //DayPilotScheduler1.Scale = TimeScale.CellDuration;
             DateTime dataend = StartDate.AddDays(days + 1);
-            //DayPilot.Web.Ui.Separator sl = new DayPilot.Web.Ui.Separator();
-            //for (int i = 0; i < days; i++)
-            //{
-            //    DateTime dtloc = Convert.ToDateTime(StartDate.AddDays(i).ToShortDateString());
-            //    DayPilotScheduler1.Separators.Add(new DayPilot.Web.Ui.Separator()
-            //    {
-            //        Color = System.Drawing.Color.Black,
-            //        Location = dtloc.AddHours(23).AddMinutes(0),
-            //        Width = 8
-
-            //    });
-            //}
+         
             var timelines = uow.TimeLines 
                 .Where(x => !x.Deleted && x.Stato.Descrizione!="PICK UP" 
                 && x.Progetto.Titolo.ToUpper() != "FERIE" && x.StartDate >= StartDate && x.EndDate < dataend 
-                && !x.Deleted && x.Laboratorio.IdService == idService && x.Laboratorio.IsInternal && x.Progetto.IdOffice == 1);//.ToList();
+                && !x.Deleted && x.Laboratorio.IdService == idService && x.Laboratorio.IsInternal && x.Laboratorio.IdOffice == 1);//.ToList();
             List<TimeLine> tls = timelines.ToList();
             var events = from e in tls
                          select new EventViewModel
@@ -948,7 +939,8 @@ namespace EDMS_Scheduler.Web.Controllers
                              datastart = e.StartDate,
                              dataend = e.EndDate,
                              Testo = string.Format("{0}\nD: {1}\nF:{2}",
-                                      e.StartDate.ToString("HH:mm") + "-" + e.EndDate.ToString("HH:mm") + "\n" + e.Progetto.Cliente.DescrizioneCliente + "\n" + e.Progetto.Titolo,
+                                      e.StartDate.ToString("HH:mm") + "-" + e.EndDate.ToString("HH:mm") + "\n" + e.Progetto.Cliente.DescrizioneCliente + "\n" + 
+                                      (!string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.DisplayName: e.Progetto.Titolo),
                                         e.Progetto.Director,
                                         (e.Risorsa != null ? e.Risorsa.Cognome + " " + e.Risorsa.Nome : "")),
 
@@ -960,7 +952,7 @@ namespace EDMS_Scheduler.Web.Controllers
                              coloreHtml = ColorTranslator.FromHtml(e.Stato.Colore),
                              Stato = e.idStato
                          };
-            DayPilotScheduler1.BusinessBeginsHour = 9;
+            DayPilotScheduler1.BusinessBeginsHour = 8;
             DayPilotScheduler1.BusinessEndsHour = 23;
             DayPilotScheduler1.DataTagFields = "id, Testo, Resource";
 
@@ -970,22 +962,29 @@ namespace EDMS_Scheduler.Web.Controllers
             DayPilotScheduler1.DataIdField = "id";
             DayPilotScheduler1.DataTextField = "Testo";
             DayPilotScheduler1.DataResourceField = "Resource";
-            TimeHeaderCollection theaders = new TimeHeaderCollection();
+            //TimeHeaderCollection theaders = new TimeHeaderCollection();
 
             DayPilot.Web.Ui.TimeHeader th = new DayPilot.Web.Ui.TimeHeader();
-            th.GroupBy = GroupByEnum.Month;
-            th.Format = "MMMM yyyy";
+            // First header - Day name and number
+            th = new DayPilot.Web.Ui.TimeHeader();
+            th.GroupBy = GroupByEnum.Day;
+            th.Format = "dddd dd"; // This will show "Monday 28" (day name and number)
             DayPilotScheduler1.TimeHeaders.Add(th);
-            //th = new DayPilot.Web.Ui.TimeHeader();
-            //th.GroupBy = GroupByEnum.Day;
-            //DayPilotScheduler1.TimeHeaders.Add(th);
+
+            // Second header - Hours
             th = new DayPilot.Web.Ui.TimeHeader();
             th.GroupBy = GroupByEnum.Hour;
-            th.Format = "HH:mm";
+            th.Format = "HH";
             DayPilotScheduler1.TimeHeaders.Add(th);
-            //th = new DayPilot.Web.Ui.TimeHeader();
-            //th.GroupBy = GroupByEnum.Cell;
-            //DayPilotScheduler1.TimeHeaders.Add(th);
+
+            // Third header - Minutes (half-hour intervals)
+            th = new DayPilot.Web.Ui.TimeHeader();
+            th.GroupBy = GroupByEnum.Cell;
+            th.Format = "mm";
+            DayPilotScheduler1.TimeHeaders.Add(th);
+
+            // Make sure cell duration is set to 30 minutes to show half-hour intervals
+           // DayPilotScheduler1.CellDuration = days == 1 ? 30 : days < 5 ? 60 : days < 8 ? 90 : 180;
 
 
 
@@ -1009,7 +1008,54 @@ namespace EDMS_Scheduler.Web.Controllers
         private void DayPilotScheduler2_OnBeforeTimeHeaderRender(object sender, BeforeTimeHeaderRenderEventArgs e)
         {
             days = 1;
+            var englishCulture = new CultureInfo("en-US");
+            if (e.Level == 0)
+            {
+                e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
+                    englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                //  e.InnerHTML = String.Format("<span \">{0} {1} {2}</span>", e.Start.DayOfWeek, e.Start.Day, CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month));
+            }
+            //if (e.Level == 2 && e.InnerHTML == e.Start.Hour.ToString())
+            //{
+            //    e.InnerHTML = e.Start.Minute.ToString();
+            //}
 
+            //if (e.Level == 0)
+            //{
+            //    e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
+            //        CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+
+            //}
+
+            //if (e.Level == 0 && days > 1)
+            //{
+
+            //    e.InnerHTML = string.Format("{0} {1}", e.Start.DayOfWeek.ToString().Substring(0, 3),
+            //        e.Start.ToString("MMMM dd,yyyy"));// e.Start.ToString("D"); //e.Start.ToString("MMMM DD dd, yyyy");
+            //}
+            if (days <= 5)
+            {
+                if (days <= 2)
+                {
+                    if (e.Level == 2 && e.InnerHTML == e.Start.Hour.ToString())
+                    {
+                        e.InnerHTML = e.Start.Minute.ToString();
+                    }
+                }
+                else
+                {
+                    if (e.Level == 2)
+                    {
+                        e.InnerHTML = "<span style=\"font-size=5px !important;\">" + e.Start.Minute.ToString() + "</span>";
+                    }
+                }
+                if (e.Level == 2 && e.InnerHTML == e.Start.Hour.ToString())
+                {
+                    e.InnerHTML = e.Start.Minute.ToString();
+                }
+
+            }
+             
             //if (e.Level == 0)
             //{
             //    e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
@@ -1193,12 +1239,18 @@ namespace EDMS_Scheduler.Web.Controllers
             protected override void OnBeforeTimeHeaderRender(BeforeTimeHeaderRenderArgs e)
             {
 
-
-
+                var englishCulture = new CultureInfo("en-US");
                 if (e.Level == 0)
                 {
-                    e.InnerHtml = e.Start.ToString("MMMM dd, yyyy");
+                    e.InnerHtml = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
+                        englishCulture.DateTimeFormat.GetMonthName(e.Start.Month), e.Start.Year);
+                    //  e.InnerHTML = String.Format("<span \">{0} {1} {2}</span>", e.Start.DayOfWeek, e.Start.Day, CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(e.Start.Month));
                 }
+
+                //if (e.Level == 0)
+                //{
+                //    e.InnerHtml = e.Start.ToString("MMMM dd, yyyy");
+                //}
                 if (e.Level > 0 && e.Start.Hour >= 9)
                 {
                     e.InnerHtml = String.Format("<span title=\"{0}\" \">{0} - {1}</span>", e.Start.Hour, e.Start.AddHours(3).Hour);

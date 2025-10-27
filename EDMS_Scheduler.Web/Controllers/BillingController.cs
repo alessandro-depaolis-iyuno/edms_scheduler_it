@@ -20,6 +20,7 @@ using DayPilot.Web.Mvc.Events.Gantt;
 using EDMS_Scheduler.Web.Models;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
+using EDMS_Scheduler.Web.Infrastructure;
 
 namespace EDMS_Scheduler.Web.Controllers
 {
@@ -292,7 +293,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
             }
             //return RedirectToAction("Index", new { month = month, year = year });
             return null;

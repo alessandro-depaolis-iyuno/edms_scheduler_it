@@ -381,7 +381,7 @@ namespace EDMS_Scheduler.Web.Controllers
                             descrizione = ex.Message + " " + ex.StackTrace + " " + currentrow
 
                         });
-                        Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                        Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                     }
 
                 }
@@ -437,7 +437,7 @@ namespace EDMS_Scheduler.Web.Controllers
             catch (Exception ex)
             {
 
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 return null;
             }
         }
@@ -1313,7 +1313,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 catch (Exception ex)
                 {
 
-                    Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                    Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 }
 
 

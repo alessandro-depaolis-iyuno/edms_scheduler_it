@@ -59,6 +59,7 @@
     <Compile Include="Activity.cs">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Categories.cs" />
     <Compile Include="ChangeLog.cs" />
     <Compile Include="Client.cs" />
     <Compile Include="Holidays.cs" />
@@ -67,6 +68,8 @@
     <Compile Include="LogUploadPaymentLine.cs" />
     <Compile Include="Office.cs" />
     <Compile Include="OperationType.cs" />
+    <Compile Include="Order.cs" />
+    <Compile Include="OrderDetail.cs" />
     <Compile Include="PaymentLine.cs" />
     <Compile Include="PoDocuments.cs" />
     <Compile Include="PONumber.cs" />
@@ -74,6 +77,8 @@
     <Compile Include="POResources.cs" />
     <Compile Include="POResourcesInfo.cs" />
     <Compile Include="POStatus.cs" />
+    <Compile Include="Product.cs" />
+    <Compile Include="ProductStock.cs" />
     <Compile Include="Progetto.cs" />
     <Compile Include="ProjectActivity.cs">
       <SubType>Code</SubType>
@@ -85,6 +90,7 @@
     <Compile Include="Sale.cs" />
     <Compile Include="Service.cs" />
     <Compile Include="Status.cs" />
+    <Compile Include="Suppliers.cs" />
     <Compile Include="TimeLine.cs" />
     <Compile Include="TipoRisorsa.cs" />
     <Compile Include="TranfserDetailHistory.cs" />
@@ -94,6 +100,8 @@
     <Compile Include="User.cs" />
     <Compile Include="UserHistory.cs" />
     <Compile Include="Vendor.cs" />
+    <Compile Include="Warehouse.cs" />
+    <Compile Include="WarehouseMovement.cs" />
     <Compile Include="WorkOrderFromEDMS.cs" />
   </ItemGroup>
   <ItemGroup>

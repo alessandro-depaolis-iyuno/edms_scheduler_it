@@ -12,6 +12,25 @@
         padding-right: 0px;
         padding-left: 0px;
     }
+
+    .wdth100 {
+        width: 100% !important;
+    }
+
+    .loading {
+        background-color: #ffffff;
+        background-image: url("../../Images/ajax-loader.gif");
+        background-size: 25px 25px;
+        background-position: right center;
+        background-repeat: no-repeat;
+    }
+
+    .typeahead.dropdown-menu {
+        /*width: 100% !important;*/
+        width: auto !important;
+        min-width: 100%;
+        white-space: nowrap;
+    }
 </style>
 <link href="~/Content/bootstrap.css" rel="stylesheet" />
 <link href="~/Content/typeahead.css" rel="stylesheet" />
@@ -24,20 +43,46 @@
     {
         @Html.AntiForgeryToken()
         @Html.ValidationSummary(true)
-
-
         <br />
+        <div class="col-md-12 form-group row">
+            <div class="col-md-6">
+                <div class="editor-label">
+                    <label for="navtitle">Search Title</label>&nbsp;<i id="titlespinner" style="display:none" class="fa fa-circle-o-notch fa-spin"></i>
+                </div>
+                <div class="editor-field">
+                    <div class="col-md-12" style="padding-left:0px">
+                        <input type="text" id="navtitle" class="form-control typeahed" autocomplete="off" placeholder="Search from NAV" style="min-width:100% !important" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="editor-label">
+                    <label for="navcode">Search Prj Number</label>&nbsp;<i id="codespinner" style="display:none" class="fa fa-circle-o-notch fa-spin"></i>
+                </div>
+                <div class="editor-field">
+                    <div class="editor-field">
+                        @* <input type="text" id="navtitle" class="form-control typeahed" autocomplete="off" placeholder="Search from NAV" style="min-width:100% !important" />*@
+                        <div class="col-md-12" style="padding-left:0px">
+                            <input type="text" id="navcode" class="form-control typeahed" autocomplete="off" placeholder="Search from NAV" style="min-width:100% !important" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
         <div class="col-md-12">
+
             <div class="row col-md-12">
-               
-                @Html.AutocompleteFor(model => model.Titolo, model => model.idProgetto, "GetTitleList", "Project", false, new { htmlAttributes = new { @class = "form-control ", @placeholder = "Title", @autocomplete = "off" } })
+                @Html.TextBoxFor(model => model.Titolo, new { @class = "form-control", @style = "width: 100% !important; max-width: none !important;", @placeholder = "Title", @autocomplete = "off" })
+
+                @*  @Html.TextBoxFor(model => model.Titolo, new { @class = "form-control", @style = "width: 100%; !important", @placeholder = "Title", @autocomplete = "off" })*@
                 @Html.HiddenFor(model => model.idProgetto)
                 @Html.ValidationMessageFor(model => model.Titolo)
             </div>
             <br /><br />
             <div class="row col-md-12">
-                @Html.TextBoxFor(model => model.DisplayName, new { @class = "form-control", @placeholder = "Display Name" })
-             
+                @Html.TextBoxFor(model => model.DisplayName, new { @class = "form-control", @placeholder = "Security Title" })
+
             </div>
             <br /><br />
             <div class="row col-md-12">
@@ -87,8 +132,8 @@
 
                 <div class="btn btn-success" id="Create">Create</div>
             </div>
-            <br/>
-            <br/>
+            <br />
+            <br />
             <div class="row col-md-12">
                 <div id="messageresponse"></div>
 
@@ -184,12 +229,14 @@
 @Scripts.Render("~/bundles/datetime")
 @*<script src="~/Scripts/bootstrap.min.js"></script>*@
 
-<script src="~/Scripts/typeahead.mvc.model.js"></script>
-<script src="~/Scripts/typeahead.jquery.js"></script>
+@*<script src="~/Scripts/typeahead.mvc.model.js"></script>
+    <script src="~/Scripts/typeahead.jquery.js"></script>*@
+<script src="~/Scripts/Bootstrap3-typeahead.js"></script>
 <script src="~/Scripts/bloodhound.js"></script>
 <script type="text/javascript">
     var selectedativities = [];
     var shiftList = [];
+    var titlelist = [];
     $.ajax({
         url: '@Url.Action("GetShifts","Project")',
         type: 'GET',
@@ -489,6 +536,142 @@
 
 
     });
+
+    //VAV-BC Connection
+    $('body').on("mouseover", "ul.typeahead.dropdown-menu > li", function () {
+
+        if ($(this).find('table').length > 0) {
+            return false;
+        }
+        var $that = $(this);
+        var obj = _.findWhere(titlelist, { no: $($that).find('strong').html() });
+        var im = obj == undefined ? _.findWhere(titlelist, { no: $($that).find('a').html().replace("<strong>", "").replace("</strong>", "").split(")")[0].replace("(", "") }) : obj;
+        console.log(im);
+        if (im != undefined) {
+            var item = JSON.stringify(im).replaceAll('"', "");
+            item = item.replaceAll(",", "\n");
+            item = item.replaceAll("{", "");
+            item = item.replaceAll("}", "");
+            //JSON.stringify(item).replace(/\"/,"").replace("{","").replace("}","").replace(/,/,"\n")
+            $(this).attr("data-toggle", "tooltip");
+            $(this).attr("data-placement", "top");
+            $(this).attr("title", item);
+        }
+
+
+    });
+    $("#navcode").typeahead({
+        minLength: 3,
+        source: function (query, process) {
+
+            var resources = [];
+            var map = {};
+            var that = this;
+            // This is going to make an HTTP post request to the controller
+            return $.ajax({
+                type: "POST",
+                url: '/Project/getTitlesBC',
+                data: { bccode: query, title: "" },
+
+                beforeSend: function () {
+
+                    //that.$element is a variable that stores the element the plugin was called on
+                    that.$element.addClass('loading');
+                    $("#codespinner").show();
+                },
+                complete: function () {
+                    that.$element.removeClass('loading');
+                    $("#codespinner").hide();
+                },
+                error: function (xhr, status, error) {
+                    if (xhr.status == 403) {
+                        alert("You don't have the permission to do this");
+                    }
+                    else {
+                        alert(error);
+                    }
+                },
+
+                success: function (response) {
+                    var data = response;
+                    $.each(data, function (i, res) {
+                        map["(" + res.no + ") " + res.description] = res;
+                        titlelist.push(res);
+                        resources.push("(" + res.no + ") " + res.description);
+                    });
+                    maptitle = map;
+                    process(resources);
+                }
+            });
+        },
+        afterSelect: function (item) {
+            $("#tblplines tbody").html("");
+        },
+        updater: function (item) {
+            console.log(item);
+
+            $("#WO_Number").val(maptitle[item].no != '' ? maptitle[item].no : "TBD");
+            $("#Titolo").val(maptitle[item].description);
+            $("#AORtitle").val(maptitle[item].description);
+
+            return maptitle[item].no;
+        }
+    });
+    $("#navtitle").typeahead({
+        minLength: 3,
+        source: function (query, process) {
+
+            var resources = [];
+            var map = {};
+            var that = this;
+            // This is going to make an HTTP post request to the controller
+            return $.ajax({
+                type: "POST",
+                url: '/Project/getTitlesBC',
+                data: { title: query, bccode: "" },
+                beforeSend: function () {
+
+                    //that.$element is a variable that stores the element the plugin was called on
+                    that.$element.addClass('loading');
+                    $("#titlespinner").show();
+                },
+                complete: function () {
+                    that.$element.removeClass('loading');
+                    $("#titlespinner").hide();
+                },
+                error: function (xhr, status, error) {
+                    if (xhr.status == 403) {
+                        alert("You don't have the permission to do this");
+                    }
+                    else {
+                        alert(error);
+                    }
+                },
+
+                success: function (response) {
+                    var data = response;
+                    $.each(data, function (i, res) {
+                        map["(" + res.no + ") " + res.description] = res;
+                        titlelist.push(res);
+                        resources.push("(" + res.no + ") " + res.description);
+                    });
+                    maptitle = map;
+                    process(resources);
+                }
+            });
+        },
+        items: 20,
+        updater: function (item) {
+
+
+            $("#WO_Number").val(maptitle[item].no != '' ? maptitle[item].no : "TBD");
+            $("#Titolo").val(maptitle[item].description);
+            $("#AORtitle").val(maptitle[item].description);
+
+            return maptitle[item].description;
+        }
+    });
+
 </script>
 
 

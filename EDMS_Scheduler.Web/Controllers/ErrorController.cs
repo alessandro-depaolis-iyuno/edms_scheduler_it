@@ -1,5 +1,5 @@
 ﻿
-using Elmah;
+ 
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -79,7 +79,7 @@ namespace EDMS_Scheduler.Web.Controllers
         [HttpPost]
         public void LogJavaScriptError(string message)
         {
-            ErrorSignal.FromCurrentContext().Raise(new Web.Models.Extensions.JavaScriptErrorException(message));
+            Logger.Instance.Error($"LogJavaScriptError {message}");
         }
     }
 

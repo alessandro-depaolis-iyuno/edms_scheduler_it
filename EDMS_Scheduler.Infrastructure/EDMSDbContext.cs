@@ -67,6 +67,15 @@ namespace EDMS_Scheduler.Infrastructure
         public DbSet<TransferStatus> TransferStatus { get; set; }
         public DbSet<TranfserDetailHistory> TranfserDetailHistory { get; set; }
 
+        public DbSet<Supplier> Suppliers { get; set; }
+        public DbSet<Category> Categories { get; set; }
+        public DbSet<Product> Products { get; set; }
+        public DbSet<Warehouse> Warehouses { get; set; }
+        public DbSet<ProductStock> ProductStocks { get; set; }
+        public DbSet<Order> Orders { get; set; }
+        public DbSet<OrderDetail> OrderDetails { get; set; }
+        public DbSet<WarehouseMovement> WarehouseMovements { get; set; }
+
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
 
@@ -77,7 +86,7 @@ namespace EDMS_Scheduler.Infrastructure
             modelBuilder.Conventions.Remove<PluralizingTableNameConvention>();
 
 
-            base.OnModelCreating(modelBuilder);
+           // base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<ProjectActivity>().HasKey(e => new { e.idProject, e.idActivity });
             //    modelBuilder.Entity<TimeLine>().HasOptional(e => e.Risorsa);
             modelBuilder.Entity<User>().HasMany(e => e.Roleses).WithMany(p => p.Utenti).Map(m =>
@@ -101,14 +110,14 @@ namespace EDMS_Scheduler.Infrastructure
             .WithRequired(h => h.TransferDetails)  // Assumi che ci sia una prop di navigazione inversa
             .HasForeignKey(h => h.IdTransferDetail)
         .WillCascadeOnDelete(true);  // Importante!
-            //modelBuilder.Entity<PurchaseOrder>().HasMany(e => e.Resources).WithMany(p => p.PurchaseOrders).Map(m =>
-            //{
-            //    m.MapLeftKey("IdPurchaseOrder");
-            //    m.MapRightKey("IdRisorsa");
-            //    m.ToTable("PurchaseOrderRisorsa");
-            //});
-            //modelBuilder.Entity<PurchaseOrder>().HasMany<Vendor>(s=>s.Vendors);
-            //      modelBuilder.Entity<Risorsa>().HasMany(r => r.Timelines).WithOptional(x => x.QualityChecker).Map(m => m.MapKey("idQualityChecker"));
+                                     //modelBuilder.Entity<PurchaseOrder>().HasMany(e => e.Resources).WithMany(p => p.PurchaseOrders).Map(m =>
+                                     //{
+                                     //    m.MapLeftKey("IdPurchaseOrder");
+                                     //    m.MapRightKey("IdRisorsa");
+                                     //    m.ToTable("PurchaseOrderRisorsa");
+                                     //});
+                                     //modelBuilder.Entity<PurchaseOrder>().HasMany<Vendor>(s=>s.Vendors);
+                                     //      modelBuilder.Entity<Risorsa>().HasMany(r => r.Timelines).WithOptional(x => x.QualityChecker).Map(m => m.MapKey("idQualityChecker"));
 
             //modelBuilder.Entity<TimeLine>().HasMany(e => e.Risorse).WithMany(p => p.Timelines).Map(m =>
             //{
@@ -116,6 +125,57 @@ namespace EDMS_Scheduler.Infrastructure
             //    m.MapRightKey("idrisorsa");
             //    m.ToTable("ResourcesTimeline");
             //});
+
+            // Relazione Prodotto-Fornitore
+            modelBuilder.Entity<Product>()
+                .HasRequired(p => p.Supplier)
+                .WithMany(f => f.Products)
+                .HasForeignKey(p => p.SupplierId)
+                .WillCascadeOnDelete(false);
+
+            // Relazione Prodotto-Categoria
+            modelBuilder.Entity<Product>()
+                .HasRequired(p => p.Category)
+                .WithMany(c => c.Products)
+                .HasForeignKey(p => p.CategoryId)
+                .WillCascadeOnDelete(false);
+
+            // Relazione StockProdotto-Prodotto-Magazzino (una tabella di join con attributi aggiuntivi)
+            modelBuilder.Entity<ProductStock>()
+                .HasRequired(s => s.Product)
+                .WithMany(p => p.ProductStocks)
+                .HasForeignKey(s => s.ProductId)
+                .WillCascadeOnDelete(false);
+
+            modelBuilder.Entity<ProductStock>()
+                .HasRequired(s => s.Warehouse)
+                .WithMany(m => m.ProductStocks)
+                .HasForeignKey(s => s.WarehouseId)
+                .WillCascadeOnDelete(false);
+
+            // Relazione Ordine-Fornitore
+            modelBuilder.Entity<Order>()
+                .HasRequired(o => o.Supplier)
+                .WithMany(f => f.Orders)
+                .HasForeignKey(o => o.SupplierId)
+                .WillCascadeOnDelete(false);
+
+            // Relazione DettaglioOrdine-Ordine
+            modelBuilder.Entity<OrderDetail>()
+                .HasRequired(d => d.Order)
+                .WithMany(o => o.OrderDetails)
+                .HasForeignKey(d => d.OrderId)
+                .WillCascadeOnDelete(false);
+
+            // Relazione DettaglioOrdine-Prodotto
+            modelBuilder.Entity<OrderDetail>()
+                .HasRequired(d => d.Product)
+                .WithMany(p => p.OrderDetails)
+                .HasForeignKey(d => d.ProductId)
+                .WillCascadeOnDelete(false);
+
+
+            base.OnModelCreating(modelBuilder);
         }
 
         protected override void Dispose(bool disposing)

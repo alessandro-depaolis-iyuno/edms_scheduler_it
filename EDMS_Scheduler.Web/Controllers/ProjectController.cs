@@ -26,6 +26,10 @@ using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using UpdateProjectSoap = EDMS_Scheduler.Web.UpdateProjectMilan.UpdateProjectSoap;
 using System.Threading.Tasks;
+using System.Net;
+using EDMS_Scheduler.Web.BC_PROD;
+using EDMS_Scheduler.Web.Infrastructure;
+using System.Net.Http;
 
 namespace EDMS_Scheduler.Web.Controllers
 {
@@ -343,7 +347,7 @@ namespace EDMS_Scheduler.Web.Controllers
                };
             bool response = true;
             int idprj = Convert.ToInt32(idProgetto);
-            Progetto prj = uow.Progetti.Where(pr => pr.idProgetto == idprj).SingleOrDefault();
+            Progetto prj = uow.Progetti.Include(x=>x.TimeLines).Where(pr => pr.idProgetto == idprj).SingleOrDefault();
             User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
             //if (user.IdOffice > 0)
             //{
@@ -378,40 +382,37 @@ namespace EDMS_Scheduler.Web.Controllers
                         //todo modificare su EDMS
                         try
                         {
-                            using (EDMSDbContext dbContext = new EDMSDbContext())
+                            EDMSDbContext dbContext = new EDMSDbContext();
+                            using (var transaction = dbContext.Database.BeginTransaction())
                             {
-                                using (var transaction = dbContext.Database.BeginTransaction())
+                                try
                                 {
-                                    try
-                                    {
-                                        // Use parameterized query to prevent SQL injection
-                                        string sql = "UPDATE EDMS.dbo.progetto SET titolo=@titolo, codice=@codice WHERE idscheduler=@idscheduler";
-
-                                        dbContext.Database.ExecuteSqlCommand(
-                                            sql,
-                                            new SqlParameter("@titolo", Titolo.Trim()),
-                                            new SqlParameter("@codice", WO_Number),
-                                            new SqlParameter("@idscheduler", prj.idProgetto)
-                                        );
-
-                                        transaction.Commit();
-                                        response = true;
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        response = false;
-                                        m.color = "Red";
-                                        m.message = "ERROR while updating EDMS project - maybe project doesn't exist!";
-                                        transaction.Rollback();
-                                    }
+                                    string sql = "update EDMS.dbo.progetto set titolo='{0}',codice='{1}' where idscheduler={2}";
+                                    string finalSql = string.Format(sql, Titolo.Trim(), WO_Number, prj.idProgetto);
+                                   // dbContext.Database.ExecuteSqlCommandAsync(finalSql);
+                                    dbContext.Database.ExecuteSqlCommand(finalSql);
+                                    transaction.Commit();
                                 }
+                                catch (Exception ex)
+                                {
+                                    response = false;
+                                    m.color = "Red";
+                                    m.message = "Project SAVED; ERROR while update EDMS maybe project don't exist!";
+                                    transaction.Rollback();
+                                }
+                                response = true;
+
                             }
 
 
                         }
-                        catch (SoapException sex)
+                        catch (SoapException exception)
                         {
-                            Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(sex));
+                            string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
+                            string stacktrace = exception != null ? exception.StackTrace : "";
+                            Logger.Instance.Error($"Error saving Prj (Edit) {message}");
+                            Logger.Instance.Error($"Error saving Prj (Edit) {stacktrace}");
+                            //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(sex));
                             m.color = "Red";
                             m.message = "Project SAVED; ERROR while update EDMS maybe project don't exist!";
                         }
@@ -427,6 +428,13 @@ namespace EDMS_Scheduler.Web.Controllers
                     //prj.WO_Number = WO_Number.IndexOf('/') <= 0 && WO_Number.Length > 8
                     //    ? WO_Number.IndexOf("-IT") <= 0 ? WO_Number + "-IT" : WO_Number
                     //    : WO_Number;
+                    if (prj.Director != Director)
+                    {
+                        foreach (var item in prj.TimeLines.Where(x=>x.Director.ToUpper()== prj.Director))
+                        {
+                            item.Director = Director;
+                        }
+                    }
                     prj.Director = Director;
                     //  prj.TimeLines = TimeLines;
                     prj.ProjectActivities = prjActivities;
@@ -438,9 +446,12 @@ namespace EDMS_Scheduler.Web.Controllers
                     uow.Commit();
                      
                 }
-                catch (Exception ex)
+                catch (Exception exception)
                 {
-                    Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                    string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
+                    string stacktrace = exception != null ? exception.StackTrace : "";
+                    Logger.Instance.Error($"Error saving Prj (Edit) {message}");
+                    Logger.Instance.Error($"Error saving Prj (Edit) {stacktrace}");
                     m.color = "Red";
                     m.message = "Project UNSAVED, error while saving! ";// + ex.Message + " " + ex.StackTrace;
                 }
@@ -546,10 +557,127 @@ namespace EDMS_Scheduler.Web.Controllers
                     lvModels.Add(lvm);
 
                 }
+                //BCHelper helper = new BCHelper();
+                //var plines=helper.getpaymentlines(prj.WO_Number);
             }
             ViewBag.ChangeLog = lvModels;
 
             return PartialView(prj);
+        }
+
+        [HttpPost]
+        public JsonResult GetPaymentLines(string projectId, int draw, int start, int length,
+           string searchValue = "", string sortColumn = "", string sortDirection = "asc")
+        {
+            try
+            {
+                // Ottieni il progetto per il WO_Number
+                // Assumendo che tu abbia un modo per ottenere il progetto dal projectId
+                var project = uow.Progetti.Find(Convert.ToInt32(projectId));// GetProjectById(int.Parse(projectId)); // Implementa questo metodo
+
+                if (project == null || string.IsNullOrEmpty(project.WO_Number))
+                {
+                    return Json(new
+                    {
+                        draw = draw,
+                        recordsTotal = 0,
+                        recordsFiltered = 0,
+                        data = new List<object>()
+                    });
+                }
+
+                BCHelper helper = new BCHelper();
+                var plines = helper.getpaymentlines(project.WO_Number);
+
+                // Applica filtro di ricerca se presente
+                if (!string.IsNullOrEmpty(searchValue))
+                {
+                    plines = plines.Where(p =>
+                        (p.Code != null && p.Code.ToLower().Contains(searchValue.ToLower())) ||
+                        (p.Description != null && p.Description.ToLower().Contains(searchValue.ToLower())) ||
+                        (p.ProjectNo != null && p.ProjectNo.ToLower().Contains(searchValue.ToLower())) ||
+                        (p.PaymentType != null && p.PaymentType.ToLower().Contains(searchValue.ToLower())) ||
+                        (p.Service != null && p.Service.ToLower().Contains(searchValue.ToLower()))
+                    ).ToList();
+                }
+
+                var totalRecords = plines.Count;
+
+                // Applica ordinamento
+                if (!string.IsNullOrEmpty(sortColumn))
+                {
+                    switch (sortColumn.ToLower())
+                    {
+                        case "code":
+                            plines = sortDirection == "asc" ?
+                                plines.OrderBy(p => p.Code).ToList() :
+                                plines.OrderByDescending(p => p.Code).ToList();
+                            break;
+                        case "description":
+                            plines = sortDirection == "asc" ?
+                                plines.OrderBy(p => p.Description).ToList() :
+                                plines.OrderByDescending(p => p.Description).ToList();
+                            break;
+                        case "amount":
+                            plines = sortDirection == "asc" ?
+                                plines.OrderBy(p => p.Amount).ToList() :
+                                plines.OrderByDescending(p => p.Amount).ToList();
+                            break;
+                        case "planinvoicedate":
+                            plines = sortDirection == "asc" ?
+                                plines.OrderBy(p => p.PlanInvoiceDate).ToList() :
+                                plines.OrderByDescending(p => p.PlanInvoiceDate).ToList();
+                            break;
+                        default:
+                            plines = plines.OrderBy(p => p.Code).ToList();
+                            break;
+                    }
+                }
+
+                // Applica paginazione
+                var pagedData = plines.Skip(start).Take(length).ToList();
+
+                // Formatta i dati per DataTables
+                var formattedData = pagedData.Select(p => new
+                {
+                    Code = p.Code ?? "",
+                    Description = p.Description ?? "",
+                    CurrencyCode = p.CurrencyCode ?? "",
+                    Amount = p.Amount?.ToString("N2") ?? "0.00",
+                    AmountLCY = p.AmountLCY?.ToString("N2") ?? "0.00",
+                    PaymentType = p.PaymentType ?? "",
+                    IsPosted = p.IsPosted ? "Yes" : "No",
+                    PlanInvoiceDate = p.PlanInvoiceDate?.ToString("dd/MM/yyyy") ?? "",
+                    TaskCode = p.TaskCode ?? "",
+                    CustomerNo = p.CustomerNo ?? "",
+                    IsReadyToInvoice = p.IsReadyToInvoice ? "Yes" : "No",
+                    PoStatus = p.PoStatus ?? "",
+                    PlannedDeliveryDate = p.PlannedDeliveryDate?.ToString("dd/MM/yyyy") ?? "",
+                    UnitPrice = p.UnitPrice?.ToString("N2") ?? "0.00",
+                    Service = p.Service ?? "",
+                    ProjectManager = string.Join(", ", p.ProjectManager ?? new List<string>()),
+                    CmComments = p.CmComments ?? ""
+                }).ToArray();
+
+                return Json(new
+                {
+                    draw = draw,
+                    recordsTotal = helper.getpaymentlines(project.WO_Number).Count, // Total senza filtri
+                    recordsFiltered = totalRecords, // Total con filtri
+                    data = formattedData
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    draw = draw,
+                    recordsTotal = 0,
+                    recordsFiltered = 0,
+                    data = new List<object>(),
+                    error = ex.Message
+                });
+            }
         }
         [HttpPost]
         public ActionResult Delete(int idProgetto)
@@ -832,14 +960,17 @@ namespace EDMS_Scheduler.Web.Controllers
                     }
                     catch (SoapException sex)
                     {
-                        Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(sex));
-                       
+                        //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(sex));
+                        Logger.Instance.Info("Error : " + sex.Message);
+
                     }
 
                 }
                 catch (SoapException sex)
                 {
-                    Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(sex));
+                    //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(sex));
+                    Logger.Instance.Info("Error : " + sex.Message);
+
                     return Json("KO");
                 }
                 
@@ -850,7 +981,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 return Json("KO");
 
             }
@@ -919,10 +1050,400 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             return View();
         }
+        //NAV-BC connection
+        #region NAV-BC
+        //[HttpPost]
+        //public JsonResult getNavTitlesBC(string query, string type)
+        //{
+        //    // local = Facility == "LV" || Facility == "LV" ? true : local;
+        //    //local = true;
+        //    NAV.BPM_WS ws = new NAV.BPM_WS();
+        //    List<NAVPrjDto> result = new List<NAVPrjDto>();
+        //    projects vs = new projects();
+        //    try
+        //    {
+        //        ws.Credentials = new NetworkCredential("bpm_prod_ws", "3ucEp8PH", "EU");
+        //        //ws.Credentials = new NetworkCredential("bpm_prod_ws", "3ucEp8PH", "EU");
+        //        ws.Timeout = 1000000;
+        //        search s = new search();
+        //        prefix p = new prefix();
+        //        s.contains = new contains[] { new contains { fieldName = type=="TITLE"? "Description" :"No.", Text = new string[] { query } } };
+        //        ws.GetProjectsByPrefix(s, ref vs);
+
+        //        result = vs.project == null ? new List<NAVPrjDto>()
+        //            :
+        //            vs.project.ToList().Select(x => new NAVPrjDto()
+        //            {
+        //                billToCustomerName = x.billToCustomerName,
+        //                billToCustomerNo = x.billToCustomerNo,
+        //                description = x.description,
+        //                description2 = x.description2,
+        //                no = x.no,
+        //                opsDubbingProjectStatus = "",
+        //                projectManager = string.Join("\r\n", x.projectManager.ToList())
+        //                //x.opsDubbingProjectStatus,
+
+
+        //            }).ToList();
+        //        return Json(result);
+
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Logger.Instance.Error("Error getNavTitlesbyPrjnumber " + ex.Message);
+        //        Logger.Instance.Error("Error getNavTitlesbyPrjnumber " + ex.StackTrace);
+        //    }
+
+
+        //    return Json(result, JsonRequestBehavior.AllowGet);
+        //}
+
+        [HttpPost]
+        public JsonResult getTitlesBC(string title, string bccode)
+        {
+            // local = Facility == "LV" || Facility == "LV" ? true : local; 
+            //local = true;
+            BC_PROD.BPM_WS ws = new BC_PROD.BPM_WS();
+            List<NAVPrjDto> result = new List<NAVPrjDto>();
+            projects vs = new projects();
+            try
+            {
+                Logger.Instance.Info("Start getNavTitlesbyPrjnumberBC");
+
+                BCHelper helper = new BCHelper();
+                result = helper.getBCTitles(title, bccode);
+
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error("Error getNavTitlesbyPrjnumber " + ex.Message);
+                Logger.Instance.Error("Error getNavTitlesbyPrjnumber " + ex.StackTrace);
+            }
+
+
+            return Json(result, JsonRequestBehavior.AllowGet);
+        }
+        [HttpPost]
+        public JsonResult getCustomerBC(string query)
+        {
+            BC_PROD.BPM_WS ws = new BC_PROD.BPM_WS();
+            customers vs = new customers();
+
+            List<BCcustomerDto> result = new List<BCcustomerDto>();
+
+            try
+            {
+                BCHelper bcProd = new BCHelper();
+
+                result = bcProd.GetCustomerBC(query);
+
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error("Error getCustomerBC " + ex.Message);
+                Logger.Instance.Error("Error getCustomerBC " + ex.StackTrace);
+            }
+            if (result != null && result.Count() > 0)
+            {
+                Client cust = new Client();
+                var c = result.First();
+                if (!uow.Clienti.Any(x => x.DescrizioneCliente.ToUpper() == c.name.ToUpper()))
+                {
+
+                    //cust.Address = c.address;
+                    //cust.AoRFile = null;
+                    //cust.City = c.city;
+                    //cust.Country = c.country;
+                    //cust.CustomerNo = c.id;
+                    cust.DescrizioneCliente = c.name;
+                   // cust.EMail = string.Empty;
+                    //cust.IdFinalCustomer = null;
+                    //cust.IsActive = true;
+                    //cust.PhoneNo = string.Empty;
+                    uow.Clienti.Add(cust);
+                    uow.Commit();
+                }
+                else
+                {
+                    cust = uow.Clienti.Where(x => x.DescrizioneCliente.ToUpper() == c.name.ToUpper()).First();
+                }
+                //uow.Clienti.AddOrUpdate(cust);
+                //uow.Commit();
+                return Json(new { IdClient = cust.idClient, DescrizioneCliente = cust.DescrizioneCliente });
+            }
+
+            return Json(result, JsonRequestBehavior.AllowGet);
+
+            // return Json(response, JsonRequestBehavior.AllowGet);
+        }
+
+        [HttpPost]
+        public JsonResult getFinalCustomerBC(string query)
+        {
+            if (query == null)
+            {
+                return Json(new { IdClient = (int?)null, DescrizioneCliente = "" });
+            }
+            BC_PROD.BPM_WS ws = new BC_PROD.BPM_WS();
+            customers vs = new customers();
+            try
+            {
+                // ws.Credentials = new NetworkCredential("bpm_prod_ws", "3ucEp8PH", "EU");
+                ws.Credentials = new NetworkCredential("bpm_prod_ws", "3ucEp8PH", "EU");
+                //ws.Credentials = new NetworkCredential("bpm_prod_ws", "3ucEp8PH", "EU");
+
+                ws.Timeout = 1000000;
+
+                search s = new search();
+                prefix p = new prefix();
+
+                s.contains = new contains[] { new contains { fieldName = "Name", Text = new string[] { query } } };
+
+                //s.contains = new contains[] { new contains { fieldName = "Description", Text = new string[] { query } }};
+                ws.getCustomerByPrefix(s, ref vs);
+
+                if (vs.customer != null)
+                {
+                    var c = vs.customer.ToList().First();
+
+                    return Json(new { IdClient = 0, DescrizioneCliente = vs.customer.First().name });
+                }
+                else
+                {
+                    return Json(new { IdClient = 0, DescrizioneCliente = string.Empty });
+
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error("Error getFinalCustomerBC " + ex.Message);
+                Logger.Instance.Error("Error getFinalCustomerBC " + ex.StackTrace);
+            }
+
+            return Json(vs.customer != null ? vs.customer.ToList() : new List<customer>(), JsonRequestBehavior.AllowGet);
+            // return Json(response, JsonRequestBehavior.AllowGet);
+        }
+        
+
+        //[HttpPost]
+        //public JsonResult getNavTitlesBC(string query, bool local)
+        //{
+        //    // local = Facility == "LV" || Facility == "LV" ? true : local;
+        //    //local = true;
+        //    BC_PROD.BPM_WS ws = new BC_PROD.BPM_WS();
+        //    List<NAVPrjDto> result = new List<NAVPrjDto>();
+        //    projects vs = new projects(); 
+          
+        //    try
+        //    {
+                
+
+        //        result = getBCTitles(query, "");
+
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Logger.Instance.Error("Error getNavTitlesbyPrjnumber " + ex.Message);
+        //        Logger.Instance.Error("Error getNavTitlesbyPrjnumber " + ex.StackTrace);
+        //    }
+
+
+        //    return Json(result, JsonRequestBehavior.AllowGet);
+        //}
+
+        #endregion
 
 
 
     }
 
+    public class PlinesDTO
+    {
+        public string projectNo { get; set; }
+
+        public string code { get; set; }
+
+        public string description { get; set; }
+
+        public string currencyCode { get; set; }
+
+        public string amount { get; set; }
+
+        public string amountLCY { get; set; }
+
+        public string paymentType { get; set; }
+
+        public string posted { get; set; }
+
+        public string planInvoiceDate { get; set; }
+
+        public string taskCode { get; set; }
+
+        public string customerNo { get; set; }
+
+        public string readyToInvoice { get; set; }
+
+        public string cmComments { get; set; }
+
+        public string poStatus { get; set; }
+
+        public string plannedDeliveryDate { get; set; }
+
+        public string createdDate { get; set; }
+
+        public string unitPrice { get; set; }
+
+        public string service { get; set; }
+
+        public string[] description2 { get; set; }
+
+        public string[] projectManager { get; set; }
+
+        public string[] projectDescription2 { get; set; }
+
+        public string[] projectLanguageCode { get; set; }
+
+        public string[] personResponsible { get; set; }
+
+        public string[] projectDescription { get; set; }
+    }
+    public class NAVPrjDto
+    {
+
+
+        private string noField;
+
+        private string descriptionField;
+
+        private string description2Field;
+
+        private string billToCustomerNoField;
+
+        private string billToCustomerNameField;
+
+        private string projectManagerField;
+
+        private string finalCustomerNameField;
+
+        private string opsDubbingProjectStatusField;
+
+        /// <remarks/>
+        public string no
+        {
+            get
+            {
+                return this.noField;
+            }
+            set
+            {
+                this.noField = value;
+            }
+        }
+
+        /// <remarks/>
+        public string description
+        {
+            get
+            {
+                return this.descriptionField;
+            }
+            set
+            {
+                this.descriptionField = value;
+            }
+        }
+
+        /// <remarks/>
+        public string description2
+        {
+            get
+            {
+                return this.description2Field;
+            }
+            set
+            {
+                this.description2Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public string billToCustomerNo
+        {
+            get
+            {
+                return this.billToCustomerNoField;
+            }
+            set
+            {
+                this.billToCustomerNoField = value;
+            }
+        }
+
+        /// <remarks/>
+        public string billToCustomerName
+        {
+            get
+            {
+                return this.billToCustomerNameField;
+            }
+            set
+            {
+                this.billToCustomerNameField = value;
+            }
+        }
+
+        /// <remarks/>
+        public string projectManager
+        {
+            get
+            {
+                return this.projectManagerField;
+            }
+            set
+            {
+                this.projectManagerField = value;
+            }
+        }
+
+        /// <remarks/>
+        public string finalCustomerName
+        {
+            get
+            {
+                return this.finalCustomerNameField;
+            }
+            set
+            {
+                this.finalCustomerNameField = value;
+            }
+        }
+
+        /// <remarks/>
+        public string opsDubbingProjectStatus
+        {
+            get
+            {
+                return this.opsDubbingProjectStatusField;
+            }
+            set
+            {
+                this.opsDubbingProjectStatusField = value;
+            }
+        }
+    }
+
+    public class BCcustomerDto
+    {
+
+        public string id { get; set; }
+        public string name { get; set; }
+        public string searchname { get; set; }
+        public string city { get; set; }
+        public string country { get; set; }
+        public string postCode { get; set; }
+        public string address { get; set; }
+        public string address2 { get; set; }
+
+    }
 
 }

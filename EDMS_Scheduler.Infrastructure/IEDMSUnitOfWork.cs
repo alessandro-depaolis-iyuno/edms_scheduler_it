@@ -43,5 +43,14 @@ namespace EDMS_Scheduler.Infrastructure
         
         DbSet<TranfserDetailHistory> TranfserDetailHistory { get; set; }
 
+        DbSet<Supplier> Suppliers { get; set; }
+        DbSet<Category> Categories { get; set; }
+        DbSet<Product> Products { get; set; }
+        DbSet<Warehouse> Warehouses { get; set; }
+        DbSet<ProductStock> ProductStocks { get; set; }
+        DbSet<Order> Orders { get; set; }
+        DbSet<OrderDetail> OrderDetails { get; set; }
+        DbSet<WarehouseMovement> WarehouseMovements { get; set; }
+
     }
 }
