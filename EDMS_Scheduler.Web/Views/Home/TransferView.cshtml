@@ -15,6 +15,7 @@
 <link href="~/Content/DataTables/extensions/FixedHeader/css/fixedHeader.dataTables.css" rel="stylesheet" />
 <link href="~/Content/DataTables/extensions/Buttons/css/buttons.dataTables.css" rel="stylesheet" />
 <link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
+<link href="~/Content/css/select2.css" rel="stylesheet" />
 <style>
     td.details-control {
         text-align: center;
@@ -97,7 +98,7 @@
         width: 350px !important;
         /*width: calc(65% - 140px) !important;*/
     }
-  
+
 
     .action-buttons-container {
         display: flex !important;
@@ -111,15 +112,15 @@
         margin: 0 !important;
     }
 
-    .action-buttons-container .btn {
-        padding: 2px 4px !important;
-        margin: 0 1px !important;
-        font-size: 11px !important; /* Slightly smaller font size */
-    }
-
-        .action-buttons-container .btn i {
-            font-size: 11px !important; /* Smaller icons */
+        .action-buttons-container .btn {
+            padding: 2px 4px !important;
+            margin: 0 1px !important;
+            font-size: 11px !important; /* Slightly smaller font size */
         }
+
+            .action-buttons-container .btn i {
+                font-size: 11px !important; /* Smaller icons */
+            }
 
     .column-actions {
         white-space: nowrap !important;
@@ -162,13 +163,15 @@
     .column-status {
         width: 100px !important;
     }
+
     .column-specialist {
         width: 120px !important;
     }
+
     .column-datetime {
         width: 120px !important;
     }
-   
+
     /* Questa è una classe per celle con testo molto lungo */
     .wrap-text {
         overflow-wrap: break-word;
@@ -235,22 +238,6 @@
         </div>
         <div class="panel-body" style="padding: 5px;">
             <div class="row no-gutter">
-                <!-- Data -->
-                <div class="col-sm-4" style="padding: 0 3px;">
-                    <label class="control-label" style="margin: 0; font-size: 12px;"><b>Date:</b></label>
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-addon" style="padding: 5px;">
-                            <i class="glyphicon glyphicon-calendar"></i>
-                        </span>
-                        <input type="text" id="dateFilter" class="form-control input-sm datepicker">
-                        <div class="input-group-btn pull-left">
-                            <button class="btn btn-default btn-sm" type="button" id="clearDateFilter">
-                                <i class="glyphicon glyphicon-remove"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Stato -->
                 <!--<div class="col-sm-3" style="padding: 0 3px;">
                     <label class="control-label" style="margin: 0; font-size: 12px;">Stato:</label>
@@ -272,7 +259,42 @@
                         </span>
                     </div>
                 </div>-->
+                <!-- Data -->
 
+                <div class="col-sm-5" style="padding: 0 3px;">
+                    <div class="row no-gutter">
+                        <div class="col-xs-5">
+                            <label for="dateFrom" class="control-label" style="margin: 0; font-size: 12px;"><b>Date From:</b></label>
+
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-addon" style="padding: 5px;">
+                                    <i class="glyphicon glyphicon-calendar"></i>
+                                </span>
+                                <input style="width:180px !important;" type="text" id="dateFrom" class="form-control input-sm datepicker" placeholder="DD/MM/YYYY">
+                                <div class="input-group-btn pull-left">
+                                    <button class="btn btn-default btn-sm" type="button" id="clearDateFrom">
+                                        <i class="glyphicon glyphicon-remove"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xs-5">
+                            <label for="dateTo" class="control-label" style="margin: 0; font-size: 12px;"><b>Date To:</b></label>
+
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-addon" style="padding: 5px;">
+                                    <i class="glyphicon glyphicon-calendar"></i>
+                                </span>
+                                <input type="text" style="width:180px !important;" id="dateTo" class="form-control input-sm datepicker" placeholder="DD/MM/YYYY">
+                                <div class="input-group-btn pull-left">
+                                    <button class="btn btn-default btn-sm" type="button" id="clearDateTo">
+                                        <i class="glyphicon glyphicon-remove"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <!-- Titolo progetto -->
                 <div class="col-sm-5" style="padding: 0 3px;">
                     <label class="control-label" style="margin: 0; font-size: 12px;"><b>Project:</b></label>
@@ -288,7 +310,13 @@
                         </span>
                     </div>
                 </div>
-                <div class="col-md-3 text-right ">
+                <!-- Transfer Specialist progetto -->
+                <div class="col-sm-2" style="padding: 0 3px;">
+                    <label class="control-label" style="margin: 0; font-size: 12px;"><b>Transfer Specialist:</b></label>
+                    <select id="specialistfilter"></select>
+
+                </div>
+                <div class="col-md-2 text-right ">
                     <br />
                     <button class="btn btn-primary btn-sm" type="button" id="applyAllFilters">Apply Filters</button>
                     <button class="btn btn-danger btn-sm" type="button" id="removeAllFilters">
@@ -315,6 +343,7 @@
                         <th class="column-expand"></th>
                         <th>ID</th>
                         <th class="column-title">Title</th>
+                        <th class="column-title">Security Title</th>
                         <th class="column-date">Date</th>
                         <th class="column-status">Status</th>
                         <th class="column-progress">Progress</th>
@@ -346,46 +375,98 @@
 <script src="~/Scripts/DataTables/extensions/Buttons/js/dataTables.buttons.js"></script>
 <script src="~/Scripts/DataTables/extensions/Buttons/js/buttons.html5.js"></script>
 <script src="~/Scripts/DataTables/extensions/JSZip/jszip.js"></script>
+
+<script src="~/Scripts/select2.js"></script>
 <script>
+    var table = "";
     $(document).ready(function () {
+            $("#specialistfilter").select2({
+                placeholder: "Select a specialist",
+                allowClear: true,
+                width: '100%',
+                ajax: {
+                    url: '@Url.Action("GetTransferSpecialist", "Home")' ,//'/yourController/GetTransferSpecialist', // URL del tuo endpoint che restituisce il JsonResult
+                    dataType: 'json',
+                    type: 'POST',
+                    delay: 250, // Ritardo prima di inviare la richiesta mentre l'utente digita
+                    data: function (params) {
+                        return {
+                            searchTerm: params.term, // Termine di ricerca inserito dall'utente
+                            page: params.page || 1
+                        };
+                    },
+                    processResults: function (data, params) {
+                        params.page = params.page || 1;
+
+                        // Trasforma i dati nel formato richiesto da Select2
+                        return {
+                            results: $.map(data, function (item) {
+                                return {
+                                    id: item.id,
+                                    text: item.username
+                                };
+                            }),
+                            pagination: {
+                                more: (params.page * 30) < data.length // Esempio di paginazione
+                            }
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 0 // Puoi impostarlo a un valore maggiore per richiedere più caratteri prima di cercare
+            });
+
         var table = "";
         // Inizializza datepicker
+
         $('.datepicker').datepicker({
-            format: 'yyyy-mm-dd',
+            format: 'dd/mm/yyyy',  // Changed format to DD/MM/YYYY
             autoclose: true,
             todayHighlight: true
-        });//.datepicker("setDate", new Date());
+        });
+        // Clear date from button
+        $('#clearDateFrom').click(function () {
+            $('#dateFrom').datepicker('setDate', null);
+           // updateAjaxData();  // Update the table after clearing
+        });
 
+        // Clear date to button
+        $('#clearDateTo').click(function () {
+            $('#dateTo').datepicker('setDate', null);
+            //updateAjaxData();  // Update the table after clearing
+        });
         // Nel gestore del filtro, puoi recuperare l'ID selezionato
+        //$('#applyAllFilters').click(function () {
+        //    // Aggiorna i parametri della richiesta ajax
+        //    updateAjaxData();
+        //    // Reload the table
+        //    table.ajax.reload();
+
+        //});
+        // Filter buttons event handlers
         $('#applyAllFilters').click(function () {
-            // Aggiorna i parametri della richiesta ajax
-
-            table.settings()[0].ajax.data = function (d) {
-                return {
-                    date: $('#dateFilter').val(),
-                    projectId:  $('#titleFilter').data('selected-id')
-                };
-            };
-
-            // Quindi ricarica i dati
             table.ajax.reload();
         });
+        function updateAjaxData() {
+            table.settings()[0].ajax.data = function (d) {
+                return {
+                    dateFrom: moment($('#dateFrom').val(),"DD/MM/YYYY").format("YYYY-MM-DD"),
+                    dateTo: moment($('#dateTo').val(), "DD/MM/YYYY").format("YYYY-MM-DD"),
+                    projectId: $('#titleFilter').data('selected-id'),
+                    transferspecialistid: $("#specialistfilter").val()
+                };
+            };
+            table.ajax.reload();
+        }
         // Funzione per cancellare il filtro del titolo
         $('#clearTitleFilter').click(function () {
             // Resetta il campo di input
             $('#titleFilter').val('');
             // Rimuovi l'ID del progetto selezionato
             $('#titleFilter').removeData('selected-id');
-
+            //updateAjaxData();
             // Aggiorna i parametri della richiesta
-            table.settings()[0].ajax.data = function (d) {
-                return {
-                    date: $('#dateFilter').val(),
-                    projectId: null
-                };
-            };
-
-            // Ricarica la tabella
+                        // Ricarica la tabella
             table.ajax.reload();
         });
 
@@ -395,35 +476,25 @@
             $('#dateFilter').datepicker('setDate', null);
 
             // Aggiorna i parametri della richiesta
-            table.settings()[0].ajax.data = function (d) {
-                return {
-                    date: null,
-                    projectId: $('#titleFilter').data('selected-id')
-                };
-            };
-
+           // updateAjaxData();
+            // Aggiorna i parametri della richiesta
             // Ricarica la tabella
             table.ajax.reload();
         });
-
-        // Funzione per rimuovere tutti i filtri
         $('#removeAllFilters').click(function () {
-            // Resetta tutti i campi di input
+            // Reset all input fields
             $('#titleFilter').val('');
             $('#titleFilter').removeData('selected-id');
-            $('#dateFilter').datepicker('setDate', null);
+            $('#dateFrom').datepicker('setDate', null);
+            $('#dateTo').datepicker('setDate', null);
+            $("#specialistfilter").val(null).trigger('change');
 
-            // Aggiorna i parametri della richiesta rimuovendo tutti i filtri
-            table.settings()[0].ajax.data = function (d) {
-                return {
-                    date: null,
-                    projectId: null
-                };
-            };
-
+           // updateAjaxData();
+            // Aggiorna i parametri della richiesta
             // Ricarica la tabella
             table.ajax.reload();
         });
+
         $('#titleFilter').typeahead({
             source: function(query, process) {
                 return $.ajax({
@@ -489,9 +560,313 @@
             $('#error-container').hide();
         }
 
+        // Aggiungere prima dell'inizializzazione di DataTables
+        $.fn.dataTable.ext.type.order['date-euro-pre'] = function (data) {
+            // Per ordinare correttamente, converte le date DD/MM/YYYY in timestamp
+            if (data === null || data === '' || data === undefined) return -Infinity;
 
+            var parts = data.split('/');
+            // Converte da DD/MM/YYYY a YYYY-MM-DD per l'ordinamento
+            return parts.length === 3 ?
+                new Date(parts[2], parts[1] - 1, parts[0]).getTime() :
+                -Infinity;
+        };
+        // Prima dell'inizializzazione DataTables, aggiungi questa definizione di ordinamento personalizzato
+        $.fn.dataTable.ext.type.order['title-string-pre'] = function (data) {
+            // Converti tutto in minuscolo per ordinamento case-insensitive
+            var string = data.toString().toLowerCase();
 
-        table = $('#mygrid').DataTable({
+            // Normalizza il testo per l'ordinamento
+            // Prima rimuovi eventuali HTML
+            string = string.replace(/<.*?>/g, '');
+
+            // Converte numeri in episodi in un formato che può essere ordinato correttamente
+            // Ad esempio, E101 diventa E0101 per garantire un ordinamento corretto
+            string = string.replace(/e(\d+)/gi, function (match, number) {
+                return 'e' + ('0000' + number).slice(-4);
+            });
+
+            // Gestisce formati con intervalli di episodi (E101-103)
+            string = string.replace(/e(\d+)-(\d+)/gi, function (match, firstNum, secondNum) {
+                return 'e' + ('0000' + firstNum).slice(-4) + '-' + ('0000' + secondNum).slice(-4);
+            });
+
+            // Normalizza i numeri di episodio nei titoli
+            string = string.replace(/ep\.(\d+)-(\d+)/gi, function (match, firstNum, secondNum) {
+                return 'ep.' + ('0000' + firstNum).slice(-4) + '-' + ('0000' + secondNum).slice(-4);
+            });
+
+            return string;
+        };
+        // Initialize the DataTable with server-side processing
+// Initialize the DataTable with server-side processing
+  table = $('#mygrid').DataTable({
+    processing: true,
+    serverSide: true, // Enable server-side processing
+    autoWidth: false,
+
+      //dom: "<'row'<'col-md-6'B><'col-md-9 text-right'l>><'row'<'col-sm-12'tr>><'row'<'col-sm-12'ip>>",
+      dom: "<'row'<'col-md-6'B><'col-md-6 text-right'l>><'row'<'col-sm-12'tr>><'row'<'col-sm-12'ip>>",
+      lengthMenu: [[10, 20, 40, 60, 80, 100, -1], [10, 20, 40, 60, 80, 100, "ALL"]],
+      pageLength: 20, // Default value
+    ajax: {
+        url: '@Url.Action("ServerSideSearchAction", "Home")',
+        type: 'POST',
+        data: function(d) {
+            // The default DataTables request already includes all needed parameters:
+            // draw, start, length, search, order, columns
+            // Just add our custom filters
+            var formattedDateF = moment($('#dateFrom').val(), "DD/MM/YYYY");
+            var formattedDateT = moment($('#dateTo').val(), "DD/MM/YYYY");
+            d.dateFrom = formattedDateF.isValid() ? formattedDateF.format("YYYY-MM-DD") : null;
+            d.dateTo = formattedDateT.isValid() ? formattedDateT.format("YYYY-MM-DD") : null;
+            d.projectId = $('#titleFilter').data('selected-id');
+            d.transferspecialistid = $("#specialistfilter").val();
+
+            return d;
+        },
+        dataSrc: function(json) {
+            console.log("Data received:", json);
+
+            if (!json || !json.data) {
+                return [];
+            }
+            if (json.error) {
+                showError('Error from server: ' + json.error);
+                return [];
+            }
+            hideError();
+
+            // Return the 'data' array from the JSON response
+            return json.data;
+        },
+        beforeSend: function() {
+            showLoading();
+            hideError();
+        },
+        complete: function() {
+            hideLoading();
+        },
+        error: function(xhr, status, error) {
+            hideLoading();
+            console.error("AJAX Error:", status, error);
+            showError('Server communication error: ' + error);
+        }
+    },
+    columns: [
+        {
+            className: 'details-control column-expand',
+            orderable: false,
+            data: null,
+            defaultContent: '<i class="glyphicon glyphicon-chevron-right"></i>',
+            width: '40px'
+        },
+        { data: "Id", visible: false },
+        {
+            data: "Title",
+            className: 'column-title',
+            render: function(data) {
+                return '<div class="wrap-text">' + (data || '') + '</div>';
+            },
+            type: 'title-string-pre'
+        },
+        {
+            data: "SecurityTitle",
+            className: 'column-title',
+            render: function (data) {
+                return '<div class="wrap-text">' + (data || '') + '</div>';
+            },
+            type: 'title-string-pre'
+        },
+        {
+            data: "Start",
+            className: 'column-date',
+            render: function(data) {
+                return moment(data).format('DD/MM/YYYY');
+            },
+            type: 'date-euro',
+            orderData: 3
+        },
+        {
+            data: "Status",
+            className: 'column-status',
+            render: function(data) {
+                var statusClass = '';
+                var statusText = data;
+
+                switch(data) {
+                    case 'ToDo':
+                        statusClass = 'label-default';
+                        break;
+                    case 'InProgress':
+                        statusClass = 'label-primary';
+                        break;
+                    case 'OnHold':
+                        statusClass = 'label-warning';
+                        break;
+                    case 'Done':
+                        statusClass = 'label-success';
+                        break;
+                }
+
+                return '<span class="label ' + statusClass + '">' + statusText + '</span>';
+            }
+        },
+        {
+            data: "Progress",
+            className: 'column-progress',
+            render: function(data) {
+                return '<div class="progress" style="margin-bottom: 0;">' +
+                       '<div class="progress-bar progress-bar-success" role="progressbar" ' +
+                       'aria-valuenow="' + data + '" aria-valuemin="0" aria-valuemax="100" ' +
+                       'style="width: ' + data + '%;">' +
+                       data + '%</div></div>';
+            }
+        },
+        {
+            data: "Specialists",
+            className: 'column-specialist',
+            render: function(data) {
+                return '<div class="wrap-text">' + (data || '') + '</div>';
+            }
+        },
+        {
+            data: "Note",
+            className: 'column-note',
+            render: function(data) {
+                return '<div class="wrap-text">' + (data || '') + '</div>';
+            }
+        },
+        {
+            className: 'column-actions p-0',
+            orderable: false,
+            data: null,
+        }
+    ],
+    // Initial sort order
+    order: [[4, 'asc']],
+    colReorder: false,
+    columnDefs: [
+        { width: "40px", targets: 0 },
+        { width: "35%", targets: 3 },
+        { width: "100px", targets: 4 },
+        { width: "100px", targets: 5 },
+        { width: "120px", targets: 6 },
+        { width: "120px", targets: 7 },
+        { width: "350px", targets: 8 },
+        { width: "85px", targets: 9 },
+        {
+            width: "70px",
+            targets: 9,
+            data: null,
+            className: 'column-actions p-0',
+            render: function (data, type, row) {
+                if (type !== 'display') return '';
+                var detailid = data.Id;
+                var html = '<div class="action-buttons-container">';
+                switch (data.WObtns.toLowerCase()) {
+                    case 'todo':
+                        html += '<button class="btn btn-primary btn-xs change-allstatus" data-idmain="' + detailid + '" data-id="' + detailid + '" data-status="ToDo"><i class="glyphicon glyphicon-play"></i></button>';
+                        break;
+                    case 'inprogress':
+                        html += '<button class="btn btn-warning btn-xs change-allstatus" data-idmain="' + detailid + '"  data-id="' + detailid + '" data-status="InProgress"><i class="glyphicon glyphicon-pause"></i></button>';
+                        html += '<button class="btn btn-danger btn-xs change-allstatus" data-idmain="' + detailid + '"  data-id="' + detailid + '" data-status="InProgress"><i class="glyphicon glyphicon-stop"></i></button>';
+                        break;
+                    case 'onhold':
+                        html += '<button class="btn btn-primary btn-xs change-allstatus" data-idmain="' + detailid + '"  data-id="' + detailid + '" data-status="OnHold"><i class="glyphicon glyphicon-play"></i></button>';
+                        break;
+                    case 'done':
+                        html += '<button class="btn btn-success btn-xs disabled"><i class="glyphicon glyphicon-ok"></i></button>';
+                        break;
+                }
+                html += '</div>';
+                return html;
+            }
+        },
+        {
+            targets: 4,
+            orderData: 4,
+            type: 'date'
+        }
+    ],
+    language: {
+        processing: "Processing...",
+        search: "Search:",
+        lengthMenu: "View _MENU_ items",
+        info: "Showing _START_ to _END_ of _TOTAL_ items",
+        infoEmpty: "0 items",
+        infoFiltered: "(Filtered from _MAX_ total items)",
+        infoPostFix: "",
+        loadingRecords: "Loading...",
+        zeroRecords: "No results.",
+        emptyTable: "No data.",
+        paginate: {
+            first: "First",
+            previous: "Previous",
+            next: "Next",
+            last: "Last"
+        }
+    },
+    //dom: 'Bfrtip',
+    buttons: [
+        {
+            extend: 'excel',
+            text: '<i class="glyphicon glyphicon-file"></i> Excel',
+            className: 'btn btn-success btn-sm'
+        },
+        {
+            extend: 'pdf',
+            text: '<i class="glyphicon glyphicon-file"></i> PDF',
+            className: 'btn btn-danger btn-sm'
+        }
+    ],
+    drawCallback: function() {
+        // Force column widths after each table draw
+        $('.column-expand').css('width', '40px');
+        $('.column-title').css('width', '35%');
+        $('.column-date').css('width', '100px');
+        $('.column-status').css('width', '100px');
+        $('.column-progress').css('width', '120px');
+        $('.column-specialist').css('width', '120px');
+        $('.column-note').css('width', '350px');
+        $('.column-actions').css('width', '70px');
+
+        // Apply additional styling to make buttons fit
+        $('.action-buttons-container').css({
+            'display': 'flex',
+            'flex-direction': 'row',
+            'justify-content': 'flex-start',
+            'white-space': 'nowrap',
+            'width': '70px',
+            'padding': '0',
+            'margin': '0'
+        });
+
+        $('.action-buttons-container .btn').css({
+            'padding': '2px 4px',
+            'margin': '0 1px',
+            'font-size': '11px'
+        });
+
+        $('.action-buttons-container .btn i').css({
+            'font-size': '11px'
+        });
+
+        // Add data-parent-id attribute to each row
+        var api = this.api();
+        $('#mygrid tbody tr').each(function (index) {
+            var rowData = api.row(index).data();
+            if (rowData) {
+                $(this).attr('data-parent-id', rowData.Id);
+            }
+        });
+    }
+  }).on("draw.dt", function () {
+      $("#mygrid_filter").hide();
+
+  });
+
+        @*table = $('#mygrid').DataTable({
             processing: true,
             autoWidth: false,
             ajax: {
@@ -499,8 +874,10 @@
                 type: 'POST',
                 data: function(d) {
                     return {
-                        date: $('#dateFilter').val(),
-                        projectId: $('#titleFilter').data('selected-id')
+                        dateFrom: $('#dateFrom').val(),
+                        dateTo: $('#dateTo').val(),
+                        projectId: $('#titleFilter').data('selected-id'),
+                        transferspecialistid: $("#specialistfilter").val()
                     };
                 },
                 dataSrc: function(json) {
@@ -542,7 +919,8 @@
                     className: 'column-title',
                     render: function(data) {
                         return '<div class="wrap-text">' + (data || '') + '</div>';
-                    }
+                    },
+                    type: 'title-string-pre'
                 },
                 {
                     data: "Start",
@@ -550,7 +928,9 @@
                     render: function(data) {
                         return moment(data).format('DD/MM/YYYY');
                     },
-                    type: 'date'
+                    //type: 'date'
+                    type: 'date-euro',
+                    orderData: 3 // indice della colonna su cui basare l'ordinamento
                 },
                 {
                     data: "Status",
@@ -616,7 +996,7 @@
                 { width: "35%", targets: 2 },   // title column
                 { width: "100px", targets: 3 }, // date column
                 { width: "100px", targets: 4 }, // status column
-                { width: "120px", targets: 5 }, // progress column  
+                { width: "120px", targets: 5 }, // progress column
                 { width: "120px", targets: 6 }, // specialists column
                 { width: "350px", targets: 7 }, // note column
                 { width: "85px", targets: 8 },  // action buttons column - give it enough width
@@ -744,7 +1124,7 @@
                     }
                 });
             }
-        });
+        });*@
         // Add event handler for status change buttons
         $('#mygrid').on('click', '.change-allstatus', function () {
             var buttonId = $(this).data('id');
@@ -772,7 +1152,7 @@
         function changeStatusAll(myobject,id, currentStatus, newStatus) {
             // Show loading indicator
             var myrow = myobject.closest("tr");
-            
+
              showLoading();
             // Make AJAX call to controller
             $.ajax({
@@ -852,7 +1232,7 @@
                                 }
                             }
 
-                           
+
                         }
                         // Trova la riga padre nella tabella principale
                         var $parentRow = myrow;
@@ -915,7 +1295,7 @@
                       //if (response.success) {
                       //    // 1. Trova e aggiorna la riga nella tabella di dettaglio
                       //    var $childRow = myrow.next("tr") ;// myobject.closest $('[data-id="' + id + '"]').closest('tr');
-                          
+
                       //    if ($childRow.closest('table') && $childRow.closest('table').is(":visible")) {
                       //        var childTable = $childRow.closest('table').DataTable();
 
@@ -1256,7 +1636,7 @@
                         if (doneCount === totalCount) {
                             parentData.Status = 'Done';
                             parentData.WObtns = 'Done';
-                            
+
                         } else if (inProgressCount > 0) {
                             parentData.Status = 'InProgress';
                             parentData.WObtns = 'InProgress';

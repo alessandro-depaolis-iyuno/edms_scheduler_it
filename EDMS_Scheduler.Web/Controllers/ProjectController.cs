@@ -1,13 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Web;
-using System.Web.Mvc;
-using DotNetOpenAuth.Messaging;
+﻿using DotNetOpenAuth.Messaging;
 using EDMS_Scheduler.Infrastructure;
 using EDMS_Scheduler.Model;
-
+using EDMS_Scheduler.Web.BC_PROD;
+ 
+using EDMS_Scheduler.Web.GetResourcesFromEDMS;
+using EDMS_Scheduler.Web.Infrastructure;
+using EDMS_Scheduler.Web.Models;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
+using System;
+using System.Collections.Generic;
+using System.Configuration;
 using System.Data;
 using System.Data.Entity;
 using System.Data.Entity.Core;
@@ -15,21 +18,18 @@ using System.Data.Entity.Migrations;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Web;
+using System.Web.Mvc;
 using System.Web.Script.Serialization;
 using System.Web.Services.Protocols;
-using EDMS_Scheduler.Web.Models;
-using EDMS_Scheduler.Web.GetResourcesFromEDMS;
-using Web.UpdateProjectEDMS;
 //using Message = Web.Models.Message;
 using Web.Infrastructure;
-using OfficeOpenXml;
-using OfficeOpenXml.Style;
+using Web.UpdateProjectEDMS;
 using UpdateProjectSoap = EDMS_Scheduler.Web.UpdateProjectMilan.UpdateProjectSoap;
-using System.Threading.Tasks;
-using System.Net;
-using EDMS_Scheduler.Web.BC_PROD;
-using EDMS_Scheduler.Web.Infrastructure;
-using System.Net.Http;
 
 namespace EDMS_Scheduler.Web.Controllers
 {
@@ -286,26 +286,26 @@ namespace EDMS_Scheduler.Web.Controllers
             //return Json(response, JsonRequestBehavior.AllowGet);
         }
 
-        public ActionResult WoList(int idProgetto)
-        {
+        //public ActionResult OldWoList(int idProgetto)
+        //{
 
-            var wos = uow.TimeLines.Where(x => x.idProgetto == idProgetto).Include(x => x.Stato).Include(x => x.Progetto).Include(x => x.Risorsa).Include(x => x.Laboratorio).OrderBy(x => x.StartDate).ToList();
+        //    var wos = uow.TimeLines.Where(x => x.idProgetto == idProgetto).Include(x => x.Stato).Include(x => x.Progetto).Include(x => x.Risorsa).Include(x => x.Laboratorio).OrderBy(x => x.StartDate).ToList();
 
 
 
-            var response = wos.Select(x => new WOListModel()
-            {
-                Id = x.idTimeLine,
-                startdate = x.StartDate,
-                enddate = x.EndDate,
-                resource = x.Risorsa != null ? x.Risorsa.Cognome + " " + x.Risorsa.Nome : "N.A.",
-                director = x.Progetto.Director,
-                status = x.Deleted?"DELETED": x.Stato.Descrizione,
-                laboratory = x.Laboratorio.Descrizione
+        //    var response = wos.Select(x => new WOListModel()
+        //    {
+        //        Id = x.idTimeLine,
+        //        startdate = x.StartDate,
+        //        enddate = x.EndDate,
+        //        resource = x.Risorsa != null ? x.Risorsa.Cognome + " " + x.Risorsa.Nome : "N.A.",
+        //        director = x.Progetto.Director,
+        //        status = x.Deleted?"DELETED": x.Stato.Descrizione,
+        //        laboratory = x.Laboratorio.Descrizione
 
-            }).ToList();
-            return View(response.ToList());
-        }
+        //    }).ToList();
+        //    return View(response.ToList());
+        //}
 
 
         
@@ -725,28 +725,44 @@ namespace EDMS_Scheduler.Web.Controllers
         {
             List<PrjViewModel> prjs = new List<PrjViewModel>();
             GridViewModel g = new GridViewModel();
-            var projects = uow.Progetti;//.Where(p=>p.IsActive);
-            var query = from p in projects.OrderBy(p => p.Titolo)
-                        select
-                            new PrjViewModel
-                            {
-                                Id = p.idProgetto,
-                                Titolo = p.Titolo,
-                                //   Laboratorio = p.Laboratorio.Descrizione,
-                                Ciente = p.Cliente.DescrizioneCliente,
-                                Director = p.Director,
-                                WO_Number = p.WO_Number,
-                                Active = p.IsActive,
-                                StartDate = uow.TimeLines.Where(t => t.idProgetto == p.idProgetto).OrderBy(t => t.StartDate).Select(t => t.StartDate).Take(1).FirstOrDefault(),
-                                EndDate = uow.TimeLines.Where(t => t.idProgetto == p.idProgetto).OrderByDescending(t => t.EndDate).Select(t => t.EndDate).Take(1).FirstOrDefault(),
-                                CreationDate = p.CreationDate,
-                                UserCreation = p.UserCreation.UserName,
-                                IsClosed = p.Is_Closed,
-                                Office = p.Office.Description.ToUpper()
+            var projects = uow.Progetti.AsNoTracking().Select(p => new PrjViewModel
+            {
+                Id = p.idProgetto,
+                Titolo = p.Titolo,
+                //   Laboratorio = p.Laboratorio.Descrizione,
+                Ciente = p.Cliente.DescrizioneCliente,
+                Director = p.Director,
+                WO_Number = p.WO_Number,
+                Active = p.IsActive,
+                StartDate = uow.TimeLines.Where(t => t.idProgetto == p.idProgetto).OrderBy(t => t.StartDate).Select(t => t.StartDate).Take(1).FirstOrDefault(),
+                EndDate = uow.TimeLines.Where(t => t.idProgetto == p.idProgetto).OrderByDescending(t => t.EndDate).Select(t => t.EndDate).Take(1).FirstOrDefault(),
+                CreationDate = p.CreationDate,
+                UserCreation = p.UserCreation.UserName,
+                IsClosed = p.Is_Closed,
+                Office = p.Office.Description.ToUpper()
 
-                            };
-            IEnumerable<PrjViewModel> lista = query.ToList();
-            g.prjList = lista;
+            }).ToList(); //.Where(p=>p.IsActive);
+            //var query = from p in projects.OrderBy(p => p.Titolo)
+            //            select
+            //                new PrjViewModel
+            //                {
+            //                    Id = p.idProgetto,
+            //                    Titolo = p.Titolo,
+            //                    //   Laboratorio = p.Laboratorio.Descrizione,
+            //                    Ciente = p.Cliente.DescrizioneCliente,
+            //                    Director = p.Director,
+            //                    WO_Number = p.WO_Number,
+            //                    Active = p.IsActive,
+            //                    StartDate = uow.TimeLines.Where(t => t.idProgetto == p.idProgetto).OrderBy(t => t.StartDate).Select(t => t.StartDate).Take(1).FirstOrDefault(),
+            //                    EndDate = uow.TimeLines.Where(t => t.idProgetto == p.idProgetto).OrderByDescending(t => t.EndDate).Select(t => t.EndDate).Take(1).FirstOrDefault(),
+            //                    CreationDate = p.CreationDate,
+            //                    UserCreation = p.UserCreation.UserName,
+            //                    IsClosed = p.Is_Closed,
+            //                    Office = p.Office.Description.ToUpper()
+
+            //                };
+            //IEnumerable<PrjViewModel> lista = query.ToList();
+            g.prjList = projects;
             return View(g);
         }
 
@@ -1223,7 +1239,7 @@ namespace EDMS_Scheduler.Web.Controllers
             return Json(vs.customer != null ? vs.customer.ToList() : new List<customer>(), JsonRequestBehavior.AllowGet);
             // return Json(response, JsonRequestBehavior.AllowGet);
         }
-        
+
 
         //[HttpPost]
         //public JsonResult getNavTitlesBC(string query, bool local)
@@ -1233,10 +1249,10 @@ namespace EDMS_Scheduler.Web.Controllers
         //    BC_PROD.BPM_WS ws = new BC_PROD.BPM_WS();
         //    List<NAVPrjDto> result = new List<NAVPrjDto>();
         //    projects vs = new projects(); 
-          
+
         //    try
         //    {
-                
+
 
         //        result = getBCTitles(query, "");
 
@@ -1253,7 +1269,231 @@ namespace EDMS_Scheduler.Web.Controllers
 
         #endregion
 
+        public ActionResult WoList(int idProgetto)
+        {
+            var model = new WOListViewModel();
+            ViewBag.IdPrj = idProgetto;
+            return View(model);
+        }
 
+        [HttpPost]
+        public JsonResult GetWOListData(int idprj)
+        {
+            try
+            {
+                // Read DataTables parameters from Request.Form
+                var draw = int.Parse(Request.Form["draw"]);
+                var start = int.Parse(Request.Form["start"]);
+                var length = int.Parse(Request.Form["length"]);
+                var searchValue = Request.Form["search[value]"];
+                var sortColumnIndex = int.Parse(Request.Form["order[0][column]"]);
+                var sortDirection = Request.Form["order[0][dir]"];
+
+                // Get column search values
+                var columnSearchValues = new Dictionary<string, string>();
+                for (int i = 0; i < 9; i++)
+                {
+                    var columnSearch = Request.Form[$"columns[{i}][search][value]"];
+                    if (!string.IsNullOrEmpty(columnSearch))
+                    {
+                        var columnName = Request.Form[$"columns[{i}][name]"];
+                        columnSearchValues[columnName] = columnSearch;
+                    }
+                }
+
+                // Start with base query
+                var query = uow.TimeLines
+                    .Where(x => x.idProgetto==idprj) // && !x.Deleted || x.Deleted) // Include all or filter as needed
+                    .Select(x => new
+                    {
+                        x.idTimeLine,
+                        x.StartDate,
+                        x.EndDate,
+                        Resource = x.Risorsa != null ? x.Risorsa.Cognome + " " + x.Risorsa.Nome : "N.A.",
+                        Director = x.Director ?? (x.Progetto != null ? x.Progetto.Director : ""),
+                        Status = x.Deleted ? "DELETED" : (x.Stato != null ? x.Stato.Descrizione : ""),
+                        Studio = x.Laboratorio != null ? x.Laboratorio.Descrizione : ""
+                    });
+
+                // Get total count before filtering
+                var totalRecords = query.Count();
+
+                // Apply global search
+                if (!string.IsNullOrEmpty(searchValue))
+                {
+                    query = query.Where(x =>
+                        x.Resource.Contains(searchValue) ||
+                        x.Director.Contains(searchValue) ||
+                        x.Status.Contains(searchValue) ||
+                        x.Studio.Contains(searchValue)
+                    );
+                }
+
+                // Apply column-specific search
+                foreach (var columnSearch in columnSearchValues)
+                {
+                    var columnName = columnSearch.Key;
+                    var searchVal = columnSearch.Value;
+
+                    switch (columnName)
+                    {
+                        case "Data":
+                            // Search by date (you may need to adjust format)
+                            query = query.Where(x =>
+                                x.StartDate.ToString().Contains(searchVal));
+                            break;
+                        case "StartTime":
+                            query = query.Where(x =>
+                                x.StartDate.ToString().Contains(searchVal));
+                            break;
+                        case "EndTime":
+                            query = query.Where(x =>
+                                x.EndDate.ToString().Contains(searchVal));
+                            break;
+                        case "Studio":
+                            query = query.Where(x => x.Studio.Contains(searchVal));
+                            break;
+                        case "Resource":
+                            query = query.Where(x => x.Resource.Contains(searchVal));
+                            break;
+                        case "Director":
+                            query = query.Where(x => x.Director.Contains(searchVal));
+                            break;
+                        case "Status":
+                            query = query.Where(x => x.Status.Contains(searchVal));
+                            break;
+                    }
+                }
+
+                // Get filtered count
+                var filteredRecords = query.Count();
+
+                // Apply sorting
+                switch (sortColumnIndex)
+                {
+                    case 1: // Date
+                        query = sortDirection == "asc"
+                            ? query.OrderBy(x => x.StartDate)
+                            : query.OrderByDescending(x => x.StartDate);
+                        break;
+                    case 2: // Start Time
+                        query = sortDirection == "asc"
+                            ? query.OrderBy(x => x.StartDate)
+                            : query.OrderByDescending(x => x.StartDate);
+                        break;
+                    case 3: // End Time
+                        query = sortDirection == "asc"
+                            ? query.OrderBy(x => x.EndDate)
+                            : query.OrderByDescending(x => x.EndDate);
+                        break;
+                    case 4: // Studio
+                        query = sortDirection == "asc"
+                            ? query.OrderBy(x => x.Studio)
+                            : query.OrderByDescending(x => x.Studio);
+                        break;
+                    case 5: // Resource
+                        query = sortDirection == "asc"
+                            ? query.OrderBy(x => x.Resource)
+                            : query.OrderByDescending(x => x.Resource);
+                        break;
+                    case 6: // Director
+                        query = sortDirection == "asc"
+                            ? query.OrderBy(x => x.Director)
+                            : query.OrderByDescending(x => x.Director);
+                        break;
+                    case 7: // Status
+                        query = sortDirection == "asc"
+                            ? query.OrderBy(x => x.Status)
+                            : query.OrderByDescending(x => x.Status);
+                        break;
+                    default:
+                        query = query.OrderByDescending(x => x.StartDate);
+                        break;
+                }
+
+                // Apply pagination
+                var data = query
+                    //.Skip(start)
+                    //.Take(length)
+                    .ToList()
+                    .Select(x => new WOListModel
+                    {
+                        Id = x.idTimeLine,
+                        Data = x.StartDate.ToString(),
+                        StartTime = x.StartDate.ToString("HH:mm"),
+                        EndTime = x.EndDate.ToString("HH:mm"),
+                        Resource = x.Resource,
+                        Director = x.Director,
+                        Status = x.Status,
+                        Studio = x.Studio
+                    })
+                    .ToList();
+
+                // Return DataTables response
+                return Json(new
+                {
+                    draw = draw,
+                    recordsTotal = totalRecords,
+                    recordsFiltered = filteredRecords,
+                    data = data
+                });
+            }
+            catch (Exception ex)
+            {
+                // Log exception
+                return Json(new
+                {
+                    draw = 0,
+                    recordsTotal = 0,
+                    recordsFiltered = 0,
+                    data = new List<WOListModel>(),
+                    error = ex.Message
+                });
+            }
+        }
+
+        [HttpPost]
+        public JsonResult DeleteTimeLines(List<int> ids)
+        {
+            try
+            {
+                if (ids == null || !ids.Any())
+                {
+                    return Json(new { success = false, message = "No IDs provided" });
+                }
+
+                // Get the timelines to delete
+                var timelines = uow.TimeLines
+                    .Where(x => ids.Contains(x.idTimeLine))
+                    .ToList();
+
+                // Perform soft delete or hard delete based on your requirements
+                foreach (var timeline in timelines)
+                {
+                    timeline.Deleted = true; // Soft delete
+                    // Or use: _context.TimeLine.Remove(timeline); for hard delete
+                }
+
+                uow.Commit();
+
+                return Json(new
+                {
+                    success = true,
+                    message = $"Successfully deleted {timelines.Count} item(s)"
+                });
+            }
+            catch (Exception ex)
+            {
+                // Log exception
+                return Json(new
+                {
+                    success = false,
+                    message = "Error deleting items: " + ex.Message
+                });
+            }
+        }
+
+         
 
     }
 
@@ -1445,5 +1685,69 @@ namespace EDMS_Scheduler.Web.Controllers
         public string address2 { get; set; }
 
     }
+
+  
+
+ 
+        // ViewModel for the view
+        public class WOListViewModel
+        {
+            // Empty for now, can be used for additional view data
+        }
+
+        // Model for DataTables rows
+        public class WOListModel
+        {
+            public int Id { get; set; }
+            public string Data { get; set; }
+            public string StartTime { get; set; }
+            public string EndTime { get; set; }
+            public string Resource { get; set; }
+            public string Director { get; set; }
+            public string Status { get; set; }
+            public string Studio { get; set; }
+        }
+
+        // DataTables request model
+        public class DataTablesRequest
+        {
+            public int Draw { get; set; }
+            public int Start { get; set; }
+            public int Length { get; set; }
+            public List<DataTablesColumn> Columns { get; set; }
+            public List<DataTablesOrder> Order { get; set; }
+            public DataTablesSearch Search { get; set; }
+        }
+
+        //public class DataTablesColumn
+        //{
+        //    public string Data { get; set; }
+        //    public string Name { get; set; }
+        //    public bool Searchable { get; set; }
+        //    public bool Orderable { get; set; }
+        //    public DataTablesSearch Search { get; set; }
+        //}
+
+        //public class DataTablesOrder
+        //{
+        //    public int Column { get; set; }
+        //    public string Dir { get; set; }
+        //}
+
+        //private class DataTablesSearch
+        //{
+        //    public string Value { get; set; }
+        //    public bool Regex { get; set; }
+        //}
+
+        // DataTables response model
+        public class DataTablesResponse<T>
+        {
+            public int Draw { get; set; }
+            public int RecordsTotal { get; set; }
+            public int RecordsFiltered { get; set; }
+            public List<T> Data { get; set; }
+        }
+    
 
 }

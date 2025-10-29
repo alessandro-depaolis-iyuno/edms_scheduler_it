@@ -7,6 +7,7 @@ using System.Web.Services;
 using EDMS_Scheduler.Infrastructure;
 using EDMS_Scheduler.Infrastructure;
 using EDMS_Scheduler.Model;
+using EDMS_Scheduler.Web.Infrastructure;
 using EDMS_Scheduler.Web.Models;
 using Web.Infrastructure;
 
@@ -70,7 +71,10 @@ namespace EDMS_Scheduler.Web.Services
             }
             catch (Exception ex)
             {
-                Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                Logger.Instance.Error($"Error in InsertData {ex.Message}");
+                Logger.Instance.Error($"Error in InsertData {ex.StackTrace}");
+
+               // Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
                 return false;
             }
 

@@ -9,24 +9,130 @@
 <link href="~/Content/themes/base/jquery-ui.css" rel="stylesheet" />
 <link href="~/Content/bootstrap.css" rel="stylesheet" />
 <link href="~/Content/bootstrap-datetimepicker.css" rel="stylesheet" />
-<link href="~/Content/gridmvc.datepicker.css" rel="stylesheet"/>
-<style >
-    .modal-content {
-        width: inherit;
-        height: inherit;
-        margin: 0 auto;
-        max-height: 98vh;
+<link href="~/Content/gridmvc.datepicker.css" rel="stylesheet" />
+<style>
+    #cover-spin {
+        position: fixed;
+        width: 100%;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        background-color: rgba(255,255,255,0.7);
+        z-index: 9999;
+        display: none;
     }
-    .modal.modal-wide .modal-dialog {
-  width: 90%;
-}
-.modal-wide .modal-body {
-  overflow-y: auto;
-}
-#myModal .modal-body p { margin-bottom: 900px }
+
+
+        #cover-spin::after {
+            content: '';
+            display: block;
+            position: absolute;
+            left: 48%;
+            top: 40%;
+            width: 40px;
+            height: 40px;
+            border-style: solid;
+            border-color: black;
+            border-top-color: transparent;
+            border-width: 4px;
+            border-radius: 50%;
+            -webkit-animation: spin .8s linear infinite;
+            animation: spin .8s linear infinite;
+        }
+        /*  .modal-content {
+            width: inherit;
+            height: inherit;
+            margin: 0 auto;
+            max-height: 98vh;
+        }
+        .modal.modal-wide .modal-dialog {
+      width: 90%;
+    }
+    .modal-wide .modal-body {
+      overflow-y: auto;
+    }
+    #myModal .modal-body p { margin-bottom: 900px }*/
+        .modal.modal-fullscreen {
+            /* Maximize the main wrappers on the screen */
+            /* Make the parent wrapper of the modal box a full-width block */
+            /* Remove borders and effects on the content */
+            /**
+                  * /!\ By using this feature, you force the header and footer to be placed
+                  * in an absolute position. You must handle by yourself the margin of the
+                  * content.
+                  */
+        }
+
+            .modal.modal-midscreen .modal-dialog,
+            .modal.modal-fullscreen .modal-content {
+                bottom: 0;
+                left: 0;
+                position: absolute;
+                right: 0;
+                top: 0;
+            }
+
+
+
+            .modal.modal-fullscreen .modal-dialog,
+            .modal.modal-fullscreen .modal-content {
+                bottom: 0;
+                left: 0;
+                position: absolute;
+                right: 0;
+                top: 0;
+            }
+
+            .modal.modal-fullscreen .modal-dialog {
+                margin: 0;
+                width: 100% !important;
+                /*     margin-left: 10px !important;
+                 left: 10px !important;*/
+                animation-duration: 0.6s;
+            }
+
+            .modal.modal-fullscreen .modal-content {
+                border: none;
+                -moz-border-radius: 0;
+                border-radius: 0;
+                -webkit-box-shadow: inherit;
+                -moz-box-shadow: inherit;
+                -o-box-shadow: inherit;
+                box-shadow: inherit;
+                /* change bg color below */
+                /* background:#1abc9c; */
+            }
+
+            .modal.modal-fullscreen.force-fullscreen {
+                /* Remove the padding inside the body */
+            }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-body {
+                    padding: 0;
+                }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-header,
+                .modal.modal-fullscreen.force-fullscreen .modal-footer {
+                    left: 50px;
+                    /*position: absolute;*/
+                    right: 50px;
+                }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-header {
+                    top: 0;
+                }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-footer {
+                    bottom: 0;
+                }
+
+        .modal-footer, .modal-footer-upload {
+            display: none;
+        }
 </style>
 <div class="container-fluid">
-    
+
     @Html.Grid(Model.prjList).Columns(
         c =>
         {
@@ -42,37 +148,38 @@
             c.Add(model => model.IsClosed).Titled("Closed").Filterable(true).SetWidth(100);
 
             c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
-                @<b>
-                   @* @Html.ActionLink("Edit", "Edit", "Project", new {idProgetto = d.Id}, new {@class = "modal-link"})*@
-                     @Html.Raw("<div title=\""+d.Titolo + "-" + d.WO_Number+"\" class=\"btn btn-success modal-link\" id=\"PjEdit_" + d.Id + "\"><i class=\"glyphicon glyphicon-edit\"></i > Edit</div>")
-                </b>);
+                    @<b>
+                        @* @Html.ActionLink("Edit", "Edit", "Project", new {idProgetto = d.Id}, new {@class = "modal-link"})*@
+                        @Html.Raw("<div title=\"" + d.Titolo + "-" + d.WO_Number + "\" class=\"btn btn-success modal-link\" id=\"PjEdit_" + d.Id + "\"><i class=\"glyphicon glyphicon-edit\"></i > Edit</div>")
+                    </b>);
             c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
                 @<b>
                     @*@Html.ActionLink("WO List", "WoList", "Project", new {idProgetto = d.Id}, new {@class = "modal-link-wolist",@title=d.Titolo})*@
-                     @Html.Raw("<div title=\"" + d.Titolo + " - " + d.WO_Number + "\" class=\"btn btn-info modal-link-wolist\" id=\"" + d.Id + "\"><i class=\"glyphicon glyphicon-list\"></i > WO List</div>")
+                    @Html.Raw("<div title=\"" + d.Titolo + " - " + d.WO_Number + "\" class=\"btn btn-info modal-link-wolist\" id=\"" + d.Id + "\"><i class=\"glyphicon glyphicon-list\"></i > WO List</div>")
                 </b>);
-            c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
+        c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
 
-                @<b>
-                    @if (d.Active)
-                    {
-                        @*@Html.ActionLink("Delete", "Delete", "Project", new {idProgetto = d.Id}, new {@class = "modal-link-delete"})*@
-                            @Html.Raw("<div class=\"btn btn-danger modal-link-delete\" id=\"" + d.Id + "\"><i class=\"glyphicon glyphicon-erase\"></i > Delete</div>")
-                    }
-                    else
-                    {
-                        @Html.ActionLink("Undelete", "UnDelete", "Project", new {idProgetto = d.Id}, new {@class = "modal-link-undelete"})
-                    }
-                </b>);
-        }).WithPaging(10).Sortable().WithMultipleFilters()
+            @<b>
+                @if (d.Active)
+                {
+                    @*@Html.ActionLink("Delete", "Delete", "Project", new {idProgetto = d.Id}, new {@class = "modal-link-delete"})*@
+                    @Html.Raw("<div class=\"btn btn-danger modal-link-delete\" id=\"" + d.Id + "\"><i class=\"glyphicon glyphicon-erase\"></i > Delete</div>")
+                }
+                else
+                {
+                    @Html.ActionLink("Undelete", "UnDelete", "Project", new { idProgetto = d.Id }, new { @class = "modal-link-undelete" })
+                }
+            </b>);
+}).WithPaging(10).Sortable().WithMultipleFilters()
 
     @*<div id="myModal" style="display: none;">
-    </div>*@
-    
+        </div>*@
+
 </div>
+
 <div id="myModal" class="modal modal-wide fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
     <div class="vertical-alignment-helper">
-        <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1000px;left: 300px; margin-left: 0px;">
+        <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1000px; margin-left: 0px;">
             <div class="modal-content">
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
@@ -95,7 +202,7 @@
         </div>
     </div>
 </div>
-
+<div id="cover-spin"></div>
 @Scripts.Render("~/bundles/jquery")
 @Scripts.Render("~/bundles/jqueryui")
 @Scripts.Render("~/bundles/grid")
@@ -103,6 +210,7 @@
 <script src="~/Scripts/bootstrap.min.js"></script>
 <script>
     $('#myModal').on('hidden.bs.modal', function () {
+        $("#cover-spin").show();
                location.reload(true);
                 location.href = window.location;
     });
@@ -116,16 +224,8 @@
         $("#modalwait").show();
         $("#modalbody").load(url, function () { $("#modalwait").hide(); });
         $('#myModal').modal();
-        //$('#myModal').dialog({
-        //    width: 700,
-        //    height: 550,
-        //    modal: true,
-        //    //    position: { at: "right top", of: "#logo_home" },
-        //    close: function() {
-        //        location.reload(true);
-        //        location.href = window.location;
-        //    }
-        //});
+        $("#myModal").addClass('modal-fullscreen');
+        
 
     });
     $(".modal-link-wolist").click(function (event) {
@@ -136,20 +236,8 @@
         var url = '@Url.Action("WoList", "Project")?idProgetto=' + $(this)[0].id;
         $("#modalbody").load(url, function () { $("#modalwait").hide(); });
         $('#myModal').modal();
-
-        //$('#myModal').removeData("modal");
-        //$("#myModal").load($(this).attr("href"));
-        //$('#myModal').dialog({
-        //    width: 900,
-        //    height: 550,
-        //    modal: true,
-        //    title: $(this).attr("title"),
-        //    //    position: { at: "right top", of: "#logo_home" },
-        //    close: function() {
-        //        location.reload(true);
-        //        location.href = window.location;
-        //    }
-        //});
+        $("#myModal").addClass('modal-fullscreen');
+         
 
     });
     $(function() {

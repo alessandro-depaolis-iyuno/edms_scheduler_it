@@ -1456,9 +1456,177 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             return View(new EventViewModel());
         }
+        private DateTime ParseDate(DateTime? dateValue, string dateString, int? hours, int? minutes, CultureInfo culture)
+        {
+            DateTime result;
+
+            // If DateTime value is provided, use it
+            if (dateValue.HasValue)
+            {
+                return dateValue.Value;
+            }
+
+            // If string is provided, parse it with explicit format
+            if (!string.IsNullOrEmpty(dateString))
+            {
+                string[] formats = { "dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" };
+
+                if (DateTime.TryParseExact(dateString, formats, culture,
+                                           DateTimeStyles.None, out result))
+                {
+                    // Add time if provided
+                    if (hours.HasValue && minutes.HasValue)
+                    {
+                        return new DateTime(result.Year, result.Month, result.Day,
+                                           hours.Value, minutes.Value, 0);
+                    }
+                    return result;
+                }
+                else
+                {
+                    Logger.Instance.Error($"Failed to parse date string: {dateString}");
+                    throw new FormatException($"Invalid date format: {dateString}. Expected dd/MM/yyyy or yyyy-MM-dd");
+                }
+            }
+
+            return DateTime.MinValue;
+        }
+        // Helper method for parsing dates without time
+        private DateTime? ParseDateOnly(string dateString, CultureInfo culture)
+        {
+            if (string.IsNullOrEmpty(dateString))
+                return null;
+
+            string[] formats = { "dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "MM/dd/yyyy" };
+
+            if (DateTime.TryParseExact(dateString, formats, culture,
+                                       DateTimeStyles.None, out DateTime result))
+            {
+                return result;
+            }
+
+            Logger.Instance.Warning($"Failed to parse delivery date: {dateString}");
+            return null;
+        }
         [Authorize(Roles = "SuperUser,Administrator,Client Manager")]
         [AcceptVerbs(HttpVerbs.Post)]
         public JsonResult Edit(EventViewModel form)
+        {
+            CultureInfo ci = new CultureInfo("it-IT");
+            Thread.CurrentThread.CurrentCulture = ci;
+            Thread.CurrentThread.CurrentUICulture = ci;
+
+            Message m = new Message()
+            {
+                color = "Green",
+                message = "Event UPDATE successfully. "
+            };
+
+            try
+            {
+                int? risid = null;
+
+                // Parse dates with explicit format and culture
+                DateTime datastart = ParseDate(form.datastart, form.datastart_str, form.hhstart, form.mmstart, ci);
+                DateTime dataend = ParseDate(form.dataend, form.dataend_str, form.hhend, form.mmend, ci);
+
+                int idTimeLine = form.id;
+                TimeLine t = uow.TimeLines.Include(tl => tl.Progetto.Stato)
+                                .Where(tl => tl.idTimeLine == idTimeLine)
+                                .SingleOrDefault();
+
+                t.StartDate = datastart;
+                t.EndDate = dataend;
+
+                Logger.Instance.Info($"EDIT DATASTART {t.StartDate:yyyy-MM-dd HH:mm:ss}");
+                Logger.Instance.Info($"EDIT dataend {t.EndDate:yyyy-MM-dd HH:mm:ss}");
+
+                if (t.StartDate > t.EndDate)
+                {
+                    m.color = "Red";
+                    m.message = "Start Date cannot be greater than end date. WO NOT CREATED";
+                    throw new Exception("Date");
+                }
+
+                t.idStato = form.Stato;
+                t.idProgetto = form.idProgetto;
+
+                if (t.Progetto == null)
+                {
+                    t.Progetto = uow.Progetti.Find(t.idProgetto);
+                }
+
+                t.Note = form.Note;
+                t.idLaboratorio = Convert.ToInt32(form.Resource);
+                t.idRisorsa = form.idRisorsa.HasValue ? form.idRisorsa.Value : (int?)null;
+                t.Continuous = form.continuous;
+                t.Deleted = false;
+                t.idQualityChecker = form.idQualityChecker;
+                t.Director = form.Direttore;
+
+                // Parse delivery date safely
+                if (!string.IsNullOrEmpty(form.DeliveryDate))
+                {
+                    t.DeliverDate = ParseDateOnly(form.DeliveryDate, ci);
+                }
+
+                if (t.IdUser == null)
+                {
+                    User user = uow.Utenti.Where(u => u.Attivo &&
+                                                     u.UserName == System.Web.HttpContext.Current.User.Identity.Name)
+                                           .SingleOrDefault();
+                    t.IdUser = user.IdUtente;
+                    t.User = user;
+                }
+
+                // Transfer details management
+                if (form.TransferDetails != null && form.TransferDetails.Any())
+                {
+                    var todelete = t.TransferDetails
+                        .Where(td => !form.TransferDetails.Any(f => f.IdTransferDetails == td.IdTransferDetails))
+                        .ToList();
+
+                    var toadd = form.TransferDetails
+                        .Where(td => !t.TransferDetails.Any(f => f.IdTransferDetails == td.IdTransferDetails))
+                        .ToList();
+
+                    // Remove dependencies first (TranfserDetailHistory)
+                    foreach (var item in todelete)
+                    {
+                        var historiesToDelete = item.TranfserDetailHistory.ToList();
+                        foreach (var his in historiesToDelete)
+                        {
+                            uow.TranfserDetailHistory.Remove(his);
+                        }
+                        uow.TransferDetails.Remove(item);
+                    }
+
+                    // Add new items
+                    foreach (var item in toadd)
+                    {
+                        t.TransferDetails.Add(item);
+                    }
+                }
+
+                uow.Commit();
+            }
+            catch (Exception exception)
+            {
+                string message = exception?.InnerException?.Message ?? exception?.Message ?? "";
+                string stacktrace = exception?.StackTrace ?? "";
+
+                Logger.Instance.Error($"Error saving WO (Edit) {message} WOid: {form.id}");
+                Logger.Instance.Error($"Error saving WO (Edit) {stacktrace}");
+
+                m.color = "Red";
+                m.message = $"Error updating event: {message}";
+            }
+
+            return Json(m);
+        }
+        [Authorize(Roles = "SuperUser,Administrator,Client Manager")]
+        [AcceptVerbs(HttpVerbs.Post)]
+        public JsonResult OldEdit(EventViewModel form)
         {
             // Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo(string.Format("{0}-{1}", "it", "IT"));
             CultureInfo ci = new System.Globalization.CultureInfo("it-IT");
@@ -4053,7 +4221,6 @@ namespace EDMS_Scheduler.Web.Controllers
                 throw;
             }
         }
-
         #region transfer
         [HttpPost]
         public JsonResult GetTransferTitles(string query)
@@ -5331,6 +5498,1283 @@ namespace EDMS_Scheduler.Web.Controllers
         //    public List<TransferDetails> Details { get; set; }
         //}
         #endregion
+        //    #region transfer
+        //    [HttpPost]
+        //    public JsonResult GetTransferTitles(string query)
+        //    {
+        //        var querybase = uow.Progetti.Where(x => x.IsActive && (x.Titolo.ToUpper().Contains(query.ToUpper()) || x.DisplayName.ToUpper().Contains(query.ToUpper()))).Select(x => new
+        //        {
+        //            Text = x.Titolo,
+        //            displayname = !string.IsNullOrEmpty(x.DisplayName) ? x.DisplayName : "",
+        //            ID = x.idProgetto,
+        //            Director = x.Director
+
+        //        }).ToList(); ;
+
+        //        //var quaryBase = from p in uow.Progetti
+        //        //                where ((p.Titolo.ToUpper().Contains(query.ToUpper()) || p.DisplayName.ToUpper().Contains(query.ToUpper())) && p.IsActive)
+        //        //                select new { Id = p.idProgetto, Description = p.Titolo, Director = p.Director };
+
+        //        var response = querybase.Select(r => new
+        //        {
+        //            Text = r.Text + (!string.IsNullOrEmpty(r.displayname) ? " (" + r.displayname + ")" : ""),
+        //            ID = r.ID,
+        //            Director = r.Director
+        //        });
+
+        //        return Json(response, JsonRequestBehavior.AllowGet);
+        //    }
+        //    public ActionResult TransferView(DateTime DateStart)
+        //    {
+        //        ViewBag.Date = DateStart.ToString("yyyy-mm-dd");
+        //        return View();
+        //    }
+        //    public JsonResult GetTransferlistOld(DateTime? date)
+        //    {
+        //        try
+        //        {
+        //            var confirmed = (int)StatusEnum.CONFIRMED;
+        //            var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.idStato == confirmed && x.TransferDetails.Count() > 0);
+        //            if (date.HasValue)
+        //            {
+        //                query.Where(x => DbFunctions.TruncateTime(x.StartDate) == DbFunctions.TruncateTime(date));
+        //            }
+
+        //            var result = query.Select(x => new
+        //            {
+        //                Id = x.idTimeLine,
+        //                Title = x.Progetto.Titolo,
+        //                Data = DbFunctions.TruncateTime(x.StartDate),
+        //                Start = x.StartDate,
+        //                End = x.EndDate,
+        //                Note = x.Note,
+
+        //            })
+        //                .ToList();
+
+        //            // Se non ci sono risultati, restituisci un array vuoto
+        //            if (result.Count == 0)
+        //            {
+        //                return Json(new object[] { });
+        //            }
+
+        //            return Json(result);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            // Log dell'errore
+        //            System.Diagnostics.Debug.WriteLine(ex.Message);
+
+        //            // Restituisci un oggetto di errore che DataTables può gestire
+        //            return Json(new { error = ex.Message });
+        //        }
+        //    }
+        //    [HttpPost]
+        //    public JsonResult GetTransferSpecialist()
+        //    {
+        //        var t_specialsts = uow.Utenti.Where(x => x.Attivo && x.Roleses.Any(r => r.Descrizione.ToUpper().Contains("TRANSFER"))).Select(x => new { id = x.IdUtente, username = x.UserName }).ToList();
+        //        return Json(t_specialsts);
+        //    }
+        //    [HttpPost]
+        //    public JsonResult ServerSideSearchAction(Infrastructure.DataTableDTO.DataTableAjaxPostModel model)
+        //    {
+
+        //        // action inside a standard controller
+        //        int filteredResultsCount = 0;
+        //        int totalResultsCount = 0;
+        //        DateTime? dateFrom = String.IsNullOrEmpty(Request.Form["dateFrom"]) ? (DateTime?)null : Convert.ToDateTime(Request.Form["dateFrom"]);
+
+        //        DateTime? dateTo = String.IsNullOrEmpty(Request.Form["dateTo"]) ? (DateTime?)null : Convert.ToDateTime(Request.Form["dateTo"]);
+        //        int? projectId = String.IsNullOrEmpty(Request.Form["projectId"]) ? (int?)null : Convert.ToInt32(Request.Form["projectId"]);
+        //        int? transferspecialistid = String.IsNullOrEmpty(Request.Form["transferspecialistid"]) ? (int?)null : Convert.ToInt32(Request.Form["transferspecialistid"]);
+        //        Logger.Instance.Info("ServerSideSearchAction start");
+        //        var res = SearchFunc(model, out filteredResultsCount, out totalResultsCount, dateFrom, dateTo, projectId, transferspecialistid);
+        //        Logger.Instance.Info("ServerSideSearchAction end");
+
+        //        return Json(new
+        //        {
+        //            // this is what datatables wants sending back
+        //            draw = model.draw,
+        //            recordsTotal = totalResultsCount,
+        //            recordsFiltered = filteredResultsCount,
+        //            data = res
+        //        });
+        //        //return Json(res);
+        //    }
+
+        //    private object SearchFunc(Infrastructure.DataTableDTO.DataTableAjaxPostModel model, out int filteredResultsCount, out int totalResultsCount, DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid)
+        //    {
+        //        try
+        //        {
+        //            var searchList = model.columns.Where(x => x.search != null).Select(x => new SearchColumn
+        //            {
+        //                column = x.data,
+        //                value = x.search.value,
+        //                regex = x.search.value
+
+        //            }).ToList();
+        //            var take = model.length;
+        //            var skip = model.start;
+
+        //            string sortBy = "";
+        //            bool sortDir = true;
+
+        //            if (model.order != null)
+        //            {
+        //                // in this example we just default sort on the 1st column
+        //                sortBy = model.columns[model.order[0].column].data;
+        //                sortDir = model.order[0].dir.ToLower() == "asc";
+        //            }
+        //            Logger.Instance.Info("SearchFunc start");
+        //            // search the dbase taking into consideration table sorting and paging
+        //            var result = GetDataFromDbase(searchList, take, skip, sortBy, sortDir, out filteredResultsCount, out totalResultsCount, dateFrom, dateTo, projectId, transferspecialistid);
+        //            Logger.Instance.Info("SearchFunc end");
+        //            if (result == null)
+        //            {
+        //                // empty collection...
+        //                return new List<object>();
+        //            }
+        //            return result;
+        //        }
+        //        catch (Exception ex)
+        //        {
+
+        //            throw;
+        //        }
+
+        //    }
+
+        //    private object GetDataFromDbase(List<SearchColumn> searchBy, int take, int skip, string sortBy, bool sortDir, out int filteredResultsCount, out int totalResultsCount, DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid)
+        //    {
+        //        filteredResultsCount = 0;
+        //        totalResultsCount = 0;
+        //        try
+        //        {
+        //            User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+        //            var confirmed = (int)StatusEnum.CONFIRMED;
+        //            bool segregateoffice = true;
+        //            if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) || user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+        //            {
+        //                segregateoffice = false;
+        //            }
+
+        //            // Imposta date predefinite se non specificate
+        //            //DateTime startDate = dateFrom;// ?? DateTime.Today;
+        //            //DateTime endDate = dateTo;// ?? startDate.AddDays(1).AddSeconds(-1); // Fino alla fine della giornata
+
+        //            // Crea i criteri di ricerca
+        //            var searchCriteria = DynamicWhere(uow, searchBy);
+        //            var andcriteria = new List<Expression<Func<TimeLine, bool>>>();
+        //            if (dateFrom == null && dateTo == null && projectId == null && transferspecialistid == null)
+        //            {
+        //                andcriteria.Add(q => q.idStato == confirmed);
+        //                // Imposta date predefinite se non specificate
+        //                //dateFrom = dateFrom ?? DateTime.Today;
+        //                //dateTo = dateTo ?? dateFrom.Value.AddDays(1).AddSeconds(-1); // Fino alla fine della giornata
+        //            }
+
+        //            // Aggiungi il criterio dell'ufficio solo se necessario
+        //            if (segregateoffice)
+        //            {
+        //                andcriteria.Add(q => q.Laboratorio.IdOffice == user.IdOffice);
+        //            }
+
+        //            // Aggiungi condizioni per date
+        //            if (dateFrom != null)
+        //            {
+        //                andcriteria.Add(q => DbFunctions.TruncateTime(q.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value) && DbFunctions.TruncateTime(q.StartDate) <= DbFunctions.TruncateTime(dateTo.Value));
+
+        //            }
+
+        //            // Aggiungi condizione per projectId se presente
+        //            if (projectId.HasValue)
+        //            {
+        //                andcriteria.Add(q => q.idProgetto == projectId.Value);
+        //            }
+
+        //            // Aggiungi condizione per transferspecialistid se presente
+        //            if (transferspecialistid.HasValue)
+        //            {
+        //                andcriteria.Add(q => q.TransferDetails.Any(td => td.IdUser == transferspecialistid.Value));
+        //            }
+
+        //            // Unisci i criteri
+        //            string properties = getproperties(string.IsNullOrEmpty(sortBy) ? "StartDate" : sortBy);
+        //            var joinedandcriteria = andcriteria.Count > 0 ? ExpressionReplacer.Join(System.Linq.Expressions.Expression.And, andcriteria) : null;
+
+        //            // Query di base
+        //            var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.TransferDetails.Count() > 0);
+
+        //            // Calcola il totale prima di applicare filtri aggiuntivi
+        //            totalResultsCount = query.Count();
+
+        //            // Applica i criteri in modo condizionale
+        //            if (searchCriteria.Count() > 0)
+        //            {
+        //                var joinedSearchCriteria = ExpressionReplacer.Join(System.Linq.Expressions.Expression.And, searchCriteria);
+        //                query = query.Where(joinedSearchCriteria);
+        //            }
+
+        //            // Applica sempre i criteri AND (date, projectId, ecc.)
+        //            if (joinedandcriteria != null)
+        //            {
+        //                query = query.Where(joinedandcriteria);
+        //            }
+
+        //            // Calcola il numero di risultati filtrati
+        //            filteredResultsCount = query.Count();
+        //            Logger.Instance.Info("ServerSideSearchAction start query");
+
+        //            // Ordina e applica paginazione
+        //            var timelines = query.OrderByProperty<TimeLine>(properties, string.IsNullOrEmpty(sortBy) ? false : sortDir).Select(x => new
+        //            {
+        //                Timeline = x,
+        //                Id = x.idTimeLine,
+        //                Title = x.Progetto.Titolo,
+        //                SecurityTitle = x.Progetto.DisplayName,
+        //                Data = DbFunctions.TruncateTime(x.StartDate),
+        //                Start = x.StartDate,
+        //                End = x.EndDate,
+        //                Note = x.Note,
+
+        //            })
+        //                .Skip(skip)
+        //                .Take(take)
+        //                .ToList();
+        //            Logger.Instance.Info("ServerSideSearchAction end query");
+        //            var result = timelines.Select(x =>
+        //            {
+        //                // Carica esplicitamente i dettagli con lo stato
+        //                List<Model.TransferDetails> details = uow.TransferDetails.Where(td => td.IdTimeLine == x.Id)
+        //                    .Include(td => td.Status).Include(td => td.user).ToList();
+
+        //                // Calcola lo stato usando il metodo dedicato
+        //                string status = GetTimelineStatus(details);
+
+        //                // Calcola i conteggi
+        //                int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+        //                int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+        //                int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+        //                int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+        //                var specialists = details.Select(detail =>
+        //                {
+        //                    // Ottieni l'ultimo username dalla cronologia, ordinata per data (discendente)
+        //                    var latestUser = detail.TranfserDetailHistory
+        //                        .OrderByDescending(h => h.Date)
+        //                        .Select(h => h.User != null ? h.User.UserName : "")
+        //                        .FirstOrDefault();
+
+        //                    return new
+        //                    {
+        //                        Detail = detail,
+        //                        Status = detail.Status.Descrizione,
+        //                        TransferSpecialist = detail.user?.UserName,
+        //                        LatestHistoryUser = latestUser ?? "N/A"
+        //                    };
+        //                }).ToList(); // details.SelectMany(d => d.TranfserDetailHistory).GroupBy(h => h.User).Select(u => u.Key.UserName);
+        //                //x.details.Any(Dx=>Dx.IdUser.HasValue) ?string.Join(", ", x.details.Where(Dx => Dx.user!=null).Select(d=>d.user.UserName).ToList()):"";
+        //                return new
+        //                {
+        //                    x.Id,
+        //                    x.Title,
+        //                    x.SecurityTitle,
+        //                    x.Data,
+        //                    x.Start,
+        //                    x.End,
+        //                    x.Note,
+        //                    Status = status,
+        //                    TotalDetails = details.Count,
+        //                    ToDoCount = todoCount,
+        //                    InProgressCount = inProgressCount,
+        //                    OnHoldCount = onHoldCount,
+        //                    DoneCount = doneCount,
+        //                    Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0,
+        //                    Specialists = string.Join(", ", specialists.Where(xs => xs.TransferSpecialist != null).Select(xs => xs.TransferSpecialist).Distinct().ToList()),
+        //                    WObtns = status,
+        //                    //WObtns = details.Where(d=>d.Status.Descrizione.ToUpper()!="DONE").All(d=>d.Status.Descrizione.ToUpper()=="TODO") ? "TODO" 
+        //                    //        : details.All(d => d.Status.Descrizione.ToUpper() == "DONE") ? "DONE"
+        //                    //        : details.All(d => d.Status.Descrizione.ToUpper() == "ONHOLD") ? "ONHOLD" :
+        //                    //        details.Any(d => d.Status.Descrizione.ToUpper() == "INPROGRESS") ? "INPROGRESS" :""
+        //                };
+        //            }).ToList();
+        //            return result;
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            Logger.Instance.Error($"Error in getdatafrom db {ex.Message}");
+        //            Logger.Instance.Error($"Error in getdatafrom db {ex.StackTrace}");
+        //            throw;
+        //        }
+        //    }
+
+        //    public List<Expression<Func<TimeLine, bool>>> DynamicWhere(IEDMSUnitOfWork entities, List<SearchColumn> searchValue)
+        //    {
+        //        var searchCriteria = new List<Expression<Func<TimeLine, bool>>>();
+        //        DateTime retval = new DateTime();
+        //        if (searchValue.Count() > 0)
+        //        {
+        //            foreach (var item in searchValue.Where(x => x.value != null))
+        //            {
+        //                switch (item.column.ToLower())
+        //                {
+
+        //                    default:
+        //                        break;
+        //                }
+
+
+
+
+
+
+
+        //            }
+        //        }
+
+        //        return searchCriteria;
+        //    }
+
+        //    public string getproperties(string field)
+        //    {
+        //        string item = field.ToLower();
+        //        string retvalue = "StartDate";
+        //        switch (item.ToLower())
+        //        {
+        //            case "facility":
+        //                retvalue = "Office.Legacy.Description";
+
+        //                break;
+        //            case "Id":
+        //                retvalue = "idProgetto";
+        //                break;
+        //            case "titolo":
+        //                retvalue = "Titolo";
+        //                break;
+        //            case "descrizionecliente":
+        //                retvalue = "Cliente.DescrizioneCliente";
+        //                break;
+        //            case "director":
+        //                retvalue = "Director";
+        //                break;
+        //            case "wo_number":
+        //                retvalue = "WO_Number";
+        //                break;
+        //            case "active":
+        //                retvalue = "IsActive";
+        //                break;
+        //            case "startdate":
+        //                retvalue = "StartDate";
+        //                break;
+        //            case "creationdate":
+        //                retvalue = "CreationDate";
+        //                break;
+        //            case "projectmanager":
+        //                retvalue = "ProjectManager.FullName";
+        //                break;
+        //            case "bookers":
+        //                retvalue = "BookersString";
+        //                break;
+        //            case "finalddate":
+        //                retvalue = "FinalDeliveryDate";
+        //                break;
+        //            case "office":
+        //                retvalue = "Office.Description";
+        //                break;
+
+
+        //            default:
+        //                break;
+        //        }
+        //        return retvalue;
+        //    }
+        //    [HttpPost]
+        //    public JsonResult GetTransferlist_wrong(DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid,
+        //int draw = 1, int start = 0, int length = 10, string search = "", string order = null)
+        //    {
+        //        try
+        //        {
+        //            // Get current user and check permissions
+        //            User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+        //            var confirmed = (int)StatusEnum.CONFIRMED;
+        //            bool segregateoffice = true;
+
+        //            if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) && user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+        //            {
+        //                segregateoffice = false;
+        //            }
+
+        //            // Base query
+        //            var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.TransferDetails.Count() > 0);
+
+        //            // Filter by date range if provided
+        //            if (dateFrom.HasValue && dateTo.HasValue)
+        //            {
+        //                // Include both dates in the range by setting dateTo to end of day
+        //                DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+        //                query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value) &&
+        //                                        DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+        //            }
+        //            else if (dateFrom.HasValue)
+        //            {
+        //                // Only "from date" specified
+        //                query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value));
+        //            }
+        //            else if (dateTo.HasValue)
+        //            {
+        //                // Only "to date" specified
+        //                DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+        //                query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+        //            }
+
+        //            // Filter by project ID if provided
+        //            if (projectId.HasValue)
+        //            {
+        //                query = query.Where(x => x.idProgetto == projectId.Value);
+        //            }
+        //            // Filter by transfer specialist if provided
+        //            else if (transferspecialistid.HasValue)
+        //            {
+        //                query = query.Where(x => x.TransferDetails.Any(t => t.IdUser == transferspecialistid.Value));
+        //            }
+
+        //            // Apply office segregation if needed
+        //            if (segregateoffice && user.IdOffice > 0)
+        //            {
+        //                query = query.Where(x => x.Laboratorio.IdOffice == user.IdOffice);
+        //            }
+
+        //            // Apply search if provided
+        //            if (!string.IsNullOrEmpty(search))
+        //            {
+        //                string searchLower = search.ToLower();
+        //                query = query.Where(x => x.Progetto.Titolo.ToLower().Contains(searchLower) ||
+        //                                         x.Note.ToLower().Contains(searchLower));
+        //            }
+
+        //            // Get total count before pagination
+        //            int totalRecords = query.Count();
+        //            int totalRecordsFiltered = totalRecords;
+
+        //            // Apply ordering if provided
+        //            // DataTables sends columns index and direction in the request
+        //            int orderColumn = 0;
+        //            string orderDir = "asc";
+        //            bool hasOrderingInfo = false;
+
+        //            // Get ordering parameters directly from Request
+        //            if (Request["order[0][column]"] != null)
+        //            {
+        //                hasOrderingInfo = true;
+        //                orderColumn = int.Parse(Request["order[0][column]"]);
+        //                orderDir = Request["order[0][dir]"];
+        //            }
+
+        //            if (hasOrderingInfo)
+        //            {
+        //                // Get the name of the column to sort by
+        //                string orderColumnName = Request["columns[" + orderColumn + "][data]"] ?? "Start";
+
+        //                // Apply sorting based on column name
+        //                switch (orderColumnName.ToLower())
+        //                {
+        //                    case "title":
+        //                        query = orderDir.ToLower() == "asc"
+        //                            ? query.OrderBy(x => x.Progetto.Titolo)
+        //                            : query.OrderByDescending(x => x.Progetto.Titolo);
+        //                        break;
+        //                    case "start":
+        //                        query = orderDir.ToLower() == "asc"
+        //                            ? query.OrderBy(x => x.StartDate)
+        //                            : query.OrderByDescending(x => x.StartDate);
+        //                        break;
+        //                    default:
+        //                        // Default to sorting by start date
+        //                        query = query.OrderBy(x => x.StartDate);
+        //                        break;
+        //                }
+        //            }
+        //            else
+        //            {
+        //                // Default sorting if no ordering info provided
+        //                query = query.OrderBy(x => x.StartDate);
+        //            }
+
+
+        //            // Apply pagination
+        //            var paginatedQuery = query.Skip(start).Take(length);
+
+        //            // Get base data from database
+        //            var timelines = paginatedQuery.Include(x => x.TransferDetails.Select(d => d.user))
+        //                .Select(x => new
+        //                {
+        //                    Timeline = x,
+        //                    Id = x.idTimeLine,
+        //                    Title = x.Progetto.Titolo,
+        //                    Data = DbFunctions.TruncateTime(x.StartDate),
+        //                    Start = x.StartDate,
+        //                    End = x.EndDate,
+        //                    Note = x.Note,
+        //                }).ToList();
+
+        //            // Then calculate status for each timeline
+        //            var result = timelines.Select(x =>
+        //            {
+        //                // Explicitly load details with status
+        //                List<Model.TransferDetails> details = uow.TransferDetails.Where(td => td.IdTimeLine == x.Id)
+        //                    .Include(td => td.Status).Include(td => td.user).ToList();
+
+        //                // Calculate status using dedicated method
+        //                string status = GetTimelineStatus(details);
+
+        //                // Calculate counts
+        //                int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+        //                int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+        //                int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+        //                int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+
+        //                var specialists = details.Select(detail =>
+        //                {
+        //                    // Get latest username from history, ordered by date (descending)
+        //                    var latestUser = detail.TranfserDetailHistory
+        //                        .OrderByDescending(h => h.Date)
+        //                        .Select(h => h.User != null ? h.User.UserName : "")
+        //                        .FirstOrDefault();
+
+        //                    return new
+        //                    {
+        //                        Detail = detail,
+        //                        Status = detail.Status.Descrizione,
+        //                        TransferSpecialist = detail.user?.UserName,
+        //                        LatestHistoryUser = latestUser ?? "N/A"
+        //                    };
+        //                }).ToList();
+
+        //                return new
+        //                {
+        //                    x.Id,
+        //                    x.Title,
+        //                    x.Data,
+        //                    x.Start,
+        //                    x.End,
+        //                    x.Note,
+        //                    Status = status,
+        //                    TotalDetails = details.Count,
+        //                    ToDoCount = todoCount,
+        //                    InProgressCount = inProgressCount,
+        //                    OnHoldCount = onHoldCount,
+        //                    DoneCount = doneCount,
+        //                    Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0,
+        //                    Specialists = string.Join(", ", specialists.Where(xs => xs.TransferSpecialist != null).Select(xs => xs.TransferSpecialist).Distinct().ToList()),
+        //                    WObtns = status,
+        //                };
+        //            }).ToList();
+
+        //            // Format response for DataTables
+        //            var response = new
+        //            {
+        //                draw = draw,
+        //                recordsTotal = totalRecords,
+        //                recordsFiltered = totalRecordsFiltered,
+        //                data = result
+        //            };
+
+        //            return Json(response);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            // Log error
+        //            System.Diagnostics.Debug.WriteLine(ex.Message);
+        //            // Return error object that DataTables can handle
+        //            return Json(new
+        //            {
+        //                draw = draw,
+        //                recordsTotal = 0,
+        //                recordsFiltered = 0,
+        //                data = new object[] { },
+        //                error = "Server communication error: " + ex.Message
+        //            });
+        //        }
+        //    }
+        //    public JsonResult GetTransferlist_3(DateTime? dateFrom, DateTime? dateTo, int? projectId, int? transferspecialistid)
+        //    {
+        //        try
+        //        {
+        //            User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+        //            var confirmed = (int)StatusEnum.CONFIRMED;
+        //            bool segregateoffice = true;
+
+        //            if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) && user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+        //            {
+        //                segregateoffice = false;
+        //            }
+
+        //            var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.TransferDetails.Count() > 0);
+
+        //            // Apply date range filter if provided
+        //            if (dateFrom.HasValue && dateTo.HasValue)
+        //            {
+        //                // Include both dates in the range by setting dateTo to end of day
+        //                DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+        //                query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value) &&
+        //                                         DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+        //            }
+        //            else if (dateFrom.HasValue)
+        //            {
+        //                // Only "from date" specified
+        //                query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(dateFrom.Value));
+        //            }
+        //            else if (dateTo.HasValue)
+        //            {
+        //                // Only "to date" specified
+        //                DateTime dateToEnd = dateTo.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+        //                query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) <= DbFunctions.TruncateTime(dateToEnd));
+        //            }
+
+        //            if (projectId.HasValue)
+        //            {
+        //                query = query.Where(x => x.idProgetto == projectId.Value);
+        //            }
+        //            else if (transferspecialistid.HasValue)
+        //            {
+        //                query = query.Where(x => x.TransferDetails.Any(t => t.IdUser == transferspecialistid.Value));
+        //                //query = query.Where(x => x.idStato == confirmed);
+        //            }
+
+        //            if (segregateoffice && user.IdOffice > 0)
+        //            {
+        //                query = query.Where(x => x.Laboratorio.IdOffice == user.IdOffice);
+        //            }
+
+        //            // Prima otteniamo i dati di base dal database
+        //            var timelines = query.Include(X => X.TransferDetails.Select(D => D.user)).Select(x => new
+        //            {
+        //                Timeline = x,
+        //                Id = x.idTimeLine,
+        //                Title = x.Progetto.Titolo,
+        //                Data = DbFunctions.TruncateTime(x.StartDate),
+        //                Start = x.StartDate,
+        //                End = x.EndDate,
+        //                Note = x.Note,
+
+        //            }).ToList();
+
+        //            // Poi calcoliamo lo stato per ogni timeline
+        //            var result = timelines.Select(x =>
+        //            {
+        //                // Carica esplicitamente i dettagli con lo stato
+        //                List<Model.TransferDetails> details = uow.TransferDetails.Where(td => td.IdTimeLine == x.Id)
+        //                    .Include(td => td.Status).Include(td => td.user).ToList();
+
+        //                // Calcola lo stato usando il metodo dedicato
+        //                string status = GetTimelineStatus(details);
+
+        //                // Calcola i conteggi
+        //                int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+        //                int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+        //                int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+        //                int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+        //                var specialists = details.Select(detail =>
+        //                {
+        //                    // Ottieni l'ultimo username dalla cronologia, ordinata per data (discendente)
+        //                    var latestUser = detail.TranfserDetailHistory
+        //                        .OrderByDescending(h => h.Date)
+        //                        .Select(h => h.User != null ? h.User.UserName : "")
+        //                        .FirstOrDefault();
+
+        //                    return new
+        //                    {
+        //                        Detail = detail,
+        //                        Status = detail.Status.Descrizione,
+        //                        TransferSpecialist = detail.user?.UserName,
+        //                        LatestHistoryUser = latestUser ?? "N/A"
+        //                    };
+        //                }).ToList();
+
+        //                return new
+        //                {
+        //                    x.Id,
+        //                    x.Title,
+        //                    x.Data,
+        //                    x.Start,
+        //                    x.End,
+        //                    x.Note,
+        //                    Status = status,
+        //                    TotalDetails = details.Count,
+        //                    ToDoCount = todoCount,
+        //                    InProgressCount = inProgressCount,
+        //                    OnHoldCount = onHoldCount,
+        //                    DoneCount = doneCount,
+        //                    Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0,
+        //                    Specialists = string.Join(", ", specialists.Where(xs => xs.TransferSpecialist != null).Select(xs => xs.TransferSpecialist).Distinct().ToList()),
+        //                    WObtns = status,
+        //                };
+        //            }).ToList();
+
+        //            // Se non ci sono risultati, restituisci un array vuoto
+        //            if (result.Count == 0)
+        //            {
+        //                return Json(new object[] { });
+        //            }
+        //            return Json(result);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            // Log dell'errore
+        //            System.Diagnostics.Debug.WriteLine(ex.Message);
+        //            // Restituisci un oggetto di errore che DataTables può gestire
+        //            return Json(new { error = "Server comunication error" });
+        //        }
+        //    }
+        //    public JsonResult GetTransferlistold_2(DateTime? date, int? projectId, int? transferspecialistid)
+        //    {
+        //        try
+        //        {
+        //            User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+        //            var confirmed = (int)StatusEnum.CONFIRMED;
+        //            bool segregateoffice = true;
+        //            if (user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SUPER")) && user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("SYS")))
+        //            {
+        //                segregateoffice = false;
+        //            }
+        //            var query = uow.TimeLines.Where(x => !x.Deleted && x.Laboratorio.Service.Description == "TRANSFER" && x.TransferDetails.Count() > 0);
+        //            if (date.HasValue)
+        //            {
+        //                query = query.Where(x => DbFunctions.TruncateTime(x.StartDate) == DbFunctions.TruncateTime(date.Value));
+        //            }
+        //            if (projectId.HasValue)
+        //            {
+        //                query = query.Where(x => x.idProgetto == projectId.Value);
+        //            }
+        //            else if (transferspecialistid.HasValue)
+        //            {
+        //                query = query.Where(x => x.TransferDetails.Any(t => t.IdUser == transferspecialistid.Value));
+        //                //query = query.Where(x => x.idStato == confirmed);
+        //            }
+        //            if (segregateoffice && user.IdOffice > 0)
+        //            {
+        //                query = query.Where(x => x.Laboratorio.IdOffice == user.IdOffice);
+        //            }
+        //            // Prima otteniamo i dati di base dal database
+        //            var timelines = query.Include(X => X.TransferDetails.Select(D => D.user)).Select(x => new
+        //            {
+        //                Timeline = x,
+        //                Id = x.idTimeLine,
+        //                Title = x.Progetto.Titolo,
+        //                Data = DbFunctions.TruncateTime(x.StartDate),
+        //                Start = x.StartDate,
+        //                End = x.EndDate,
+        //                Note = x.Note,
+
+        //            }).ToList();
+
+        //            // Poi calcoliamo lo stato per ogni timeline
+        //            var result = timelines.Select(x =>
+        //            {
+        //                // Carica esplicitamente i dettagli con lo stato
+        //                List<Model.TransferDetails> details = uow.TransferDetails.Where(td => td.IdTimeLine == x.Id)
+        //                    .Include(td => td.Status).Include(td => td.user).ToList();
+
+        //                // Calcola lo stato usando il metodo dedicato
+        //                string status = GetTimelineStatus(details);
+
+        //                // Calcola i conteggi
+        //                int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+        //                int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+        //                int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+        //                int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+        //                var specialists = details.Select(detail =>
+        //                {
+        //                    // Ottieni l'ultimo username dalla cronologia, ordinata per data (discendente)
+        //                    var latestUser = detail.TranfserDetailHistory
+        //                        .OrderByDescending(h => h.Date)
+        //                        .Select(h => h.User != null ? h.User.UserName : "")
+        //                        .FirstOrDefault();
+
+        //                    return new
+        //                    {
+        //                        Detail = detail,
+        //                        Status = detail.Status.Descrizione,
+        //                        TransferSpecialist = detail.user?.UserName,
+        //                        LatestHistoryUser = latestUser ?? "N/A"
+        //                    };
+        //                }).ToList(); // details.SelectMany(d => d.TranfserDetailHistory).GroupBy(h => h.User).Select(u => u.Key.UserName);
+        //                //x.details.Any(Dx=>Dx.IdUser.HasValue) ?string.Join(", ", x.details.Where(Dx => Dx.user!=null).Select(d=>d.user.UserName).ToList()):"";
+        //                return new
+        //                {
+        //                    x.Id,
+        //                    x.Title,
+        //                    x.Data,
+        //                    x.Start,
+        //                    x.End,
+        //                    x.Note,
+        //                    Status = status,
+        //                    TotalDetails = details.Count,
+        //                    ToDoCount = todoCount,
+        //                    InProgressCount = inProgressCount,
+        //                    OnHoldCount = onHoldCount,
+        //                    DoneCount = doneCount,
+        //                    Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0,
+        //                    Specialists = string.Join(", ", specialists.Where(xs => xs.TransferSpecialist != null).Select(xs => xs.TransferSpecialist).Distinct().ToList()),
+        //                    WObtns = status,
+        //                    //WObtns = details.Where(d=>d.Status.Descrizione.ToUpper()!="DONE").All(d=>d.Status.Descrizione.ToUpper()=="TODO") ? "TODO" 
+        //                    //        : details.All(d => d.Status.Descrizione.ToUpper() == "DONE") ? "DONE"
+        //                    //        : details.All(d => d.Status.Descrizione.ToUpper() == "ONHOLD") ? "ONHOLD" :
+        //                    //        details.Any(d => d.Status.Descrizione.ToUpper() == "INPROGRESS") ? "INPROGRESS" :""
+        //                };
+        //            }).ToList();
+
+        //            // Se non ci sono risultati, restituisci un array vuoto
+        //            if (result.Count == 0)
+        //            {
+        //                return Json(new object[] { });
+        //            }
+        //            return Json(result);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            // Log dell'errore
+        //            System.Diagnostics.Debug.WriteLine(ex.Message);
+        //            // Restituisci un oggetto di errore che DataTables può gestire
+        //            return Json(new { error = "Server comunication error" });
+        //        }
+        //    }
+
+        //    public JsonResult GetUpdatedTransferRow(int parentId)
+        //    {
+        //        try
+        //        {
+        //            // Ottieni la timeline
+        //            var timeline = uow.TimeLines.Find(parentId);
+        //            if (timeline == null)
+        //            {
+        //                return Json(new { error = "Timeline non trovata" });
+        //            }
+
+        //            // Carica i dettagli con lo stato
+        //            var details = uow.TransferDetails.Where(td => td.IdTimeLine == parentId)
+        //                .Include(td => td.Status).ToList();
+
+        //            // Calcola lo stato usando il metodo dedicato
+        //            string status = GetTimelineStatus(details);
+
+        //            // Calcola i conteggi
+        //            int todoCount = details.Count(d => d.Status.Descrizione == "ToDo");
+        //            int inProgressCount = details.Count(d => d.Status.Descrizione == "InProgress");
+        //            int onHoldCount = details.Count(d => d.Status.Descrizione == "OnHold");
+        //            int doneCount = details.Count(d => d.Status.Descrizione == "Done");
+
+        //            var result = new
+        //            {
+        //                Id = parentId,
+        //                Title = timeline.Progetto.Titolo,
+        //                Data = timeline.StartDate.Date,
+        //                Start = timeline.StartDate,
+        //                End = timeline.EndDate,
+        //                Note = timeline.Note,
+        //                Status = status,
+        //                TotalDetails = details.Count,
+        //                ToDoCount = todoCount,
+        //                InProgressCount = inProgressCount,
+        //                OnHoldCount = onHoldCount,
+        //                DoneCount = doneCount,
+        //                Progress = details.Count > 0 ? (int)((double)doneCount / details.Count * 100) : 0
+        //            };
+
+        //            return Json(result);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            return Json(new { error = ex.Message });
+        //        }
+        //    }
+
+        //    // Metodo per determinare lo stato complessivo di una timeline
+        //    private string GetTimelineStatus(IEnumerable<Model.TransferDetails> details)
+        //    {
+        //        if (details == null || !details.Any())
+        //            return "ToDo";
+
+        //        // Se tutti i dettagli sono Done, l'intera timeline è Done
+        //        if (details.All(d => d.Status.Descrizione == "Done"))
+        //            return "Done";
+
+        //        // Se almeno un dettaglio è InProgress, la timeline è InProgress
+        //        if (details.Any(d => d.Status.Descrizione == "InProgress"))
+        //            return "InProgress";
+
+        //        // Se almeno un dettaglio è OnHold e nessuno è InProgress, la timeline è OnHold
+        //        if (details.Any(d => d.Status.Descrizione == "OnHold"))
+        //            return "OnHold";
+
+        //        // Se nessuna delle condizioni sopra è vera, la timeline è ToDo
+        //        return "ToDo";
+        //    }
+        //    public JsonResult GetTransferDetails(int Id)
+        //    {
+        //        var zerodate = DateTime.MinValue;
+        //        var result = uow.TransferDetails.Where(x => x.IdTimeLine == Id).Select(x => new
+        //        {
+        //            Id = x.IdTransferDetails,
+        //            Episode = x.episodes,
+        //            Status = x.Status.Descrizione,
+        //            Start = x.start.HasValue ? x.start.Value : zerodate,
+        //            End = x.end.HasValue ? x.end.Value : zerodate,
+        //            Notes = x.Notes,
+        //            User = x.TranfserDetailHistory.OrderByDescending(h => h.Date)
+        //                                 .Select(h => h.User.UserName)
+        //                                 .FirstOrDefault() ?? ""
+        //        }).ToList();
+        //        return Json(result);
+        //    }
+
+        //    [HttpPost]
+        //    public JsonResult ChangeStatusTDetail(int id, string currentStatus, string newStatus)
+        //    {
+        //        try
+        //        {
+        //            // Ottieni l'utente corrente
+        //            User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+        //            if (user == null || !user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("TRANSFER") || x.Descrizione.ToUpper().Contains("SUPER")))
+
+        //            {
+        //                return Json(new { success = false, message = "Utente non trovato o non autorizzato" });
+        //            }
+
+        //            // Recupera gli stati e trova il nuovo stato
+        //            var statuses = uow.TransferStatus.ToList();
+        //            var newstatus = statuses.Where(x => x.Descrizione.ToUpper() == newStatus.ToUpper()).FirstOrDefault();
+        //            if (newstatus == null)
+        //            {
+        //                return Json(new { success = false, message = "Nuovo stato non valido" });
+        //            }
+
+        //            // Recupera il dettaglio del trasferimento
+        //            var detail = uow.TransferDetails.Find(id);
+        //            if (detail == null)
+        //            {
+        //                return Json(new { success = false, message = "Dettaglio trasferimento non trovato" });
+        //            }
+
+        //            // Crea la descrizione dell'azione
+        //            string description = $"Stato modificato da '{currentStatus}' a '{newStatus}'";
+
+        //            // Aggiungi informazioni aggiuntive in base al cambio di stato
+        //            if (currentStatus.ToUpper() != "INPROGRESS" && newStatus.ToUpper() == "INPROGRESS")
+        //            {
+        //                description += ". Inizio lavoro.";
+        //            }
+        //            else if (newStatus.ToUpper() == "ONHOLD")
+        //            {
+        //                description += ". Lavoro messo in pausa.";
+        //            }
+        //            else if (newStatus.ToUpper() == "DONE")
+        //            {
+        //                description += ". Lavoro completato.";
+        //            }
+
+        //            // Crea la nuova istanza di history
+        //            TranfserDetailHistory history = new TranfserDetailHistory()
+        //            {
+        //                Date = DateTime.Now,
+        //                IdTransferDetail = detail.IdTransferDetails,
+        //                Description = description,
+        //                IdUser = user.IdUtente  // Associa l'utente corrente alla history
+        //            };
+
+        //            // Aggiorna lo stato del dettaglio
+        //            detail.idStatus = newstatus.idStato;
+
+        //            // Gestisci tempi di inizio e fine e assegnazione utente
+        //            if (newStatus.ToUpper() == "INPROGRESS" && detail.start == null)
+        //            {
+        //                detail.start = DateTime.Now;
+        //                detail.IdUser = user.IdUtente;
+        //                description += " Timestamp di inizio registrato.";
+        //            }
+        //            else if (newStatus.ToUpper() == "DONE" && detail.end == null)
+        //            {
+        //                detail.end = DateTime.Now;
+        //                description += " Timestamp di fine registrato.";
+        //            }
+
+        //            // Aggiungi la history
+        //            detail.TranfserDetailHistory.Add(history);
+
+
+        //            // Salva le modifiche
+        //            uow.Commit();
+        //            //check for Timelinestatus
+        //            var WO = uow.TimeLines.Find(detail.IdTimeLine);
+        //            if (WO.TransferDetails.All(x => x.Status.Descrizione.ToUpper() == "DONE"))
+        //            {
+        //                WO.idStato = (int)StatusEnum.COMPLETED;
+        //                uow.TimeLines.AddOrUpdate(WO);
+        //                uow.Commit();
+        //            }
+        //            // Restituisci il risultato con i dati aggiornati
+        //            return Json(new
+        //            {
+        //                success = true,
+        //                message = "Stato aggiornato con successo",
+        //                detail = new
+        //                {
+        //                    Id = detail.IdTransferDetails,
+        //                    Status = newStatus,
+        //                    Start = detail.start,
+        //                    End = detail.end,
+        //                    User = user?.UserName
+        //                }
+        //            });
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            return Json(new { success = false, message = ex.Message });
+        //        }
+        //    }
+        //    [HttpPost]
+        //    public JsonResult ChangeStatusWO(int idWO, string newStatus)
+        //    {
+        //        try
+        //        {
+        //            // Recupera il WO
+        //            var WO = uow.TimeLines.Find(idWO);
+        //            if (WO == null)
+        //            {
+        //                return Json(new { success = false, message = "Work Order non trovato" });
+        //            }
+
+        //            // Ottieni l'utente corrente
+        //            User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
+        //            if (user == null || !user.Roleses.Any(x => x.Descrizione.ToUpper().Contains("TRANSFER") || x.Descrizione.ToUpper().Contains("SUPER")))
+        //            {
+        //                return Json(new { success = false, message = "Utente non trovato o non autorizzato" });
+        //            }
+
+        //            // Recupera gli stati e trova il nuovo stato
+        //            var statuses = uow.TransferStatus.ToList();
+        //            var newStatusObj = statuses.Where(x => x.Descrizione.ToUpper() == newStatus.ToUpper()).FirstOrDefault();
+        //            if (newStatusObj == null)
+        //            {
+        //                return Json(new { success = false, message = "Nuovo stato non valido" });
+        //            }
+
+        //            // Ottieni lo stato corrente del WO
+        //            var currentStatusObj = statuses.FirstOrDefault(s => s.idStato == WO.idStato);
+        //            string currentStatus = currentStatusObj?.Descrizione ?? "Sconosciuto";
+
+        //            // Dizionario per l'ordinamento degli stati
+        //            Dictionary<string, int> statusOrder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        //    {
+        //        { "TODO", 1 },
+        //        { "INPROGRESS", 2 },
+        //        { "ONHOLD", 3 },
+        //        { "DONE", 4 }
+        //    };
+
+        //            // Verifica se il nuovo stato è valido nell'ordinamento
+        //            if (!statusOrder.ContainsKey(newStatus.ToUpper()))
+        //            {
+        //                return Json(new { success = false, message = "Stato non riconosciuto nell'ordinamento" });
+        //            }
+
+        //            int newStatusValue = statusOrder[newStatus.ToUpper()];
+
+        //            // Lo stato del WO verrà aggiornato dopo aver gestito i dettagli
+
+        //            // Seleziona i dettagli da aggiornare in base a regole più appropriate
+        //            var detailsToUpdate = new List<Model.TransferDetails>();
+
+        //            // Applica regole diverse in base al nuovo stato
+        //            switch (newStatus.ToUpper())
+        //            {
+        //                case "TODO":
+        //                    // Quando un WO torna a TODO, solo i dettagli in INPROGRESS o ONHOLD tornano a TODO
+        //                    detailsToUpdate = WO.TransferDetails
+        //                        .Where(td => td.Status.Descrizione.ToUpper() == "INPROGRESS" ||
+        //                                     td.Status.Descrizione.ToUpper() == "ONHOLD")
+        //                        .ToList();
+        //                    break;
+
+        //                case "INPROGRESS":
+        //                    // Quando un WO va in INPROGRESS, solo i dettagli in TODO o ONHOLD vanno in INPROGRESS
+        //                    detailsToUpdate = WO.TransferDetails
+        //                        .Where(td => td.Status.Descrizione.ToUpper() == "TODO" ||
+        //                                     td.Status.Descrizione.ToUpper() == "ONHOLD")
+        //                        .ToList();
+        //                    break;
+
+        //                case "ONHOLD":
+        //                    // Quando un WO va in ONHOLD, solo i dettagli in INPROGRESS vanno in ONHOLD
+        //                    detailsToUpdate = WO.TransferDetails
+        //                        .Where(td => td.Status.Descrizione.ToUpper() == "INPROGRESS")
+        //                        .ToList();
+        //                    break;
+
+        //                case "DONE":
+        //                    // Quando un WO va in DONE, forziamo a DONE tutti i dettagli non ancora completati
+        //                    detailsToUpdate = WO.TransferDetails
+        //                        .Where(td => td.Status.Descrizione.ToUpper() != "DONE")
+        //                        .ToList();
+        //                    break;
+        //            }
+
+        //            List<object> updatedDetails = new List<object>();
+
+        //            foreach (var detail in detailsToUpdate)
+        //            {
+        //                string detailCurrentStatus = detail.Status.Descrizione;
+
+        //                // Crea la descrizione dell'azione
+        //                string description = $"Stato modificato da '{detailCurrentStatus}' a '{newStatus}' (cambio stato globale del WO)";
+
+        //                // Aggiungi informazioni aggiuntive in base al cambio di stato
+        //                if (detailCurrentStatus.ToUpper() != "INPROGRESS" && newStatus.ToUpper() == "INPROGRESS")
+        //                {
+        //                    description += ". Inizio lavoro.";
+        //                }
+        //                else if (newStatus.ToUpper() == "ONHOLD")
+        //                {
+        //                    description += ". Lavoro messo in pausa.";
+        //                }
+        //                else if (newStatus.ToUpper() == "DONE")
+        //                {
+        //                    description += ". Lavoro completato.";
+        //                }
+
+        //                // Crea la nuova istanza di history
+        //                TranfserDetailHistory history = new TranfserDetailHistory()
+        //                {
+        //                    Date = DateTime.Now,
+        //                    IdTransferDetail = detail.IdTransferDetails,
+        //                    Description = description,
+        //                    IdUser = user.IdUtente
+        //                };
+
+        //                // Aggiorna lo stato del dettaglio
+        //                detail.idStatus = newStatusObj.idStato;
+        //                detail.Status = newStatusObj;
+
+        //                // Gestisci tempi di inizio e fine e assegnazione utente
+        //                if (newStatus.ToUpper() == "INPROGRESS" && detail.start == null)
+        //                {
+        //                    detail.start = DateTime.Now;
+        //                    detail.IdUser = user.IdUtente;
+        //                    description += " Timestamp di inizio registrato.";
+        //                }
+        //                else if (newStatus.ToUpper() == "DONE" && detail.end == null)
+        //                {
+        //                    detail.idStatus = statuses.Where(x => x.Descrizione.ToUpper() == "DONE").First().idStato;
+        //                    detail.end = DateTime.Now;
+        //                    description += " Timestamp di fine registrato.";
+        //                }
+
+        //                // Aggiungi la history
+        //                detail.TranfserDetailHistory.Add(history);
+
+        //                // Aggiungi i dettagli aggiornati alla lista di risposta
+        //                updatedDetails.Add(new
+        //                {
+        //                    Id = detail.IdTransferDetails,
+        //                    Status = newStatus,
+        //                    Start = detail.start,
+        //                    End = detail.end,
+        //                    User = user?.UserName
+        //                });
+        //            }
+
+        //            // Se stiamo impostando lo stato a DONE, verifichiamo se tutti i dettagli sono DONE
+        //            // Questo è solo per garantire coerenza nel caso in cui ci siano dettagli che erano già DONE
+        //            if (newStatus.ToUpper() == "DONE")
+        //            {
+        //                // Se tutti i dettagli sono nello stato DONE, impostiamo lo stato del WO su COMPLETED
+        //                if (WO.TransferDetails.All(x => x.Status.Descrizione.ToUpper() == "DONE"))
+        //                {
+        //                    WO.idStato = (int)StatusEnum.COMPLETED;
+        //                }
+        //                // Altrimenti, se ci sono ancora alcuni dettagli non completati, non possiamo impostare lo stato a DONE
+        //                else
+        //                {
+        //                    return Json(new
+        //                    {
+        //                        success = false,
+        //                        message = "Non è possibile impostare lo stato del WO a DONE poiché non tutti i dettagli sono completati. Completare prima tutti i dettagli."
+        //                    });
+        //                }
+        //            }
+
+        //            // Salva le modifiche
+        //            uow.Commit();
+
+        //            var doneCount = WO.TransferDetails.Count(x => x.Status.Descrizione.ToUpper() == "DONE");
+        //            var inProgressCount = WO.TransferDetails.Count(x => x.Status.Descrizione.ToUpper() == "INPROGRESS");
+        //            var onHoldCount = WO.TransferDetails.Count(x => x.Status.Descrizione.ToUpper() == "ONHOLD");
+        //            var todoCount = WO.TransferDetails.Count - (doneCount + inProgressCount + onHoldCount);
+        //            var totalCount = WO.TransferDetails.Count;
+        //            // Restituisci il risultato con i dati aggiornati
+        //            return Json(new
+        //            {
+        //                success = true,
+        //                message = $"Stato del WO aggiornato da '{currentStatus}' a '{newStatus}' con successo. {detailsToUpdate.Count} dettagli aggiornati.",
+        //                woId = WO.idTimeLine,
+        //                woStatus = newStatus,
+        //                doneCount = doneCount,
+        //                inProgressCount = inProgressCount,
+        //                onHoldCount = onHoldCount,
+        //                todoCount = todoCount,
+        //                totalCount = totalCount,
+        //                updatedDetails = updatedDetails,
+        //                progress = totalCount > 0 ? (int)((double)doneCount / totalCount * 100) : 0,
+        //            });
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            return Json(new { success = false, message = ex.Message });
+        //        }
+        //    }
+
+
+        //    [HttpPost]
+        //    public JsonResult CreateDetail(Model.TransferDetails dt)
+        //    {
+        //        try
+        //        {
+        //            var actualWO = uow.TimeLines.Include(x => x.TransferDetails).Where(x => x.idTimeLine == dt.IdTimeLine).FirstOrDefault();
+
+        //            if (string.IsNullOrEmpty(actualWO.Progetto.MediaLocation))
+        //            {
+        //                actualWO.Progetto.MediaLocation = dt.source;
+        //                var othertc = uow.TimeLines.Where(x => x.idProgetto == actualWO.Progetto.idProgetto && x.TransferDetails.Count() == 0 && x.Laboratorio.Service.Description.Contains("ADR") && DbFunctions.TruncateTime(x.StartDate) >= DbFunctions.TruncateTime(actualWO.StartDate) && x.idTimeLine != actualWO.idTimeLine).ToList();
+        //                foreach (var item in othertc)
+        //                {
+        //                    item.TransferDetails.Add(new Model.TransferDetails()
+        //                    {
+        //                        source = dt.source,
+        //                        idStatus = dt.idStatus,
+        //                        OnnlySource = dt.OnnlySource
+        //                    });
+        //                    // uow.TimeLines.AddOrUpdate(item);
+        //                }
+
+        //                uow.Progetti.AddOrUpdate(actualWO.Progetto);
+        //            }
+        //            uow.TransferDetails.AddOrUpdate(dt);
+        //            uow.Commit();
+
+        //        }
+        //        catch (Exception ex)
+        //        {
+
+        //            throw;
+        //        }
+
+        //        return Json("");
+        //    }
+        //    //public class EventPostModel
+        //    //{
+        //    //    public EventViewModel Evento { get; set; }
+        //    //    public List<TransferDetails> Details { get; set; }
+        //    //}
+        //    #endregion
 
 
 

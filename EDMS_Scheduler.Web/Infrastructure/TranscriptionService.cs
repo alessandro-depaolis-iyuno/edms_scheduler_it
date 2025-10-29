@@ -563,92 +563,92 @@ namespace EDMS_Scheduler.Web.Infrastructure
         //end 
 
 
-        public async Task<TranscriptionResult> OldTranscribeAudioAsync(string audioPath, TranscriptionOptions options = null)
-        {
-            var result = new TranscriptionResult
-            {
-                AudioFilePath = audioPath,
-                ProcessedAt = DateTime.Now
-            };
+        //public async Task<TranscriptionResult> OldTranscribeAudioAsync(string audioPath, TranscriptionOptions options = null)
+        //{
+        //    var result = new TranscriptionResult
+        //    {
+        //        AudioFilePath = audioPath,
+        //        ProcessedAt = DateTime.Now
+        //    };
 
-            try
-            {
-                if (!File.Exists(audioPath))
-                {
-                    result.Success = false;
-                    result.ErrorMessage = $"File audio non trovato: {audioPath}";
-                    return result;
-                }
+        //    try
+        //    {
+        //        if (!File.Exists(audioPath))
+        //        {
+        //            result.Success = false;
+        //            result.ErrorMessage = $"File audio non trovato: {audioPath}";
+        //            return result;
+        //        }
 
-                // Usa processore personalizzato se specificate opzioni diverse
-                var processor = options != null ? CreateCustomProcessor(options) : _processor;
+        //        // Usa processore personalizzato se specificate opzioni diverse
+        //        var processor = options != null ? CreateCustomProcessor(options) : _processor;
 
-                using var fileStream = File.OpenRead(audioPath);
-                var segments = new List<SegmentData>();
-                var cancellationTokenSource = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+        //        using var fileStream = File.OpenRead(audioPath);
+        //        var segments = new List<SegmentData>();
+        //        var cancellationTokenSource = new CancellationTokenSource(TimeSpan.FromMinutes(10));
 
-                await foreach (var segment in processor.ProcessAsync(fileStream, cancellationTokenSource.Token))
-                {
-                    // Filtraggio aggiuntivo per qualità del parlato
-                    if (IsLikelySpeech(segment, options))
-                    {
-                        segments.Add(segment);
-                    }
-                }
+        //        await foreach (var segment in processor.ProcessAsync(fileStream, cancellationTokenSource.Token))
+        //        {
+        //            // Filtraggio aggiuntivo per qualità del parlato
+        //            if (IsLikelySpeech(segment, options))
+        //            {
+        //                segments.Add(segment);
+        //            }
+        //        }
 
-                // Processa i segmenti con post-filtering
-                foreach (var segment in segments)
-                {
-                    var cleanedText = CleanTranscriptionText(segment.Text);
-                    if (!string.IsNullOrWhiteSpace(cleanedText))
-                    {
-                        result.Segments.Add(new TranscriptionSegment
-                        {
-                            Id = result.Segments.Count + 1,
-                            TimeCodeIn = segment.Start,
-                            TimeCodeOut = segment.End,
-                            Text = cleanedText,
-                           // Confidence = segment.NoSpeechProbability > 0 ? (1.0f - segment.NoSpeechProbability) : 0.5f // Calcola confidenza da NoSpeechProbability
-                        });
-                    }
-                }
+        //        // Processa i segmenti con post-filtering
+        //        foreach (var segment in segments)
+        //        {
+        //            var cleanedText = CleanTranscriptionText(segment.Text);
+        //            if (!string.IsNullOrWhiteSpace(cleanedText))
+        //            {
+        //                result.Segments.Add(new TranscriptionSegment
+        //                {
+        //                    Id = result.Segments.Count + 1,
+        //                    TimeCodeIn = segment.Start,
+        //                    TimeCodeOut = segment.End,
+        //                    Text = cleanedText,
+        //                   // Confidence = segment.NoSpeechProbability > 0 ? (1.0f - segment.NoSpeechProbability) : 0.5f // Calcola confidenza da NoSpeechProbability
+        //                });
+        //            }
+        //        }
 
-                result.Success = true;
+        //        result.Success = true;
 
-                // Cleanup processore temporaneo
-                if (options != null && processor != _processor)
-                {
-                    processor?.Dispose();
-                }
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                result.Success = false;
-                result.ErrorMessage = $"Accesso negato al file: {ex.Message}";
-            }
-            catch (DirectoryNotFoundException ex)
-            {
-                result.Success = false;
-                result.ErrorMessage = $"Percorso non trovato: {ex.Message}";
-            }
-            catch (IOException ex)
-            {
-                result.Success = false;
-                result.ErrorMessage = $"Errore di I/O durante la lettura del file: {ex.Message}";
-            }
-            catch (TaskCanceledException)
-            {
-                result.Success = false;
-                result.ErrorMessage = "Timeout durante la trascrizione";
-            }
-            catch (Exception ex)
-            {
-                result.Success = false;
-                result.ErrorMessage = $"Errore durante la trascrizione: {ex.Message}";
-            }
+        //        // Cleanup processore temporaneo
+        //        if (options != null && processor != _processor)
+        //        {
+        //            processor?.Dispose();
+        //        }
+        //    }
+        //    catch (UnauthorizedAccessException ex)
+        //    {
+        //        result.Success = false;
+        //        result.ErrorMessage = $"Accesso negato al file: {ex.Message}";
+        //    }
+        //    catch (DirectoryNotFoundException ex)
+        //    {
+        //        result.Success = false;
+        //        result.ErrorMessage = $"Percorso non trovato: {ex.Message}";
+        //    }
+        //    catch (IOException ex)
+        //    {
+        //        result.Success = false;
+        //        result.ErrorMessage = $"Errore di I/O durante la lettura del file: {ex.Message}";
+        //    }
+        //    catch (TaskCanceledException)
+        //    {
+        //        result.Success = false;
+        //        result.ErrorMessage = "Timeout durante la trascrizione";
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        result.Success = false;
+        //        result.ErrorMessage = $"Errore durante la trascrizione: {ex.Message}";
+        //    }
 
-            return result;
-        }
+        //    return result;
+        //}
 
         // Metodo per verificare se un segmento contiene probabilmente parlato
         private bool IsLikelySpeech(SegmentData segment, TranscriptionOptions options)

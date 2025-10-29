@@ -643,7 +643,7 @@ namespace EDMS_Scheduler.Web.Controllers
             //    l.Descrizione,
             //    CONVERT(date, t.StartDate)";
             var env = ConfigurationSettings.AppSettings["UAT"].ToUpper() == "TRUE" ? "_STAGE" : "";
-            var query = @$"SELECT 
+            var query = @"SELECT 
     osch.Description as Office,
     s.Description AS Service,
     l.Descrizione AS Studio,

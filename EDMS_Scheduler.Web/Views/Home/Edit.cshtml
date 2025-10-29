@@ -725,6 +725,19 @@
 
 
                 }
+
+                // Before sending to server
+                var dateValue = $('#div_datepicker_st').val();
+                var parts = dateValue.split('/');
+                var isoDate = parts[2] + '-' + parts[1] + '-' + parts[0]; // "2025-01-10"
+                json.datastart = isodate;
+                json.datastart_str = isodate;
+
+                dateValue = $('#div_datepicker_fin').val();
+                parts = dateValue.split('/');
+                isoDate = parts[2] + '-' + parts[1] + '-' + parts[0]; // "2025-01-10"
+                json.dataend = isodate;
+                json.dataend_str = isodate;
                 debugger;
                  $("#cover-spin").show();
                 console.log("posteddata: " + postingdata);

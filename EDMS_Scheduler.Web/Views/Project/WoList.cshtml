@@ -1,105 +1,443 @@
-﻿@using GridMvc.Html
-@model IEnumerable<EDMS_Scheduler.Web.Models.WOListModel>
-
-@{
+﻿@{
     Layout = null;
 }
-
 <!DOCTYPE html>
-
 <html>
 <head>
     <meta name="viewport" content="width=device-width" />
     <title>WoList</title>
+
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/font-awesome.css" rel="stylesheet" />
+    <link href="~/Content/bootstrap-select-1.13.14/dist/css/bootstrap-select.css" rel="stylesheet" />
+    @*<link href="~/Content/DataTables/media/css/dataTables.bootstrap.css" rel="stylesheet" />
+        <link href="~/Content/DataTables/extensions/Select/css/select.dataTables.css" rel="stylesheet" />*@
+    <!-- DataTables CSS -->
+    <link href="~/Scripts/DataTables_Full/DataTables-1.10.22/css/dataTables.bootstrap.css" rel="stylesheet" />
+    <link href="~/Content/DataTables/extensions/Select/css/select.dataTables.css" rel="stylesheet" />
+    <link href="~/Content/DataTables/extensions/FixedHeader/css/fixedHeader.dataTables.css" rel="stylesheet" />
+    <link href="~/Content/DataTables/extensions/Buttons/css/buttons.dataTables.css" rel="stylesheet" />
+    <link href="~/Content/bootstrap-datepicker.css" rel="stylesheet" />
     <style>
         .grid-cell {
             font-size: 12px;
         }
 
         .alpha60 {
-            background-color: rgb(0, 0, 0);
             background-color: rgba(0, 0, 0, 0.2);
-            filter: progid:DXImageTransform.Microsoft.gradient(startColorstr=#99000000, endColorstr=#99000000);
-            -ms-filter: "progid:DXImageTransform.Microsoft.gradient(startColorstr=#99000000, endColorstr=#99000000)";
         }
+
+        .dataTables_filter input {
+            margin-left: 0.5em;
+        }
+
+        thead input {
+            width: 100%;
+            padding: 3px;
+            box-sizing: border-box;
+        }
+
+        .non-selectable {
+            background-color: #f5f5f5 !important;
+        }
+
+        /* Override DataTables Select default styles */
+        table.dataTable tbody tr.selected {
+            background-color: #B0BED9 !important;
+        }
+
+            table.dataTable tbody tr.selected td {
+                background-color: #B0BED9 !important;
+            }
+
+        /* Style for the select checkbox column */
+        td.select-checkbox {
+            text-align: center;
+            cursor: pointer;
+        }
+
+            td.select-checkbox:before {
+                content: ' ';
+                margin-top: -6px;
+                margin-left: -6px;
+                border: 1px solid #999;
+                border-radius: 3px;
+                height: 12px;
+                width: 12px;
+                text-align: center;
+                display: inline-block;
+                box-sizing: content-box;
+            }
+
+        tr.selected td.select-checkbox:before {
+            content: '✓';
+            background-color: #B0BED9;
+            border-color: #4a90e2;
+            color: white;
+            font-weight: bold;
+            line-height: 12px;
+        }
+
+        /* Disable selection styling for non-selectable rows */
+        tr.non-selectable td.select-checkbox {
+            cursor: default;
+        }
+
+            tr.non-selectable td.select-checkbox:before {
+                display: none;
+            }
     </style>
 </head>
-@Styles.Render("~/Content/grid")
-<link href="~/Content/font-awesome.css" rel="stylesheet" />
-
 <body style="font-size: 10px">
-    @Html.Grid(Model).Columns(
-    c =>
-    {
-        c.Add(model => model.startdate).Titled("Start DateTime").Filterable(false).SetWidth(200);
-        //   c.Add(model => model.Laboratorio).Titled("Laboratory").Filterable(true).SetWidth(100);
-        c.Add(model => model.enddate).Titled("End DateTime").Filterable(false).SetWidth(200);
-        c.Add(model => model.laboratory).Titled("Dub. Room").Filterable(false).SetWidth(100);
-        //c.Add(model => model.director).Titled("Director").Filterable(false).SetWidth(100);
-        c.Add(model => model.resource).Titled("Sound Engineer").Filterable(false).SetWidth(100);
-        c.Add(model => model.status).Titled("Status").Filterable(false).SetWidth(100);
-        c.Add().Encoded(false).Sanitized(false).SetWidth(100).RenderValueAs(d =>
-             @Html.Raw("<div  class=\"btn btn-primary modal-link\" onclick=\"editEvent(" + d.Id + ",this)\"><i class=\"glyphicon glyphicon-eye-open\"></i > </div>")
-    );
-        c.Add().Encoded(false).Titled("Change").Sanitized(false).SetWidth(100).RenderValueAs(d =>
-            @<b>
-                @*@Html.ActionLink("Action", "Action", "Project", null, new { @class = "btn btn-primary" })*@
-                @{
-                    if (d.status == "CONFIRMED")
-                    {
-                        <a href="#" onclick="changestatus(@d.Id) " class="btn" title="Change status to completed">
-                            &nbsp;
-                            <span class="glyphicon glyphicon-edit" aria-hidden="true"></span>
-                        </a>
-                    }}
+    <div class="container-fluid">
+        <div class="row" style="margin-top: 20px;">
+            <div class="col-md-12">
+                <button id="btnDeleteSelected" class="btn btn-danger" style="margin-bottom: 10px;">
+                    <i class="glyphicon glyphicon-trash"></i> Delete Selected
+                </button>
 
-            </b>);
+                <table id="woTable" class="table table-striped table-bordered" style="width:100%"></table>
+            </div>
+        </div>
+    </div>
 
-    })
-    
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/jqueryui")
-    @Scripts.Render("~/bundles/grid")
-    
     <script src="~/Scripts/bootstrap.min.js"></script>
-</body>
-
-</html>
-
-<script type="text/javascript">
-    function changestatus(id) {
-        $.ajax({
-            type: "POST",
-            url: '/Project/ChangeStatus?id=' + id,
-            // data: $form.serialize(),
-            error: function (xhr, status, error) {
-                alert(error);
-            },
-            success: function (response) {
-                alert(response);
-
-                location.href = window.location;
-            }
-        });
-    }
-    function editEvent(id, obj) {
+    <script src="~/Scripts/bootstrap-select-1.13.14/js/bootstrap-select.js"></script>
+    @*<script src="~/Scripts/DataTables/media/js/jquery.dataTables.min.js"></script>
+        <script src="~/Scripts/DataTables/media/js/dataTables.bootstrap.js"></script>
+        <script src="~/Scripts/DataTables/extensions/Select/js/dataTables.select.min.js"></script>
+        <script src="~/Scripts/DataTables/extensions/Select/js/select.bootstrap.js"></script>
+        <script src="~/Scripts/DataTables/extensions/FixedHeader/js/dataTables.fixedHeader.min.js"></script>*@
+    <!-- DataTables JS -->
+    <script src="~/Scripts/DataTables/media/js/jquery.dataTables.js"></script>
+    <script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/dataTables.bootstrap.js"></script>
+    <script src="~/Scripts/DataTables/extensions/Select/js/dataTables.select.js"></script>
+    <script src="~/Scripts/DataTables/extensions/FixedHeader/js/fixedHeader.dataTables.js"></script>
+    <script src="~/Scripts/DataTables/extensions/Buttons/js/dataTables.buttons.js"></script>
+    <script src="~/Scripts/DataTables/extensions/Buttons/js/buttons.html5.js"></script>
+    <script src="~/Scripts/DataTables/extensions/JSZip/jszip.js"></script>
+    <script type="text/javascript">
+        var table;
+        var idprj = '@ViewBag.IdPrj';
         debugger;
+        $(document).ready(function () {
+            // Initialize DataTable
+            table = $('#woTable').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: '@Url.Action("GetWOListData", "Project")?idprj=' + idprj,
+                    type: 'POST',
+                    datatype: 'json'
+                },
+                paging: false,
+                fixedHeader: true,
+                scrollCollapse: true,
+                order: [[1, 'desc']],
+                select: {
+                    style: 'multi',
+                    selector: 'td.select-checkbox',
+                    info: false
+                },
+                columns: [
+                    {
+                        data: null,
+                        title: '<input type="checkbox" id="selectAll" />',
+                        orderable: false,
+                        searchable: false,
+                        className: 'select-checkbox',
+                        width: '30px',
+                        defaultContent: '',
 
-        var $tr = $(obj).closest("tr");
-        $wait = '<tr id="waittr"  ><td colspan="7"><div id="waitappend"><b>WAIT LOADING...</b></div></td></tr>';
-        $($wait).insertAfter($tr);
-        $append = '<tr id="appendedtr" class=\"alpha60\" ><td colspan="7"><div id="bookingchildrenappend"></div></td></tr>';
-        if ($("#appendedtr").length > 0)
-        { $("#appendedtr").remove(); }
-        $($append).insertAfter($tr);
-        var url = '@Url.Action("Edit", "Home")?idEvent=' + id + '&editmode=false';
-        $("#bookingchildrenappend").load(url, function () {
-            var aaa = 0;
-            $("#waittr").remove();
+                    },
+                    {
+                        data: 'Data',
+                        title: 'Date',
+                        name: 'Data',
+                        defaultContent: ''
+                    },
+                    {
+                        data: 'StartTime',
+                        title: 'Start Time',
+                        name: 'StartTime',
+                        defaultContent: ''
+                    },
+                    {
+                        data: 'EndTime',
+                        title: 'End Time',
+                        name: 'EndTime',
+                        defaultContent: ''
+                    },
+                    {
+                        data: 'Studio',
+                        title: 'Dub. Room',
+                        name: 'Studio',
+                        defaultContent: ''
+                    },
+                    {
+                        data: 'Resource',
+                        title: 'Sound Engineer',
+                        name: 'Resource',
+                        defaultContent: ''
+                    },
+                    {
+                        data: 'Director',
+                        title: 'Director',
+                        name: 'Director',
+                        defaultContent: ''
+                    },
+                    {
+                        data: 'Status',
+                        title: 'Status',
+                        name: 'Status',
+                        defaultContent: ''
+                    },
+                    {
+                        data: null,
+                        title: 'Actions',
+                        orderable: false,
+                        searchable: false,
+                        render: function (data, type, row) {
+                            var buttons = '<div class="btn-group">';
+                            buttons += '<button class="btn btn-primary btn-sm btn-view" data-id="' + row.Id + '">';
+                            buttons += '<i class="glyphicon glyphicon-eye-open"></i></button>';
 
+                            if (row.Status === 'CONFIRMED') {
+                                buttons += '<button class="btn btn-warning btn-sm btn-changestatus" data-id="' + row.Id + '" title="Change status to completed">';
+                                buttons += '<i class="glyphicon glyphicon-edit"></i></button>';
+                            }
+                            buttons += '</div>';
+                            return buttons;
+                        }
+                    }
+                ],
 
+                createdRow: function (row, data, dataIndex) {
+                    // Mark non-selectable rows
+                    if (data.Status !== 'NEW' && data.Status !== 'UNCONFIRMED') {
+                        $(row).addClass('non-selectable');
+                        $(row).find(".select-checkbox").removeClass("select-checkbox");
+                        // Store info in data attribute for later checking
+                        $(row).attr('data-selectable', 'false');
+                    } else {
+                        $(row).attr('data-selectable', 'true');
+                    }
+                },
+                initComplete: function () {
+                    //var api = this.api();
+
+                    //// Create search row in header
+                    //$('#woTable thead tr').clone(true).appendTo('#woTable thead');
+                    //$('#woTable thead tr:eq(1) th').each(function (i) {
+                    //    // Skip checkbox and actions columns
+                    //    if (i === 0 || i === 8) {
+                    //        $(this).html('');
+                    //        return;
+                    //    }
+
+                    //    var title = $(this).text();
+                    //    $(this).html('<input type="text" placeholder="Search ' + title + '" />');
+
+                    //    $('input', this).on('keyup change clear', function () {
+                    //        if (api.column(i).search() !== this.value) {
+                    //            api.column(i).search(this.value).draw();
+                    //        }
+                    //    });
+                    //});
+
+                    //// Bind select all checkbox after header is cloned
+                    bindSelectAll();
+                }
+            });
+
+            // Handle selecting event - prevent selection of non-selectable rows
+            table.on('selecting', function (e, dt, type, indexes) {
+                if (type === 'row') {
+                    for (var i = indexes.length - 1; i >= 0; i--) {
+                        var row = table.row(indexes[i]);
+                        var data = row.data();
+
+                        // Prevent selection if not NEW or UNCONFIRMED
+                        if (data.Status !== 'NEW' && data.Status !== 'UNCONFIRMED') {
+                            indexes.splice(i, 1);
+                        }
+                    }
+
+                    // If all rows were filtered out, prevent the event
+                    if (indexes.length === 0) {
+                        e.preventDefault();
+                    }
+                }
+            });
+
+            // Handle row selection events
+            table.on('select', function (e, dt, type, indexes) {
+                if (type === 'row') {
+                    updateSelectAllCheckbox();
+                }
+            });
+
+            table.on('deselect', function (e, dt, type, indexes) {
+                if (type === 'row') {
+                    updateSelectAllCheckbox();
+                }
+            });
+
+            // Handle view button click
+            $('#woTable tbody').on('click', '.btn-view', function (e) {
+                e.stopPropagation();
+                var id = $(this).data('id');
+                editEvent(id, this);
+            });
+
+            // Handle change status button click
+            $('#woTable tbody').on('click', '.btn-changestatus', function (e) {
+                e.stopPropagation();
+                var id = $(this).data('id');
+                changestatus(id);
+            });
+
+            // Handle delete selected button click
+            $('#btnDeleteSelected').on('click', function () {
+                deleteSelected();
+            });
+
+            // Clear selection on table redraw
+            table.on('draw', function () {
+                table.rows().deselect();
+                $('#selectAll').prop('checked', false);
+            });
         });
 
+        // Bind the select all checkbox event
+        // Uses event delegation to handle the cloned header
+        function bindSelectAll() {
+            // Remove any existing handlers to prevent duplicates
+            $('#woTable thead').off('change', '#selectAll');
 
-    }
-</script>
+            // Use event delegation on the table header
+            $('#woTable thead').on('change', '#selectAll', function () {
+                var isChecked = $(this).prop('checked');
+
+                if (isChecked) {
+                    // Select only rows with NEW or UNCONFIRMED status
+                    table.rows(function(idx, data, node) {
+                        return data.Status === 'NEW' || data.Status === 'UNCONFIRMED';
+                    }).select();
+                } else {
+                    // Deselect all rows
+                    table.rows().deselect();
+                }
+            });
+        }
+
+        // Update the select all checkbox state based on current selection
+        function updateSelectAllCheckbox() {
+            // Get all selectable rows (NEW or UNCONFIRMED)
+            var selectableRows = table.rows(function(idx, data, node) {
+                return data.Status === 'NEW' || data.Status === 'UNCONFIRMED';
+            });
+
+            // Get currently selected rows
+            var selectedRows = table.rows({ selected: true });
+
+            // Check the select all checkbox if all selectable rows are selected
+            $('#selectAll').prop('checked',
+                selectableRows.count() > 0 &&
+                selectableRows.count() === selectedRows.count()
+            );
+        }
+
+        // Delete selected rows
+        function deleteSelected() {
+            var selectedRows = table.rows({ selected: true }).data();
+
+            if (selectedRows.length === 0) {
+                alert('Please select at least one row to delete.');
+                return;
+            }
+
+            // Collect IDs from selected rows
+            var selectedIds = [];
+            selectedRows.each(function (row) {
+                selectedIds.push(row.Id);
+            });
+
+            // Confirm deletion
+            if (!confirm('Are you sure you want to delete ' + selectedIds.length + ' selected item(s)?')) {
+                return;
+            }
+
+            // Send delete request to server
+            $.ajax({
+                type: 'POST',
+                url: '@Url.Action("DeleteTimeLines", "Project")',
+                data: JSON.stringify({ ids: selectedIds }),
+                contentType: 'application/json; charset=utf-8',
+                dataType: 'json',
+                error: function (xhr, status, error) {
+                    alert('Error: ' + error);
+                },
+                success: function (response) {
+                    if (response.success) {
+                        alert(response.message);
+                        table.ajax.reload();
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                }
+            });
+        }
+
+        // Change status of a work order
+        // Param id: The ID of the work order
+        function changestatus(id) {
+            $.ajax({
+                type: 'POST',
+                url: '@Url.Action("ChangeStatus", "Project")?id=' + id,
+                error: function (xhr, status, error) {
+                    alert(error);
+                },
+                success: function (response) {
+                    alert(response);
+                    table.ajax.reload();
+                }
+            });
+        }
+
+        // Show/hide row details for editing
+        // Param id: The ID of the work order
+        // Param obj: The button element that triggered the event
+        function editEvent(id, obj) {
+            var $tr = $(obj).closest('tr');
+            var row = table.row($tr);
+
+            // Toggle row details
+            if (row.child.isShown()) {
+                row.child.hide();
+                $tr.removeClass('shown');
+            } else {
+                // Close any other open details
+                table.rows().every(function () {
+                    if (this.child.isShown()) {
+                        this.child.hide();
+                        $(this.node()).removeClass('shown');
+                    }
+                });
+
+                // Show loading message
+                row.child('<div class="alpha60" style="padding: 20px;"><b>WAIT LOADING...</b></div>').show();
+                $tr.addClass('shown');
+
+                // Load content from server
+                var url = '@Url.Action("Edit", "Home")?idEvent=' + id + '&editmode=false';
+                $.get(url, function (data) {
+                    row.child('<div class="alpha60" style="padding: 20px;">' + data + '</div>').show();
+                });
+            }
+        }
+    </script>
+</body>
+</html>

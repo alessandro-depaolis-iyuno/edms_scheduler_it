@@ -217,6 +217,7 @@
 
                     <select id="Labs" class="form-control selectpicker show-tick" multiple="multiple" data-actions-box="true">
                         @{
+
                             foreach (var l in ((List<EDMS_Scheduler.Model.Laboratorio>)ViewBag.Labmenu).GroupBy(x => x.Office).OrderBy(x => x.Key.Position))
                             {
                                 <option class="maingroup test" value="@l.Key.IdOffice">@l.Key.Description</option>

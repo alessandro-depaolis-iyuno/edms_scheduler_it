@@ -1387,7 +1387,7 @@ namespace EDMS_Scheduler.Web.Controllers
                         DateTime end = start.AddDays(days);//AddHours(23).AddMinutes(59);//DynamicLoading ? ViewPort.End.AddDays(1) : EndDate);
 
 
-                        var timelines = viewdeleted ? uow.TimeLines.Include(x => x.Risorsa).Include(x => x.Progetto).Where(x => x.StartDate >= start && x.EndDate <= end) : uow.TimeLines.Include(x => x.Risorsa).Include(x => x.Progetto).Where(x => x.StartDate >= start && x.EndDate <= end && !x.Deleted);//.ToList();
+                        var timelines = viewdeleted ? uow.TimeLines.AsNoTracking().Include(x => x.Risorsa).Include(x => x.Progetto).Where(x => x.StartDate >= start && x.EndDate <= end) : uow.TimeLines.Include(x => x.Risorsa).Include(x => x.Progetto).Where(x => x.StartDate >= start && x.EndDate <= end && !x.Deleted);//.ToList();
                         List<TimeLine> tls = timelines.ToList();
                         if ((string)ClientState["filter"] != null)
                         {
