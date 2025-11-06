@@ -27,9 +27,9 @@ namespace EDMS_Scheduler.Web.Controllers
             //_transcriptionService = new TranscriptionService(modelPath);
             _videoAudioService = new VideoAudioService();
     
-            var modelFolder = ConfigurationManager.AppSettings["WhisperModelPath"];
-            var modelFileName = ConfigurationManager.AppSettings["WhisperModelFile"] ?? " ggml -medium.bin";// "ggml-large-v3-turbo-q8_0.bin";//" ggml -medium.bin";
-            var relativePath = ConfigurationManager.AppSettings["WhisperModelPath"];
+            var modelFolder = ConfigurationManager.AppSettings["WhisperModelPath"] ?? "~/Models";
+            var modelFileName = ConfigurationManager.AppSettings["WhisperModelFile"] ?? "ggml-medium.bin";// "ggml-large-v3-turbo-q8_0.bin";//" ggml -medium.bin";
+            var relativePath = ConfigurationManager.AppSettings["WhisperModelPath"] ?? "~/Models";
             var modelPath =  HostingEnvironment.MapPath(Path.Combine(relativePath, modelFileName));//Server.MapPath(Path.Combine(modelFolder, modelFileName));
 
             _transcriptionService = new TranscriptionService(modelPath);

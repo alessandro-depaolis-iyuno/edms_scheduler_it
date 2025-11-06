@@ -1419,7 +1419,7 @@ namespace EDMS_Scheduler.Web.Controllers
                     .Select(x => new WOListModel
                     {
                         Id = x.idTimeLine,
-                        Data = x.StartDate.ToString(),
+                        Data = x.StartDate.Date.ToString(),
                         StartTime = x.StartDate.ToString("HH:mm"),
                         EndTime = x.EndDate.ToString("HH:mm"),
                         Resource = x.Resource,

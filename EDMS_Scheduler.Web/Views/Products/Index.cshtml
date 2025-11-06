@@ -1,0 +1,136 @@
+﻿@model IEnumerable<EDMS_Scheduler.Model.Product>
+
+@{
+    ViewBag.Title = "Products";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<link href="~/Content/dataTables.bootstrap.css" rel="stylesheet" />
+<div class="col-md-12">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>Products</h2>
+        </div>
+        <div class="col-md-4 text-right">
+            <a href="@Url.Action("Create")" class="btn btn-primary">
+                <i class="glyphicon glyphicon-plus"></i> Create New
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible" role="alert">
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (TempData["WarningMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible" role="alert">
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+            @TempData["WarningMessage"]
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-12">
+            <table id="productTable" class="table table-striped table-bordered" width="100%">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Supplier</th>
+                        <th>Purchase Price</th>
+                        <th>Selling Price</th>
+                        <th>Unit</th>
+                        <th>Status</th>
+                        <th width="200">Actions</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="~/Scripts/jquery-3.7.1.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+<script src="~/Scripts/bootstrap.js"></script>
+<script src="~/Scripts/dataTables.js"></script>
+<script src="~/Scripts/dataTables.bootstrap.js"></script>
+<script src="~/Scripts/dataTables.buttons.js"></script>
+<script>
+        $(document).ready(function () {
+            $('#productTable').DataTable({
+                "processing": true,
+                "serverSide": true,
+                "ajax": {
+                    "url": "@Url.Action("GetData", "ProductsDataTable")",
+                    "type": "GET",
+                    "datatype": "json"
+                },
+                 ajax: {
+                   url: "@Url.Action("GetData", "ProductsDataTable")",
+                   type: 'POST',
+                   data: function(d){
+                        //d.viewdeleted = getViewdeleted();
+                        //d.ViewClosed = getViewclosed();
+                           return d;
+                       },
+                   dataSrc: 'data',
+                   async: true,
+                   rowId: ''
+               },
+                "pageLength": 25,
+                "columns": [
+                    { "data": "Code" },
+                    { "data": "Name" },
+                    { "data": "Category" },
+                    { "data": "Supplier" },
+                    { "data": "PurchasePriceFormatted" },
+                    { "data": "SellingPriceFormatted" },
+                    { "data": "UnitOfMeasure" },
+                    {
+                        "data": "Active",
+                        "render": function (data, type, row) {
+                            if (data) {
+                                return '<span class="label label-success">Active</span>';
+                            } else {
+                                return '<span class="label label-default">Inactive</span>';
+                            }
+                        }
+                    },
+                    {
+                        "data": "ProductId",
+                        "orderable": false,
+                        "render": function (data, type, row) {
+                            return '<div class="btn-group">' +
+                                '<a href="@Url.Action("Details")/' + data + '" class="btn btn-xs btn-info">' +
+                                '<i class="glyphicon glyphicon-info-sign"></i> Details</a> ' +
+                                '<a href="@Url.Action("Edit")/' + data + '" class="btn btn-xs btn-primary">' +
+                                '<i class="glyphicon glyphicon-pencil"></i> Edit</a> ' +
+                                '<a href="@Url.Action("Stock")/' + data + '" class="btn btn-xs btn-success">' +
+                                '<i class="glyphicon glyphicon-list"></i> Stock</a> ' +
+                                '<a href="@Url.Action("Delete")/' + data + '" class="btn btn-xs btn-danger">' +
+                                '<i class="glyphicon glyphicon-trash"></i> Delete</a>' +
+                                '</div>';
+                        }
+                    }
+                ],
+                "order": [[1, "asc"]]
+            });
+
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $(".alert").alert('close');
+            }, 5000);
+        });
+</script>

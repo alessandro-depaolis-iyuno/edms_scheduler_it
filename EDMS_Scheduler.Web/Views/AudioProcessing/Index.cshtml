@@ -1,0 +1,238 @@
+﻿
+@model EDMS_Scheduler.Web.Models.AudioExtractionViewModel
+@{
+    ViewData["Title"] = "Elaborazione Audio e Trascrizione";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+}
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
+<link href="~/Scripts/DataTables_Full/DataTables-1.10.22/css/dataTables.bootstrap.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/Select/css/select.dataTables.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/FixedHeader/css/fixedHeader.dataTables.css" rel="stylesheet" />
+<link href="~/Content/DataTables/extensions/Buttons/css/buttons.dataTables.css" rel="stylesheet" />
+
+<link href="~/Content/DataTables/extensions/Buttons/css/buttons.bootstrap.css" rel="stylesheet" />
+<div class="container mt-4">
+    <h2>@ViewData["Title"]</h2>
+
+    <div class="wizard-container mt-4">
+        <!-- Progress Bar -->
+        <div class="progress mb-4" style="height: 30px;">
+            <div class="progress-bar @(Model.CurrentStep >= 1 ? "bg-success" : "")"
+                 role="progressbar" style="width: 33.33%">
+                Fase 1: Selezione Video
+            </div>
+            <div class="progress-bar @(Model.CurrentStep >= 2 ? "bg-success" : "")"
+                 role="progressbar" style="width: 33.33%">
+                Fase 2: Estrazione Audio
+            </div>
+            <div class="progress-bar @(Model.CurrentStep >= 3 ? "bg-success" : "")"
+                 role="progressbar" style="width: 33.34%">
+                Fase 3: Trascrizione e Ricerca
+            </div>
+        </div>
+
+        <!-- Step 1: Video Selection -->
+        <div id="step1" class="wizard-step @(Model.CurrentStep != 1 ? "d-none" : "")">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Fase 1: Selezione Video</h4>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="folderPath">Percorso Cartella Video:</label>
+                        <div class="input-group">
+                            <input type="text" id="folderPath" class="form-control"
+                                   placeholder="C:\Videos" value="@Model.SourceFolder">
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="button" id="btnLoadVideos">
+                                    <i class="fas fa-folder-open"></i> Carica Video
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="videoListContainer" class="mt-3 @(Model.VideoFiles.Any() ? "" : "d-none")">
+                        <h5>Video Trovati:</h5>
+                        <div class="table-responsive">
+                            <table id="videoTable" class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th><input type="checkbox" id="selectAll" checked></th>
+                                        <th>Nome File</th>
+                                        <th>Dimensione</th>
+                                        <th>Durata</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="videoTableBody">
+                                    @foreach (var video in Model.VideoFiles)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <input type="checkbox" class="video-checkbox"
+                                                       data-path="@video.FilePath"
+                                                       @(video.IsSelected ? "checked" : "")>
+                                            </td>
+                                            <td>@video.FileName</td>
+                                            <td>@FormatFileSize(video.FileSize)</td>
+                                            <td>@video.Duration.ToString(@"hh\:mm\:ss")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <button id="btnExtractAudio" class="btn btn-success mt-3">
+                            Procedi con Estrazione Audio <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Audio Extraction Results -->
+        <div id="step2" class="wizard-step @(Model.CurrentStep != 2 ? "d-none" : "")">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Fase 2: Risultati Estrazione Audio</h4>
+                </div>
+                <div class="card-body">
+                    <div id="extractionProgress" class="mb-3">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                 role="progressbar" style="width: 0%">0%</div>
+                        </div>
+                    </div>
+
+                    <div id="extractionResults" class="@(Model.ExtractionResults.Any() ? "" : "d-none")">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            Elaborati: <span id="processedCount">0</span> |
+                            Successo: <span id="successCount">0</span> |
+                            Errori: <span id="errorCount">0</span>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table id="extractionTable" class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Video Sorgente</th>
+                                        <th>Audio Estratto</th>
+                                        <th>Stato</th>
+                                        <th>Tempo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="extractionTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <button id="btnTranscribe" class="btn btn-success mt-3">
+                            Procedi con Trascrizione <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Transcription and Search -->
+        <div id="step3" class="wizard-step @(Model.CurrentStep != 3 ? "d-none" : "")">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Fase 3: Trascrizione e Ricerca</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Transcription Results -->
+                    <div id="transcriptionSection">
+                        <h5>Risultati Trascrizione</h5>
+                        <div id="transcriptionProgress" class="mb-3">
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                     role="progressbar" style="width: 0%">0%</div>
+                            </div>
+                        </div>
+
+                        <div id="transcriptionResults" class="mb-4">
+                            <table id="transcriptionTable" class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>File Audio</th>
+                                        <th>Segmenti</th>
+                                        <th>Stato</th>
+                                        <th>Azioni</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transcriptionTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <button id="btnDownloadTranscriptions" class="btn btn-info mb-4">
+                            <i class="fas fa-download"></i> Scarica Tutte le Trascrizioni
+                        </button>
+                    </div>
+
+                    <!-- Search Section -->
+                    <div id="searchSection" class="border-top pt-4">
+                        <h5>Ricerca nelle Trascrizioni</h5>
+                        <div class="form-group">
+                            <label for="searchText">Testo da Cercare:</label>
+                            <input type="text" id="searchText" class="form-control"
+                                   placeholder="Inserisci il testo da cercare...">
+                        </div>
+                        <div class="form-group">
+                            <label for="minConfidence">Confidenza Minima:</label>
+                            <input type="range" id="minConfidence" class="form-control-range"
+                                   min="0" max="100" value="70">
+                            <small class="form-text text-muted">
+                                Valore: <span id="confidenceValue">70</span>%
+                            </small>
+                        </div>
+                        <button id="btnSearch" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Cerca
+                        </button>
+
+                        <div id="searchResults" class="mt-4 d-none">
+                            <h6>Risultati Ricerca</h6>
+                            <div id="searchResultsContainer"></div>
+                        </div>
+                    </div>
+
+                    <button id="btnRestart" class="btn btn-secondary mt-4">
+                        <i class="fas fa-redo"></i> Nuova Elaborazione
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/Scripts/bootstrap.js"></script>
+<script src="~/Scripts/DataTables/media/js/jquery.dataTables.js"></script>
+<script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/dataTables.bootstrap.js"></script>
+<script src="~/Scripts/DataTables/extensions/Select/js/dataTables.select.js"></script>
+<script src="~/Scripts/DataTables/extensions/FixedHeader/js/fixedHeader.dataTables.js"></script>
+<script src="~/Scripts/DataTables/extensions/Buttons/js/dataTables.buttons.js"></script>
+<script src="~/Scripts/DataTables/extensions/Buttons/js/buttons.html5.js"></script>
+<script src="~/Scripts/DataTables_Full/JSZip-2.5.0/jszip.js"></script>
+<script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/buttons.bootstrap.js"></script>
+@*<script src="~/Scripts/datata /datatables/js/jquery.dataTables.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap4.min.js"></script>*@
+@*<script src="~/js/audio-processing.js"></script>*@
+
+<script src="~/Scripts/audio-processing.js"></script>
+
+@functions {
+    public string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB", "TB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        //return $"{len:0.##} {sizes[order]}";
+        return string.Format("{0:0.##} {1}", len, sizes[order]);
+    }
+}

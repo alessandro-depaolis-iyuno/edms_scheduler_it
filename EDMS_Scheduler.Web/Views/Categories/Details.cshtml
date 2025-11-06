@@ -1,0 +1,119 @@
+﻿@model EDMS_Scheduler.Model.Category
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Category Details";
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<div class="container">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>Category Details</h2>
+        </div>
+        <div class="col-md-4 text-right">
+            <div class="btn-group">
+                <a href="@Url.Action("Edit", new { id = Model.CategoryId })" class="btn btn-primary">
+                    <i class="glyphicon glyphicon-edit"></i> Edit
+                </a>
+                <a href="@Url.Action("Index")" class="btn btn-default">
+                    <i class="glyphicon glyphicon-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Category Information</h3>
+                </div>
+                <div class="panel-body">
+                    <dl class="dl-horizontal">
+                        <dt>Name:</dt>
+                        <dd>@Model.Name</dd>
+
+                        <dt>Description:</dt>
+                        <dd>@Model.Description</dd>
+
+                        <dt>Status:</dt>
+                        <dd>
+                            @if (Model.Active)
+                            {
+                                <span class="label label-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="label label-default">Inactive</span>
+                            }
+                        </dd>
+
+                        <dt>Product Count:</dt>
+                        <dd>@(ViewBag.ProductsInCategory != null ? ((IEnumerable<EDMS_Scheduler.Model.Product>)ViewBag.ProductsInCategory).Count() : 0)</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Products in this Category</h3>
+                </div>
+                <div class="panel-body">
+                    @if (ViewBag.ProductsInCategory != null && ((IEnumerable<EDMS_Scheduler.Model.Product>)ViewBag.ProductsInCategory).Any())
+                    {
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Name</th>
+                                    <th>Supplier</th>
+                                    <th>Purchase Price</th>
+                                    <th>Selling Price</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var product in (IEnumerable<EDMS_Scheduler.Model.Product>)ViewBag.ProductsInCategory)
+                                {
+                                    <tr>
+                                        <td>@product.Code</td>
+                                        <td>@product.Name</td>
+                                        <td>@(product.Supplier?.CompanyName)</td>
+                                        <td>@product.PurchasePrice.ToString("C")</td>
+                                        <td>@product.SellingPrice.ToString("C")</td>
+                                        <td>
+                                            @if (product.Active)
+                                            {
+                                                <span class="label label-success">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="label label-default">Inactive</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <a href="@Url.Action("Details", "Products", new { id = product.ProductId })" class="btn btn-xs btn-info">
+                                                <i class="glyphicon glyphicon-info-sign"></i> Details
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            No products found in this category.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

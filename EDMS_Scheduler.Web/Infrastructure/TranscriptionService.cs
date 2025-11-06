@@ -158,7 +158,7 @@ namespace EDMS_Scheduler.Web.Infrastructure
         }
 
         // Versione semplificata per Whisper.NET 1.2.1 (senza event handlers)
-        private async Task<string> TranscribeWithWhisper121Simple(string audioPath, TranscriptionOptions options)
+        private async Task<string> OLDTranscribeWithWhisper121Simple(string audioPath, TranscriptionOptions options)
         {
             try
             {
@@ -206,6 +206,7 @@ namespace EDMS_Scheduler.Web.Infrastructure
                             await Task.Run(() =>
                             {
                                 processor.Process(fileStream);
+                                 
                             });
 
                             // Nota: In 1.2.1 potrebbe essere necessario un approccio diverso
@@ -238,7 +239,94 @@ namespace EDMS_Scheduler.Web.Infrastructure
                 throw;
             }
         }
+        private async Task<string> TranscribeWithWhisper121Simple(string audioPath, TranscriptionOptions options)
+        {
+            try
+            {
+                Logger.Instance.Info("Preparing audio file...");
 
+                // Convert file if needed
+                string wavFile = await ConvertToPcmWavIfNeeded(audioPath);
+
+                Logger.Instance.Info($"File prepared: {wavFile}");
+                Logger.Instance.Info($"Loading model: {_modelPath}");
+
+                var transcriptionSegments = new List<string>();
+
+                // Simplified syntax for Whisper.NET 1.2.1
+                using (var whisperFactory = WhisperFactory.FromPath(_modelPath))
+                {
+                    Logger.Instance.Info("WhisperFactory created");
+
+                    var builder = whisperFactory.CreateBuilder();
+
+                    // Configure processor with options if provided
+                    if (options != null)
+                    {
+                        if (!string.IsNullOrEmpty(options.Language))
+                        {
+                            builder = builder.WithLanguage(options.Language);
+                        }
+                        if (options.Translate)
+                        {
+                            builder = builder.WithTranslate();
+                        }
+                    }
+                    else
+                    {
+                        builder = builder.WithLanguage("auto");
+                    }
+
+                    using (var processor = builder.Build())
+                    {
+                        Logger.Instance.Info("Processor created, starting transcription...");
+
+                        using (var fileStream = File.OpenRead(wavFile))
+                        {
+                            // Use the same approach as TranscribeAudioWithWhisper
+                            var result = await processor.ProcessAsync(fileStream, CancellationToken.None).ToListAsync();
+
+                            Logger.Instance.Info($"Whisper processing completed - {result.Count} segments found");
+
+                            // Collect segment texts
+                            foreach (var segment in result)
+                            {
+                                if (!string.IsNullOrWhiteSpace(segment.Text))
+                                {
+                                    transcriptionSegments.Add(segment.Text);
+                                    Logger.Instance.Info($"Segment transcribed: {segment.Text}");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Cleanup temporary file
+                if (wavFile != audioPath && File.Exists(wavFile))
+                {
+                    try
+                    {
+                        File.Delete(wavFile);
+                        Logger.Instance.Info("Temporary file deleted");
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Instance.Info($"Unable to delete temporary file: {ex.Message}");
+                    }
+                }
+
+                // Return concatenated transcription
+                string finalText = string.Join(" ", transcriptionSegments);
+                Logger.Instance.Info($"Final transcription length: {finalText.Length} characters");
+
+                return finalText;
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error($"Error in TranscribeWithWhisper121Simple: {ex.Message}");
+                throw;
+            }
+        }
         // Converte file audio in PCM WAV 16kHz se necessario
         private async Task<string> ConvertToPcmWavIfNeeded(string inputPath)
         {

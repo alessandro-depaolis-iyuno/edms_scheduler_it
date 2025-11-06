@@ -1,0 +1,351 @@
+﻿@model EDMS_Scheduler.Web.Infrastructure.SearchModel
+
+@{
+    ViewBag.Title = "Ricerca Testo nei File Audio";
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<style>
+    .language-select-container {
+        position: relative;
+    }
+
+        .language-select-container select {
+            padding-left: 30px;
+        }
+
+    .language-flag {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 11px;
+        background-size: contain;
+        background-repeat: no-repeat;
+    }
+</style>
+
+<div class="container">
+    <h2>Ricerca Testo nei File Audio di Pro Tools</h2>
+
+    @using (Html.BeginForm("Search", "Audio", FormMethod.Post, new { @class = "form", id = "searchForm" }))
+    {
+        @Html.AntiForgeryToken()
+
+        <div class="form-group">
+            @Html.LabelFor(m => m.Phrase, "Frase da cercare:")
+            @Html.TextBoxFor(m => m.Phrase, new { @class = "form-control", required = "required" })
+            @Html.ValidationMessageFor(m => m.Phrase, "", new { @class = "text-danger" })
+        </div>
+        <div class="form-group">
+            <label for="Language">
+                <i class="glyphicon glyphicon-globe"></i> Lingua:
+            </label>
+            <select id="Language" name="Language" class="form-control">
+                <option value="it" data-icon="it" selected>Italiano</option>
+                <option value="en" data-icon="gb">English</option>
+                <option value="fr" data-icon="fr">Français</option>
+                <option value="de" data-icon="de">Deutsch</option>
+                <option value="es" data-icon="es">Español</option>
+            </select>
+            <small class="form-text text-muted">
+                <i class="glyphicon glyphicon-info-sign"></i> Seleziona la lingua del contenuto audio da analizzare
+            </small>
+        </div>
+        <div class="form-group">
+            @Html.LabelFor(m => m.FolderPath, "Percorso della cartella:")
+            <div class="input-group">
+                @Html.TextBoxFor(m => m.FolderPath, new { @class = "form-control", required = "required" })
+                <span class="input-group-btn">
+                    <button type="button" class="btn btn-default" id="browseFolderBtn">
+                        <i class="glyphicon glyphicon-folder-open"></i> Sfoglia
+                    </button>
+                </span>
+            </div>
+            @Html.ValidationMessageFor(m => m.FolderPath, "", new { @class = "text-danger" })
+            <small class="form-text text-muted">Inserisci il percorso completo della cartella da scansionare</small>
+        </div>
+        <!-- Campi nascosti per le credenziali di rete -->
+        <input type="hidden" id="UseNetworkCredentials" name="UseNetworkCredentials" value="false" />
+        <input type="hidden" id="NetworkUsername" name="NetworkUsername" value="" />
+        <input type="hidden" id="NetworkPassword" name="NetworkPassword" value="" />
+        <input type="hidden" id="NetworkDomain" name="NetworkDomain" value="" />
+
+        <button type="submit" class="btn btn-primary">Cerca</button>
+    }
+    <!-- Modale per il download del modello -->
+    <div class="modal fade" id="modelDownloadModal" tabindex="-1" role="dialog" aria-labelledby="modelDownloadModalLabel" data-backdrop="static" data-keyboard="false">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="modelDownloadModalLabel">Download Modello Whisper</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <p>Per utilizzare la funzionalità di ricerca nei file audio, è necessario scaricare il modello Whisper.</p>
+                        <p>Dimensione del file: circa 142MB (modello base).</p>
+                    </div>
+
+                    <div id="downloadError" class="alert alert-danger" style="display: none;">
+                        <p id="errorMessage"></p>
+                    </div>
+
+                    <div id="downloadProgress" style="display: none;">
+                        <p>Download in corso... Si prega di attendere.</p>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped active" role="progressbar" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <div id="downloadSuccess" class="alert alert-success" style="display: none;">
+                        <p>Modello scaricato con successo!</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div class="row">
+                        <div class="col-xs-6 text-left">
+                            <a href="https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin" class="btn btn-default" target="_blank">
+                                <span class="glyphicon glyphicon-save"></span> Scarica Manualmente
+                            </a>
+                        </div>
+                        <div class="col-xs-6">
+                            <button type="button" id="startDownloadBtn" class="btn btn-primary">
+                                <span class="glyphicon glyphicon-download"></span> Scarica Automaticamente
+                            </button>
+                            <button type="button" class="btn btn-success" data-dismiss="modal" id="continueBtn" style="display: none;">
+                                <span class="glyphicon glyphicon-ok"></span> Continua
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale per le credenziali di rete -->
+    <div class="modal fade" id="networkCredentialsModal" tabindex="-1" role="dialog" aria-labelledby="networkCredentialsModalLabel" data-backdrop="static">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="networkCredentialsModalLabel">Credenziali di rete richieste</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <p>Per accedere alla cartella di rete specificata sono necessarie le credenziali di autenticazione.</p>
+                    </div>
+
+                    <div id="networkError" class="alert alert-danger" style="display: none;">
+                        <p id="networkErrorMessage"></p>
+                    </div>
+
+                    <form id="networkCredentialsForm">
+                        <div class="form-group">
+                            <label for="networkUsername">Nome utente:</label>
+                            <input type="text" class="form-control" id="networkUsername" name="networkUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="networkPassword">Password:</label>
+                            <input type="password" class="form-control" id="networkPassword" name="networkPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="networkDomain">Dominio (opzionale):</label>
+                            <input type="text" class="form-control" id="networkDomain" name="networkDomain" placeholder="Lascia vuoto per workgroup">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Annulla</button>
+                    <button type="button" class="btn btn-primary" id="submitNetworkCredentials">
+                        <span class="glyphicon glyphicon-lock"></span> Accedi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modale per la barra di progresso durante la ricerca -->
+<div class="modal fade" id="searchProgressModal" tabindex="-1" role="dialog" aria-labelledby="searchProgressModalLabel" data-backdrop="static" data-keyboard="false">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="searchProgressModalLabel">Ricerca in corso</h4>
+            </div>
+            <div class="modal-body">
+                <p>Ricerca della frase nei file audio...</p>
+                <p id="currentFileInfo" class="text-muted"></p>
+
+                <div class="progress">
+                    <div class="progress-bar progress-bar-striped active" role="progressbar" style="width: 100%"></div>
+                </div>
+
+                <div class="text-muted small">
+                    <p>Questa operazione potrebbe richiedere alcuni minuti, in base alla dimensione e al numero dei file.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="~/Scripts/bootstrap.js"></script>
+<script>
+    var needsResubmit = false;
+
+    $(document).ready(function () {
+        // Wrappa il select in un container per posizionare la bandiera
+        $('#Language').wrap('<div class="language-select-container"></div>');
+
+        // Aggiunge l'elemento bandiera
+        $('<span class="language-flag"></span>').insertBefore('#Language');
+
+        // Imposta la bandiera corretta in base all'opzione selezionata
+        function updateFlag() {
+            var selectedOption = $('#Language option:selected');
+            var countryCode = selectedOption.data('icon');
+            $('.language-flag').css('background-image', 'url("https://flagcdn.com/w20/' + countryCode + '.png")');
+        }
+
+        // Aggiorna la bandiera quando cambia la selezione
+        $('#Language').on('change', updateFlag);
+
+        // Imposta la bandiera iniziale
+        updateFlag();
+    
+        // Controlla se il modello esiste al caricamento della pagina
+        checkModelExists();
+
+        // Gestione del pulsante di download
+        $('#startDownloadBtn').on('click', function() {
+            startModelDownload();
+        });
+
+        // Intercetta il submit del form
+        //$('#searchForm').on('submit', function(e) {
+        //    // Se stiamo già risubmettendo con le credenziali, lascia procedere
+        //    if (needsResubmit) {
+        //        needsResubmit = false;
+        //        return true;
+        //    }
+
+        //    // Controlla se il percorso è di rete
+        //    var folderPath = $('#FolderPath').val();
+
+        //    // Se è un percorso di rete e non abbiamo già credenziali, mostra la modale
+        //    if ((folderPath.startsWith('\\\\') || folderPath.startsWith('//')) &&
+        //        $('#UseNetworkCredentials').val() !== 'true') {
+
+        //        // Mostra direttamente la modale per le credenziali
+        //        e.preventDefault();
+        //        showNetworkCredentialsModal();
+        //        return false;
+        //    }
+
+        //    // Se non è un percorso di rete o abbiamo già le credenziali, procedi normalmente
+        //    return true;
+        //});
+        // Mostra la modale di progresso quando il form viene inviato correttamente
+        $('#searchForm').on('submit', function (e) {
+            // Esegui il controllo delle credenziali di rete come prima
+            // (questo è il codice che hai già)
+            if (needsResubmit) {
+                needsResubmit = false;
+                // Mostra la modale di progresso qui
+                $('#searchProgressModal').modal('show');
+                return true;
+            }
+
+            var folderPath = $('#FolderPath').val();
+            if ((folderPath.startsWith('\\\\') || folderPath.startsWith('//')) &&
+                $('#UseNetworkCredentials').val() !== 'true') {
+                e.preventDefault();
+                showNetworkCredentialsModal();
+                return false;
+            }
+
+            // Se arriviamo qui, è un submit normale, mostra la barra di progresso
+            $('#searchProgressModal').modal('show');
+            return true;
+        });
+        // Gestione del pulsante di invio credenziali
+        $('#submitNetworkCredentials').on('click', function() {
+            // Validazione base
+            if (!$('#networkUsername').val() || !$('#networkPassword').val()) {
+                $('#networkError').show();
+                $('#networkErrorMessage').text('Nome utente e password sono obbligatori');
+                return;
+            }
+
+            // Trasferisci i valori ai campi nascosti del form
+            $('#UseNetworkCredentials').val('true');
+            $('#NetworkUsername').val($('#networkUsername').val());
+            $('#NetworkPassword').val($('#networkPassword').val());
+            $('#NetworkDomain').val($('#networkDomain').val());
+
+            // Chiudi la modale
+            $('#networkCredentialsModal').modal('hide');
+
+            // Invia il form
+            needsResubmit = true;
+            $('#searchForm').submit();
+        });
+    });
+
+    // Funzione per mostrare la modale delle credenziali
+    function showNetworkCredentialsModal() {
+        // Reset
+        $('#networkError').hide();
+        $('#networkUsername').val('');
+        $('#networkPassword').val('');
+        $('#networkDomain').val('');
+
+        // Mostra la modale
+        $('#networkCredentialsModal').modal('show');
+    }
+
+    function checkModelExists() {
+        $.ajax({
+            url: '@Url.Action("CheckModelExists", "Audio")',
+            type: 'GET',
+            success: function(result) {
+                if (!result.exists) {
+                    $('#modelDownloadModal').modal('show');
+                }
+            },
+            error: function() {
+                console.error("Errore nel controllo dell'esistenza del modello");
+            }
+        });
+    }
+
+    function startModelDownload() {
+        // Mostra indicatore di progresso
+        $('#downloadProgress').show();
+        $('#downloadError').hide();
+        $('#startDownloadBtn').prop('disabled', true);
+
+        $.ajax({
+            url: '@Url.Action("DownloadModel", "Audio")',
+            type: 'POST',
+            data: { '__RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+            success: function(result) {
+                $('#downloadProgress').hide();
+
+                if (result.success) {
+                    $('#downloadSuccess').show();
+                    $('#startDownloadBtn').hide();
+                    $('#continueBtn').show();
+                } else {
+                    $('#downloadError').show();
+                    $('#errorMessage').text(result.errorMessage || "Si è verificato un errore durante il download.");
+                    $('#startDownloadBtn').prop('disabled', false);
+                }
+            },
+            error: function(xhr) {
+                $('#downloadProgress').hide();
+                $('#downloadError').show();
+                $('#errorMessage').text("Errore di connessione: " + (xhr.responseText || "Impossibile contattare il server"));
+                $('#startDownloadBtn').prop('disabled', false);
+            }
+        });
+    }
+</script>

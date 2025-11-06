@@ -1,0 +1,352 @@
+﻿
+@model EDMS_Scheduler.Web.Infrastructure.VideoSearchResultModel
+
+@{
+    ViewBag.Title = "Generatore di Script";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container">
+    <div class="page-header">
+        <h2>Generatore di Script</h2>
+        <h4>@Model.FileName</h4>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Script generato</h3>
+                </div>
+                <div class="panel-body">
+                    <div id="scriptEditor">
+                        <div class="form-group">
+                            <label for="scriptTitle">Titolo:</label>
+                            <input type="text" class="form-control" id="scriptTitle" value="Script di @Model.FileName">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="scriptIntro">Introduzione:</label>
+                            <textarea class="form-control" id="scriptIntro" rows="2">Trascrizione automatica generata il @DateTime.Now.ToString("dd/MM/yyyy")</textarea>
+                        </div>
+
+                        <hr>
+
+                        <div id="scriptContent">
+                            <!-- Gli elementi di script saranno inseriti qui -->
+                            @foreach (var occurrence in Model.Occurrences.OrderBy(o => o.StartTime))
+                            {
+                                <div class="script-item" data-start="@occurrence.StartTime.TotalMilliseconds" data-end="@occurrence.EndTime.TotalMilliseconds">
+                                    <div class="script-header">
+                                        <div class="row">
+                                            <div class="col-xs-5">
+                                                <div class="input-group">
+                                                    <span class="input-group-addon">IN</span>
+                                                    <input type="text" class="form-control tc-in" value="@occurrence.StartTime.ToString("hh\\:mm\\:ss\\.fff")">
+                                                </div>
+                                            </div>
+                                            <div class="col-xs-5">
+                                                <div class="input-group">
+                                                    <span class="input-group-addon">OUT</span>
+                                                    <input type="text" class="form-control tc-out" value="@occurrence.EndTime.ToString("hh\\:mm\\:ss\\.fff")">
+                                                </div>
+                                            </div>
+                                            <div class="col-xs-2">
+                                                <button type="button" class="btn btn-primary btn-block preview-clip" data-file="@Model.FilePath">
+                                                    <i class="glyphicon glyphicon-play"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="script-body">
+                                        <textarea class="form-control script-text" rows="2">@Html.Raw(System.Web.HttpUtility.HtmlDecode(occurrence.Text.Replace("<strong>", "").Replace("</strong>", "")))</textarea>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="panel-footer">
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-primary" id="exportWord">
+                            <i class="glyphicon glyphicon-file"></i> Esporta Word
+                        </button>
+                        <button type="button" class="btn btn-success" id="exportPdf">
+                            <i class="glyphicon glyphicon-save-file"></i> Esporta PDF
+                        </button>
+                        <button type="button" class="btn btn-info" id="exportCsv">
+                            <i class="glyphicon glyphicon-list-alt"></i> Esporta CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Anteprima Video</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="embed-responsive embed-responsive-16by9">
+                        <video id="previewPlayer" class="embed-responsive-item" controls>
+                            Il tuo browser non supporta il tag video.
+                        </video>
+                    </div>
+
+                    <div class="text-center" style="margin-top: 15px;">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-default" id="playPrevious">
+                                <i class="glyphicon glyphicon-step-backward"></i>
+                            </button>
+                            <button type="button" class="btn btn-primary" id="playPause">
+                                <i class="glyphicon glyphicon-play"></i>
+                            </button>
+                            <button type="button" class="btn btn-default" id="playNext">
+                                <i class="glyphicon glyphicon-step-forward"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Opzioni di formattazione</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label for="timeFormat">Formato Timecode:</label>
+                        <select class="form-control" id="timeFormat">
+                            <option value="hh:mm:ss.fff">hh:mm:ss.fff</option>
+                            <option value="hh:mm:ss:ff">hh:mm:ss:ff (25fps)</option>
+                            <option value="hh:mm:ss">hh:mm:ss</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paperFormat">Formato Pagina:</label>
+                        <select class="form-control" id="paperFormat">
+                            <option value="a4">A4</option>
+                            <option value="letter">Letter</option>
+                            <option value="legal">Legal</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="includeScreenshots"> Includi screenshot
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="well well-sm">
+        <a href="@Url.Action("VideoResults", "Video")" class="btn btn-default">
+            <i class="glyphicon glyphicon-arrow-left"></i> Torna ai risultati
+        </a>
+    </div>
+</div>
+
+<style>
+    .script-item {
+        margin-bottom: 20px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    .script-header {
+        padding: 10px;
+        background-color: #f5f5f5;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .script-body {
+        padding: 10px;
+    }
+
+    .script-text {
+        resize: vertical;
+    }
+
+    .selected-script-item {
+        border: 2px solid #337ab7;
+        box-shadow: 0 0 5px rgba(51, 122, 183, 0.5);
+    }
+</style>
+
+<script>
+    $(document).ready(function() {
+        var videoPath = '@Model.FilePath';
+        var currentClipIndex = -1;
+        var isPlaying = false;
+        var videoPlayer = document.getElementById('previewPlayer');
+
+        // Gestione del click su anteprima
+        $('.preview-clip').on('click', function() {
+            var scriptItem = $(this).closest('.script-item');
+            playClip(scriptItem);
+        });
+
+        // Evidenzia l'elemento corrente
+        function highlightCurrentItem() {
+            $('.script-item').removeClass('selected-script-item');
+            if (currentClipIndex >= 0) {
+                $('.script-item').eq(currentClipIndex).addClass('selected-script-item');
+            }
+        }
+
+        // Riproduce un clip specifico
+        function playClip(scriptItem) {
+            var startTime = scriptItem.data('start');
+            var endTime = scriptItem.data('end');
+
+            // Trova l'indice dell'elemento corrente
+            currentClipIndex = $('.script-item').index(scriptItem);
+            highlightCurrentItem();
+
+            // Genera l'URL per la riproduzione
+            var videoUrl = '@Url.Action("PlayVideo", "Video")' +
+                '?filePath=' + encodeURIComponent(videoPath) +
+                '&startTimeMs=' + startTime +
+                '&endTimeMs=' + endTime;
+
+            // Imposta il video
+            videoPlayer.src = videoUrl;
+            videoPlayer.load();
+            videoPlayer.currentTime = 0; // La partenza è già impostata nell'URL
+            videoPlayer.play();
+            isPlaying = true;
+
+            // Aggiorna il pulsante play/pause
+            $('#playPause').html('<i class="glyphicon glyphicon-pause"></i>');
+
+            // Imposta un handler per quando il video finisce
+            $(videoPlayer).off('ended').on('ended', function() {
+                isPlaying = false;
+                $('#playPause').html('<i class="glyphicon glyphicon-play"></i>');
+            });
+        }
+
+        // Play/Pause
+        $('#playPause').on('click', function() {
+            if (currentClipIndex < 0 && $('.script-item').length > 0) {
+                // Se nessun clip è selezionato, riproduci il primo
+                playClip($('.script-item').first());
+                return;
+            }
+
+            if (isPlaying) {
+                videoPlayer.pause();
+                isPlaying = false;
+                $(this).html('<i class="glyphicon glyphicon-play"></i>');
+            } else {
+                videoPlayer.play();
+                isPlaying = true;
+                $(this).html('<i class="glyphicon glyphicon-pause"></i>');
+            }
+        });
+
+        // Clip precedente
+        $('#playPrevious').on('click', function() {
+            if (currentClipIndex > 0) {
+                currentClipIndex--;
+                playClip($('.script-item').eq(currentClipIndex));
+            }
+        });
+
+        // Clip successivo
+        $('#playNext').on('click', function() {
+            if (currentClipIndex < $('.script-item').length - 1) {
+                currentClipIndex++;
+                playClip($('.script-item').eq(currentClipIndex));
+            }
+        });
+
+        // Esportazione Word
+        $('#exportWord').on('click', function() {
+            generateDocxExport();
+        });
+
+        // Esportazione PDF
+        $('#exportPdf').on('click', function() {
+            generatePdfExport();
+        });
+
+        // Esportazione CSV
+        $('#exportCsv').on('click', function() {
+            generateCsvExport();
+        });
+
+        // Funzione per generare export Word
+        function generateDocxExport() {
+            // Qui dovresti integrare una libreria per generare file DOCX
+            // Per semplicità, generiamo un HTML formattato per copia/incolla in Word
+            var htmlContent = '<html><head><style>' +
+                'body { font-family: Arial, sans-serif; }' +
+                'h1 { text-align: center; }' +
+                '.script-item { margin-bottom: 20px; }' +
+                '.timecode { font-weight: bold; }' +
+                '</style></head><body>' +
+                '<h1>' + $('#scriptTitle').val() + '</h1>' +
+                '<p>' + $('#scriptIntro').val() + '</p>';
+
+            $('.script-item').each(function() {
+                var tcIn = $(this).find('.tc-in').val();
+                var tcOut = $(this).find('.tc-out').val();
+                var text = $(this).find('.script-text').val();
+
+                htmlContent += '<div class="script-item">' +
+                    '<p class="timecode">IN: ' + tcIn + ' - OUT: ' + tcOut + '</p>' +
+                    '<p>' + text + '</p>' +
+                    '</div>';
+            });
+
+            htmlContent += '</body></html>';
+
+            // Apri in una nuova finestra per copia/incolla in Word
+            var newWindow = window.open('', '_blank');
+            newWindow.document.write(htmlContent);
+            newWindow.document.close();
+        }
+
+        // Funzione per generare export PDF
+        function generatePdfExport() {
+            // Questa funzione richiederebbe una libreria per generare PDF lato client
+            // Per semplicità, mostriamo un messaggio
+            alert('Per l\'esportazione in PDF, è necessario implementare una libreria come jsPDF o utilizzare un servizio di conversione lato server.');
+        }
+
+        // Funzione per generare export CSV
+        function generateCsvExport() {
+            var csvContent = 'TC IN,TC OUT,Testo\n';
+
+            $('.script-item').each(function() {
+                var tcIn = $(this).find('.tc-in').val();
+                var tcOut = $(this).find('.tc-out').val();
+                var text = $(this).find('.script-text').val().replace(/"/g, '""');
+
+                csvContent += '"' + tcIn + '","' + tcOut + '","' + text + '"\n';
+            });
+
+            // Crea un link per il download
+            var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', 'script_' + '@Model.FileName'.replace(/\.[^/.]+$/, "") + '.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Cambia il formato del timecode
+        $('#timeFormat').on('change', function() {
+            var format = $(this).val();
+            // Implementa la conversione del formato del timecode
+            // Questa è una funzionalità avanzata che richiederebbe una logica di conversione
+        });
+    });
+</script>

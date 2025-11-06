@@ -1,0 +1,376 @@
+﻿@model List<EDMS_Scheduler.Web.Infrastructure.VideoWatermarkResult>
+
+@{
+    ViewBag.Title = "Risultati Watermark";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container">
+    <div class="page-header">
+        <h2>Risultati Applicazione Watermark</h2>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            <i class="glyphicon glyphicon-info-sign"></i> Nessun file video elaborato nella directory specificata.
+        </div>
+    }
+    else
+    {
+        @{
+            var successCount = Model.Count(r => r.Success);
+            var errorCount = Model.Count(r => !r.Success);
+        }
+
+        <div class="alert @(errorCount == 0 ? "alert-success" : (successCount == 0 ? "alert-danger" : "alert-warning"))">
+            <h4>
+                <i class="glyphicon @(errorCount == 0 ? "glyphicon-ok-circle" : (successCount == 0 ? "glyphicon-exclamation-sign" : "glyphicon-warning-sign"))"></i>
+                Elaborazione completata
+            </h4>
+            <p>
+                <strong>@successCount</strong> file elaborati con successo,
+                <strong>@errorCount</strong> errori
+                @if (Model.Any(r => r.Success))
+                {
+                    <span class="pull-right">
+                        <small>Tempo totale: @(TimeSpan.FromTicks(Model.Where(r => r.Success).Sum(r => r.ProcessingTime.Ticks)).TotalMinutes.ToString("F1")) minuti</small>
+                    </span>
+                }
+            </p>
+        </div>
+
+        <div class="panel-group" id="watermarkResults">
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var result = Model[i];
+                <div class="panel @(result.Success ? "panel-success" : "panel-danger")">
+                    <div class="panel-heading" id="heading@(i)" style="cursor: pointer;" data-toggle="collapse" data-parent="#watermarkResults" data-target="#collapse@(i)">
+                        <h4 class="panel-title">
+                            <i class="glyphicon @(result.Success ? "glyphicon-ok-circle" : "glyphicon-exclamation-sign")"></i>
+                            @result.FileName
+                            <span class="badge pull-right">
+                                @if (result.Success)
+                                {
+                                    <span class="text-success">@result.ProcessingTime.TotalSeconds.ToString("F1")s</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">ERRORE</span>
+                                }
+                            </span>
+                        </h4>
+                    </div>
+
+                    <div id="collapse@(i)" class="panel-collapse collapse @(i == 0 ? "in" : "")">
+                        <div class="panel-body">
+                            @if (result.Success)
+                            {
+                                <!-- SUCCESSO -->
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <dl class="dl-horizontal">
+                                            <dt>Nome file:</dt>
+                                            <dd>@result.FileName</dd>
+                                            <dt>Risoluzione:</dt>
+                                            <dd>
+                                                @result.VideoResolution
+                                                @if (result.HasCentralContent)
+                                                {
+                                                    <span class="label label-info">Contenuto centrale rilevato</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="label label-default">Nessun contenuto centrale</span>
+                                                }
+                                            </dd>
+                                            <dt>Template utilizzato:</dt>
+                                            <dd>@result.TemplateUsed</dd>
+                                            <dt>Watermark applicato:</dt>
+                                            <dd>@result.WatermarkApplied</dd>
+                                            <dt>Tempo elaborazione:</dt>
+                                            <dd>@result.ProcessingTime.TotalSeconds.ToString("F2") secondi</dd>
+                                        </dl>
+
+                                        <div class="row" style="margin-top: 15px;">
+                                            <div class="col-sm-12">
+                                                <strong>File originale:</strong><br>
+                                                <code class="path-display">@result.OriginalVideoPath</code>
+                                            </div>
+                                        </div>
+                                        <div class="row" style="margin-top: 10px;">
+                                            <div class="col-sm-12">
+                                                <strong>File con watermark:</strong><br>
+                                                <code class="path-display">@result.OutputVideoPath</code>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <div class="panel panel-info">
+                                            <div class="panel-heading">
+                                                <h5 class="panel-title"><i class="glyphicon glyphicon-download-alt"></i> Azioni</h5>
+                                            </div>
+                                            <div class="panel-body">
+                                                @if (System.IO.File.Exists(result.OutputVideoPath))
+                                                {
+                                                    <a href="@Url.Action("DownloadVideo", "Watermark", new { videoPath = result.OutputVideoPath })"
+                                                       class="btn btn-success btn-sm btn-block">
+                                                        <i class="glyphicon glyphicon-download"></i> Scarica Video
+                                                    </a>
+
+                                                    <button type="button" class="btn btn-info btn-sm btn-block"
+                                                            onclick="previewVideo('@result.OutputVideoPath.Replace("\\", "\\\\").Replace("'", "\\'")' , '@result.FileName.Replace("'", "\\')")">
+                                                        <i class="glyphicon glyphicon-facetime-video"></i> Anteprima
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <div class="alert alert-warning alert-sm">
+                                                        <small>File non trovato</small>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <!-- Statistiche -->
+                                        <div class="stats-container">
+                                            <div class="row">
+                                                <div class="col-xs-6 text-center">
+                                                    <div class="stat-item">
+                                                        <div class="stat-value">@result.ProcessingTime.TotalMinutes.ToString("F1")</div>
+                                                        <div class="stat-label">Minuti</div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 text-center">
+                                                    <div class="stat-item">
+                                                        <div class="stat-value">@result.VideoResolution</div>
+                                                        <div class="stat-label">Risoluzione</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            @if (System.IO.File.Exists(result.OriginalVideoPath) && System.IO.File.Exists(result.OutputVideoPath))
+                                            {
+                                                var originalSize = new System.IO.FileInfo(result.OriginalVideoPath).Length;
+                                                var outputSize = new System.IO.FileInfo(result.OutputVideoPath).Length;
+                                                var sizeDifference = ((double)(outputSize - originalSize) / originalSize) * 100;
+
+                                                <hr style="margin: 10px 0;">
+                                                <div class="row">
+                                                    <div class="col-xs-12 text-center">
+                                                        <div class="stat-item">
+                                                            <div class="stat-value @(sizeDifference > 0 ? "text-warning" : "text-success")">
+                                                                @(sizeDifference > 0 ? "+" : "")@sizeDifference.ToString("F1")%
+                                                            </div>
+                                                            <div class="stat-label">Differenza dimensione</div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <!-- ERRORE -->
+                                <div class="alert alert-danger">
+                                    <h5><i class="glyphicon glyphicon-exclamation-sign"></i> Errore nell'elaborazione</h5>
+                                    <p><strong>Messaggio:</strong> @result.ErrorMessage</p>
+                                </div>
+
+                                <dl class="dl-horizontal">
+                                    <dt>File originale:</dt>
+                                    <dd><code>@result.OriginalVideoPath</code></dd>
+                                    <dt>File di output:</dt>
+                                    <dd><code>@result.OutputVideoPath</code></dd>
+                                    <dt>Tempo tentativo:</dt>
+                                    <dd>@result.ProcessingTime.TotalSeconds.ToString("F2") secondi</dd>
+                                </dl>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="well well-sm">
+        <div class="row">
+            <div class="col-sm-6">
+                @Html.ActionLink("Nuova Elaborazione", "Index", "Watermark", null, new { @class = "btn btn-primary" })
+            </div>
+            <div class="col-sm-6 text-right">
+                @if (Model.Any(r => r.Success))
+                {
+                    <button type="button" class="btn btn-info" data-toggle="modal" data-target="#summaryModal">
+                        <i class="glyphicon glyphicon-stats"></i> Riepilogo Elaborazione
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale per l'anteprima video -->
+    <div class="modal fade" id="videoPreviewModal" tabindex="-1" role="dialog" aria-labelledby="videoPreviewModalLabel">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="videoPreviewModalLabel">Anteprima Video</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="video-container text-center">
+                        <video id="previewVideo" controls class="img-responsive" style="max-width: 100%; height: auto;">
+                            <source id="previewVideoSource" src="" type="video/mp4">
+                            Il tuo browser non supporta la riproduzione video HTML5.
+                        </video>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Chiudi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale per il riepilogo -->
+    <div class="modal fade" id="summaryModal" tabindex="-1" role="dialog" aria-labelledby="summaryModalLabel">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="summaryModalLabel">Riepilogo Elaborazione</h4>
+                </div>
+                <div class="modal-body">
+                    @{
+                        var successfulResults = Model.Where(r => r.Success).ToList();
+                        var totalTime = TimeSpan.FromTicks(successfulResults.Sum(r => r.ProcessingTime.Ticks));
+                        var avgTime = successfulResults.Any() ? TimeSpan.FromTicks(successfulResults.Average(r => r.ProcessingTime.Ticks)) : TimeSpan.Zero;
+                    }
+
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <h5>Statistiche Generali</h5>
+                            <ul class="list-unstyled">
+                                <li><strong>File elaborati:</strong> @successCount/@Model.Count</li>
+                                <li><strong>Tempo totale:</strong> @totalTime.TotalMinutes.ToString("F1") minuti</li>
+                                <li><strong>Tempo medio:</strong> @avgTime.TotalSeconds.ToString("F1") secondi</li>
+                                <li><strong>Con contenuto centrale:</strong> @Model.Count(r => r.HasCentralContent)</li>
+                            </ul>
+                        </div>
+                        <div class="col-sm-6">
+                            <h5>Template Utilizzati</h5>
+                            <ul class="list-unstyled">
+                                @foreach (var templateGroup in successfulResults.GroupBy(r => r.TemplateUsed))
+                                {
+                                    <li><strong>@templateGroup.Key:</strong> @templateGroup.Count() file</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+
+                    @if (Model.Any(r => !r.Success))
+                    {
+                        <hr>
+                        <h5>Errori</h5>
+                        <ul class="list-unstyled">
+                            @foreach (var error in Model.Where(r => !r.Success))
+                            {
+                                <li><strong>@error.FileName:</strong> @error.ErrorMessage</li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Chiudi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .path-display {
+        word-break: break-all;
+        background-color: #f5f5f5;
+        padding: 2px 4px;
+        border-radius: 3px;
+        font-size: 0.9em;
+    }
+
+    .stat-item {
+        padding: 8px 0;
+    }
+
+    .stat-value {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #337ab7;
+    }
+
+    .stat-label {
+        font-size: 0.8em;
+        color: #666;
+        text-transform: uppercase;
+    }
+
+    .stats-container {
+        background-color: #f9f9f9;
+        padding: 10px;
+        border-radius: 4px;
+        margin-top: 10px;
+    }
+
+    .video-container {
+        background-color: #000;
+        border-radius: 4px;
+        padding: 10px;
+    }
+
+    .alert-sm {
+        padding: 8px 12px;
+        margin-bottom: 5px;
+        font-size: 12px;
+    }
+
+    .panel-title .badge {
+        font-size: 11px;
+    }
+</style>
+
+<script src="~/Scripts/bootstrap.js"></script>
+<script>
+    $(document).ready(function() {
+        // Rendi tutta l'intestazione cliccabile
+        $('.panel-heading').css('cursor', 'pointer').click(function() {
+            $(this).next('.panel-collapse').collapse('toggle');
+        });
+
+        // Auto-scroll to summary se ci sono risultati
+        if ($('.alert-success, .alert-warning').length) {
+            $('html, body').animate({
+                scrollTop: $('.alert').offset().top - 20
+            }, 500);
+        }
+    });
+
+    function previewVideo(videoPath, fileName) {
+        var videoUrl = '@Url.Action("DownloadVideo", "Watermark")?videoPath=' + encodeURIComponent(videoPath);
+
+        $('#previewVideoSource').attr('src', videoUrl);
+        $('#previewVideo')[0].load();
+        $('#videoPreviewModalLabel').text('Anteprima: ' + fileName);
+        $('#videoPreviewModal').modal('show');
+    }
+
+    // Pausa il video quando si chiude la modale
+    $('#videoPreviewModal').on('hidden.bs.modal', function () {
+        $('#previewVideo')[0].pause();
+    });
+</script>

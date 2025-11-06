@@ -1,0 +1,544 @@
+﻿
+@model EDMS_Scheduler.Web.Infrastructure.SearchModel
+
+@{
+    ViewBag.Title = "Ricerca Testo nei File Video";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<div class="container">
+    <h2>Ricerca Testo nei File Video</h2>
+
+    @using (Html.BeginForm("SearchVideo", "Video", FormMethod.Post, new { @class = "form", id = "searchForm" }))
+    {
+        @Html.AntiForgeryToken()
+
+        <div class="form-group">
+            @Html.LabelFor(m => m.Phrase, "Frase da cercare:")
+            @Html.TextBoxFor(m => m.Phrase, new { @class = "form-control", required = "required" })
+            @Html.ValidationMessageFor(m => m.Phrase, "", new { @class = "text-danger" })
+        </div>
+
+        <div class="form-group">
+            @Html.LabelFor(m => m.FolderPath, "Percorso della cartella:")
+            <div class="input-group">
+                @Html.TextBoxFor(m => m.FolderPath, new { @class = "form-control", required = "required" })
+                <span class="input-group-btn">
+                    <button type="button" class="btn btn-default" id="browseFolderBtn">
+                        <i class="glyphicon glyphicon-folder-open"></i> Sfoglia
+                    </button>
+                </span>
+            </div>
+            @Html.ValidationMessageFor(m => m.FolderPath, "", new { @class = "text-danger" })
+            <small class="form-text text-muted">Inserisci il percorso completo della cartella contenente i file video</small>
+        </div>
+        
+        <div class="form-group">
+            @Html.LabelFor(m => m.Language, "Lingua:")
+            <select id="Language" name="Language" class="form-control">
+                <option value="it" data-icon="it" selected>Italiano</option>
+                <option value="en" data-icon="gb">English</option>
+                <option value="fr" data-icon="fr">Français</option>
+                <option value="de" data-icon="de">Deutsch</option>
+                <option value="es" data-icon="es">Español</option>
+            </select>
+            <small class="form-text text-muted">
+                <i class="glyphicon glyphicon-info-sign"></i> Seleziona la lingua del contenuto video da analizzare
+            </small>
+        </div>
+
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a data-toggle="collapse" href="#advancedOptions">
+                        <i class="glyphicon glyphicon-cog"></i> Opzioni avanzate
+                    </a>
+                </h4>
+            </div>
+            <div id="advancedOptions" class="panel-collapse collapse">
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label for="VideoExtensions">Estensioni video da considerare:</label>
+                        <input type="text" class="form-control" id="VideoExtensions" name="VideoExtensions" 
+                               value=".mp4, .avi, .mov, .mkv, .wmv" />
+                        <small class="form-text text-muted">Estensioni separate da virgola</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ExtractAudioOnly">
+                            <input type="checkbox" id="ExtractAudioOnly" name="ExtractAudioOnly" value="true" checked /> 
+                            Estrai solo l'audio (consigliato per prestazioni migliori)
+                        </label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="AudioQuality">Qualità audio estratto:</label>
+                        <select class="form-control" id="AudioQuality" name="AudioQuality">
+                            <option value="high">Alta (più accurato, file più grandi)</option>
+                            <option value="medium" selected>Media (bilanciato)</option>
+                            <option value="low">Bassa (veloce, file piccoli)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Campi nascosti per le credenziali di rete -->
+        <input type="hidden" id="UseNetworkCredentials" name="UseNetworkCredentials" value="false" />
+        <input type="hidden" id="NetworkUsername" name="NetworkUsername" value="" />
+        <input type="hidden" id="NetworkPassword" name="NetworkPassword" value="" />
+        <input type="hidden" id="NetworkDomain" name="NetworkDomain" value="" />
+
+        <button type="submit" class="btn btn-primary">
+            <i class="glyphicon glyphicon-search"></i> Cerca nei video
+        </button>
+    }
+
+    <!-- Modale per il file browser -->
+    <div class="modal fade" id="folderBrowserModal" tabindex="-1" role="dialog" aria-labelledby="folderBrowserModalLabel">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="folderBrowserModalLabel">Seleziona cartella</h4>
+                </div>
+                <div class="modal-body">
+                    <!-- Barra di navigazione e breadcrumb -->
+                    <div class="folder-browser-nav">
+                        <div class="input-group">
+                            <span class="input-group-btn">
+                                <button class="btn btn-default" id="folderBack" type="button">
+                                    <i class="glyphicon glyphicon-chevron-left"></i>
+                                </button>
+                            </span>
+                            <input type="text" class="form-control" id="currentPath" readonly>
+                            <span class="input-group-btn">
+                                <button class="btn btn-default" id="folderRefresh" type="button">
+                                    <i class="glyphicon glyphicon-refresh"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <ol class="breadcrumb" id="folderBreadcrumb">
+                            <li><a href="#" data-path=""><i class="glyphicon glyphicon-home"></i> Home</a></li>
+                        </ol>
+                    </div>
+
+                    <!-- Contenitore per la lista di unità/cartelle/file -->
+                    <div class="row folder-browser-container">
+                        <div class="col-md-3">
+                            <div class="panel panel-default">
+                                <div class="panel-heading">Unità</div>
+                                <div class="list-group" id="driveList">
+                                    <!-- Le unità verranno caricate qui -->
+                                    <div class="text-center"><i class="glyphicon glyphicon-refresh spinning"></i> Caricamento...</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-9">
+                            <div class="panel panel-default">
+                                <div class="panel-heading">Contenuto</div>
+                                <div class="list-group" id="folderContent">
+                                    <!-- Il contenuto della cartella verrà caricato qui -->
+                                    <div class="text-center"><i class="glyphicon glyphicon-refresh spinning"></i> Caricamento...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Avviso di errore -->
+                    <div class="alert alert-danger" id="folderBrowserError" style="display:none;">
+                        <i class="glyphicon glyphicon-exclamation-sign"></i> <span id="folderBrowserErrorText"></span>
+                    </div>
+
+                    <!-- Credenziali di rete per percorsi UNC -->
+                    <div id="networkCredentialsForm" style="display:none;">
+                        <hr>
+                        <div class="panel panel-info">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">Credenziali di rete</h3>
+                            </div>
+                            <div class="panel-body">
+                                <div class="form-group">
+                                    <label for="fbNetworkUsername">Nome utente:</label>
+                                    <input type="text" class="form-control" id="fbNetworkUsername">
+                                </div>
+                                <div class="form-group">
+                                    <label for="fbNetworkPassword">Password:</label>
+                                    <input type="password" class="form-control" id="fbNetworkPassword">
+                                </div>
+                                <div class="form-group">
+                                    <label for="fbNetworkDomain">Dominio (opzionale):</label>
+                                    <input type="text" class="form-control" id="fbNetworkDomain">
+                                </div>
+                                <button type="button" class="btn btn-info" id="applyNetworkCredentials">
+                                    <i class="glyphicon glyphicon-lock"></i> Applica credenziali
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Annulla</button>
+                    <button type="button" class="btn btn-primary" id="selectFolder">
+                        <i class="glyphicon glyphicon-ok"></i> Seleziona questa cartella
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale per la barra di progresso durante la ricerca -->
+    <div class="modal fade" id="searchProgressModal" tabindex="-1" role="dialog" aria-labelledby="searchProgressModalLabel" data-backdrop="static" data-keyboard="false">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="searchProgressModalLabel">Elaborazione Video in corso</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Estrazione audio e ricerca della frase nei file video...</p>
+                    <p id="currentFileInfo" class="text-muted"></p>
+                    <p id="processingStage" class="text-info">Fase: <span id="currentStage">Scansione cartella</span></p>
+
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped active" role="progressbar" style="width: 100%"></div>
+                    </div>
+
+                    <div class="text-muted small">
+                        <p>Questa operazione potrebbe richiedere diversi minuti, in base alla dimensione e al numero dei file video.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CSS per il file browser e altre componenti -->
+    <style>
+        .folder-browser-container {
+            height: 400px;
+            overflow-y: auto;
+        }
+        
+        .folder-browser-nav {
+            margin-bottom: 15px;
+        }
+        
+        .list-group {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        
+        .folder-item, .drive-item {
+            cursor: pointer;
+        }
+        
+        .folder-item:hover, .drive-item:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .spinning {
+            animation: spin 1s infinite linear;
+        }
+        
+        @@keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .video-file-icon {
+            color: #d9534f;
+        }
+        
+        .folder-icon {
+            color: #f0ad4e;
+        }
+        
+        .drive-icon {
+            color: #5cb85c;
+        }
+        
+        .breadcrumb a {
+            cursor: pointer;
+        }
+        
+        .language-select-container {
+            position: relative;
+        }
+        
+        .language-select-container select {
+            padding-left: 30px;
+        }
+        
+        .language-flag {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 11px;
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+    </style>
+
+    <!-- JavaScript per il file browser e altri componenti -->
+    <script>
+    $(document).ready(function() {
+        // Wrappa il select in un container per posizionare la bandiera
+        $('#Language').wrap('<div class="language-select-container"></div>');
+        
+        // Aggiunge l'elemento bandiera
+        $('<span class="language-flag"></span>').insertBefore('#Language');
+        
+        // Imposta la bandiera corretta in base all'opzione selezionata
+        function updateFlag() {
+            var selectedOption = $('#Language option:selected');
+            var countryCode = selectedOption.data('icon');
+            $('.language-flag').css('background-image', 'url("https://flagcdn.com/w20/' + countryCode + '.png")');
+        }
+        
+        // Aggiorna la bandiera quando cambia la selezione
+        $('#Language').on('change', updateFlag);
+        
+        // Imposta la bandiera iniziale
+        updateFlag();
+        
+        var currentPath = "";
+        var pathHistory = [];
+        var isNetworkPath = false;
+        
+        // Mostra la modale del file browser
+        $('#browseFolderBtn').click(function() {
+            $('#folderBrowserError').hide();
+            $('#folderBrowserModal').modal('show');
+            loadDrives();
+        });
+        
+        // Seleziona la cartella corrente
+        $('#selectFolder').click(function() {
+            $('#FolderPath').val(currentPath);
+            
+            // Imposta le credenziali di rete se necessario
+            if (isNetworkPath) {
+                $('#UseNetworkCredentials').val('true');
+                $('#NetworkUsername').val($('#fbNetworkUsername').val());
+                $('#NetworkPassword').val($('#fbNetworkPassword').val());
+                $('#NetworkDomain').val($('#fbNetworkDomain').val());
+            }
+            
+            $('#folderBrowserModal').modal('hide');
+        });
+        
+        // Carica le unità disponibili
+        function loadDrives() {
+            $.ajax({
+                url: '@Url.Action("GetDrives", "Video")',
+                type: 'GET',
+                success: function(drives) {
+                    var html = '';
+                    
+                    drives.forEach(function(drive) {
+                        html += '<a href="#" class="list-group-item drive-item" data-path="' + drive.Path + '">' +
+                                '<i class="glyphicon glyphicon-hdd drive-icon"></i> ' + 
+                                drive.Name + 
+                                '<span class="badge">' + drive.Type + '</span>' +
+                                '</a>';
+                    });
+                    
+                    $('#driveList').html(html);
+                    
+                    // Gestisci il click sulle unità
+                    $('.drive-item').click(function() {
+                        var path = $(this).data('path');
+                        navigateTo(path);
+                    });
+                },
+                error: function(error) {
+                    showError('Impossibile caricare le unità: ' + error.responseText);
+                }
+            });
+        }
+        
+        // Naviga a un percorso specifico
+        function navigateTo(path) {
+            // Salva il percorso precedente nella cronologia
+            if (currentPath !== path) {
+                pathHistory.push(currentPath);
+            }
+            
+            currentPath = path;
+            $('#currentPath').val(path);
+            updateBreadcrumb(path);
+            
+            // Controlla se è un percorso di rete
+            isNetworkPath = path.startsWith('\\\\') || path.startsWith('//');
+            $('#networkCredentialsForm').toggle(isNetworkPath);
+            
+            // Carica il contenuto della cartella
+            loadFolderContent(path);
+        }
+        
+        // Carica il contenuto di una cartella
+        function loadFolderContent(path) {
+            $('#folderContent').html('<div class="text-center"><i class="glyphicon glyphicon-refresh spinning"></i> Caricamento...</div>');
+            
+            // Ottieni le estensioni video
+            var videoExts = $('#VideoExtensions').val().split(',').map(function(ext) {
+                return ext.trim().toLowerCase();
+            });
+            
+            var data = { 
+                path: path,
+                videoExtensions: videoExts.join(',')
+            };
+            
+            // Aggiungi credenziali se necessario
+            if (isNetworkPath && $('#fbNetworkUsername').val()) {
+                data.useCredentials = true;
+                data.username = $('#fbNetworkUsername').val();
+                data.password = $('#fbNetworkPassword').val();
+                data.domain = $('#fbNetworkDomain').val();
+            }
+            
+            $.ajax({
+                url: '@Url.Action("GetFolderContent", "Video")',
+                type: 'GET',
+                data: data,
+                success: function(content) {
+                    var html = '';
+                    
+                    // Prima le cartelle
+                    content.directories.forEach(function(dir) {
+                        html += '<a href="#" class="list-group-item folder-item" data-path="' + dir.Path + '">' +
+                                '<i class="glyphicon glyphicon-folder-close folder-icon"></i> ' + 
+                                dir.Name + 
+                                '</a>';
+                    });
+                    
+                    // Poi i file video
+                    content.files.forEach(function(file) {
+                        html += '<a href="#" class="list-group-item file-item">' +
+                                '<i class="glyphicon glyphicon-film video-file-icon"></i> ' + 
+                                file.Name + 
+                                '<span class="badge">' + formatFileSize(file.Size) + '</span>' +
+                                '</a>';
+                    });
+                    
+                    if (html === '') {
+                        html = '<div class="list-group-item text-center">Cartella vuota</div>';
+                    }
+                    
+                    $('#folderContent').html(html);
+                    
+                    // Gestisci il click sulle cartelle
+                    $('.folder-item').click(function() {
+                        var path = $(this).data('path');
+                        navigateTo(path);
+                    });
+                    
+                    // Nascondi errori
+                    $('#folderBrowserError').hide();
+                },
+                error: function(xhr) {
+                    if (xhr.status === 401) {
+                        // Accesso negato, mostra il form delle credenziali
+                        $('#networkCredentialsForm').show();
+                        showError('Accesso negato. Inserisci le credenziali di rete.');
+                    } else {
+                        showError('Impossibile accedere alla cartella: ' + xhr.responseText);
+                    }
+                }
+            });
+        }
+        
+        // Aggiorna il breadcrumb
+        function updateBreadcrumb(path) {
+            var parts = path.split(/[\\/]/);
+            var html = '<li><a href="#" data-path=""><i class="glyphicon glyphicon-home"></i> Home</a></li>';
+            var currentBuiltPath = '';
+            
+            parts.forEach(function(part, index) {
+                if (part) {
+                    if (index === 0 && part.endsWith(':')) {
+                        // Unità
+                        currentBuiltPath = part + '\\';
+                        html += '<li><a href="#" data-path="' + currentBuiltPath + '">' + part + '</a></li>';
+                    } else {
+                        // Parte del percorso
+                        currentBuiltPath += (index > 0 ? '\\' : '') + part;
+                        html += '<li><a href="#" data-path="' + currentBuiltPath + '">' + part + '</a></li>';
+                    }
+                }
+            });
+            
+            // Aggiorna l'ultimo elemento per essere attivo
+            html = html.replace(/<\/li>$/, ' class="active"></li>');
+            
+            $('#folderBreadcrumb').html(html);
+            
+            // Gestisci il click sul breadcrumb
+            $('#folderBreadcrumb a').click(function() {
+                var path = $(this).data('path');
+                if (path !== currentPath) {
+                    navigateTo(path);
+                }
+                return false;
+            });
+        }
+        
+        // Torna alla cartella precedente
+        $('#folderBack').click(function() {
+            if (pathHistory.length > 0) {
+                var previousPath = pathHistory.pop();
+                currentPath = previousPath;
+                $('#currentPath').val(currentPath);
+                updateBreadcrumb(currentPath);
+                loadFolderContent(currentPath);
+            }
+        });
+        
+        // Aggiorna la cartella corrente
+        $('#folderRefresh').click(function() {
+            loadFolderContent(currentPath);
+        });
+        
+        // Applica le credenziali di rete
+        $('#applyNetworkCredentials').click(function() {
+            loadFolderContent(currentPath);
+        });
+        
+        // Mostra la modale di progresso quando il form viene inviato
+        $('#searchForm').on('submit', function(e) {
+            // Verifica credenziali e altre condizioni
+            if (isFormValid()) {
+                $('#searchProgressModal').modal('show');
+                return true;
+            }
+            return false;
+        });
+        
+        // Valida il form
+        function isFormValid() {
+            // Implementa la tua logica di validazione qui
+            return true;
+        }
+        
+        // Mostra un messaggio di errore
+        function showError(message) {
+            $('#folderBrowserErrorText').text(message);
+            $('#folderBrowserError').show();
+            $('#folderContent').html('<div class="text-center text-danger"><i class="glyphicon glyphicon-exclamation-sign"></i> Errore di accesso</div>');
+        }
+        
+        // Formatta la dimensione del file
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            var k = 1024;
+            var sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            var i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+    });
+    </script>
+</div>
+

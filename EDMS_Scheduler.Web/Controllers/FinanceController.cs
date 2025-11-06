@@ -897,7 +897,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
             string temp = Guid.NewGuid().ToString();
             ;
-            string path = Path.Combine(Path.GetTempPath(), "FinanceReport" + temp + ".xlsx");
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "FinanceReport" + temp + ".xlsx");
             var tempfile = new FileInfo(path);
             using (ExcelPackage pck = new ExcelPackage(tempfile))
             {

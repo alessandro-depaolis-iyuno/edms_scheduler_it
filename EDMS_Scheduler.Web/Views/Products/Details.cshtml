@@ -1,0 +1,203 @@
+﻿@model EDMS_Scheduler.Web.Infrastructure.WharehouseVM.ProductDetailsViewModel
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Product Details";
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<div class="container">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>Product Details</h2>
+        </div>
+        <div class="col-md-4 text-right">
+            <div class="btn-group">
+                <a href="@Url.Action("Edit", new { id = Model.Product.ProductId })" class="btn btn-primary">
+                    <i class="glyphicon glyphicon-edit"></i> Edit
+                </a>
+                <a href="@Url.Action("Stock", new { id = Model.Product.ProductId })" class="btn btn-success">
+                    <i class="glyphicon glyphicon-list"></i> Manage Stock
+                </a>
+                <a href="@Url.Action("StockMovement", new { id = Model.Product.ProductId })" class="btn btn-info">
+                    <i class="glyphicon glyphicon-transfer"></i> Add Movement
+                </a>
+                <a href="@Url.Action("Index")" class="btn btn-default">
+                    <i class="glyphicon glyphicon-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible" role="alert">
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">General Information</h3>
+                </div>
+                <div class="panel-body">
+                    <dl class="dl-horizontal">
+                        <dt>Code:</dt>
+                        <dd>@Model.Product.Code</dd>
+
+                        <dt>Name:</dt>
+                        <dd>@Model.Product.Name</dd>
+
+                        <dt>Description:</dt>
+                        <dd>@Model.Product.Description</dd>
+
+                        <dt>Category:</dt>
+                        <dd>@(Model.Product==null ? "" : Model.Product.Category.Name)</dd>
+
+                        <dt>Supplier:</dt>
+                        <dd>@(Model.Product == null && Model.Product.Supplier == null ? "":Model.Product.Supplier.CompanyName)</dd>
+
+                        <dt>Purchase Price:</dt>
+                        <dd>@Model.Product.PurchasePrice.ToString("C")</dd>
+
+                        <dt>Selling Price:</dt>
+                        <dd>@Model.Product.SellingPrice.ToString("C")</dd>
+
+                        <dt>Unit:</dt>
+                        <dd>@Model.Product.UnitOfMeasure</dd>
+
+                        <dt>Status:</dt>
+                        <dd>
+                            @if (Model.Product.Active)
+                            {
+                                <span class="label label-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="label label-default">Inactive</span>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Current Stock Levels</h3>
+                </div>
+                <div class="panel-body">
+                    @if (Model.StockLevels.Any())
+                    {
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Warehouse</th>
+                                    <th>Quantity</th>
+                                    <th>Location</th>
+                                    <th>Min. Stock</th>
+                                    <th>Max. Stock</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var stock in Model.StockLevels)
+                                {
+                                    <tr class="@(stock.Quantity < stock.MinimumStock ? "danger" : "")">
+                                        <td>@stock.Warehouse.Name</td>
+                                        <td>@stock.Quantity</td>
+                                        <td>@stock.Location</td>
+                                        <td>@stock.MinimumStock</td>
+                                        <td>@stock.MaximumStock</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            No stock information available for this product.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Recent Movements</h3>
+                </div>
+                <div class="panel-body">
+                    @if (Model.RecentMovements.Any())
+                    {
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Warehouse</th>
+                                    <th>Type</th>
+                                    <th>Quantity</th>
+                                    <th>Reason</th>
+                                    <th>Operator</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var movement in Model.RecentMovements)
+                                {
+                                    <tr>
+                                        <td>@movement.MovementDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@movement.Warehouse.Name</td>
+                                        <td>
+                                            @if (movement.MovementType == "Incoming")
+                                            {
+                                                <span class="label label-success">IN</span>
+                                            }
+                                            else if (movement.MovementType == "Outgoing")
+                                            {
+                                                <span class="label label-danger">OUT</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="label label-info">@movement.MovementType</span>
+                                            }
+                                        </td>
+                                        <td>@movement.Quantity</td>
+                                        <td>@movement.Reason</td>
+                                        <td>@movement.Operator</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            No movement history available for this product.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/Scripts/jquery-3.7.1.js"></script>
+<script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
+@Scripts.Render("~/bundles/jqueryui")
+<script src="~/Scripts/bootstrap.js"></script>
+<script>
+    $(document).ready(function () {
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function () {
+            $(".alert").alert('close');
+        }, 5000);
+    });
+</script>

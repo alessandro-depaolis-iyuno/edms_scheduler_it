@@ -1,0 +1,1153 @@
+﻿<!--@{
+    ViewBag.Title = "Voice Similarity Analysis";
+}
+@{
+    ViewBag.Title = "Voice Similarity Analysis";
+}
+
+
+<!-- DataTables CSS -->
+<link href="~/Content/bootstrap-select-1.13.14/dist/css/bootstrap-select.css" rel="stylesheet" />
+
+<link href="~/Scripts/DataTables_Full/DataTables-1.10.22/css/jquery.dataTables.css" rel="stylesheet" />
+<link href="~/Scripts/DataTables_Full/DataTables-1.10.22/css/dataTables.bootstrap.css" rel="stylesheet" />
+<link href="~/Scripts/DataTables_Full/Buttons-1.6.5/css/buttons.bootstrap.css" rel="stylesheet" />
+<style>
+
+    /* Bootstrap Select Customization */
+    .bootstrap-select .dropdown-menu {
+        max-height: 400px !important;
+    }
+
+    .bootstrap-select .bs-searchbox input {
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 8px;
+    }
+
+    .bootstrap-select .dropdown-menu li a {
+        padding: 8px 15px;
+    }
+
+    .bootstrap-select .dropdown-menu li.selected a {
+        background-color: #337ab7;
+        color: white;
+    }
+
+    .bootstrap-select .btn-default {
+        background-color: white;
+        border: 1px solid #ccc;
+    }
+
+        .bootstrap-select .btn-default:focus {
+            outline: none !important;
+            box-shadow: 0 0 0 0.2rem rgba(51, 122, 183, 0.25);
+        }
+
+    /* Path input fields styling */
+    #originalFolderPath,
+    #dubbersFolderPath {
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        font-size: 11px;
+        min-width: 550px;
+        padding-right: 10px;
+    }
+
+    /* Make input groups flexible to accommodate longer paths */
+    #originalFileSection .input-group,
+    #dubbersSection .input-group {
+        display: flex;
+        width: 100%;
+    }
+
+        #originalFileSection .input-group input,
+        #dubbersSection .input-group input {
+            flex: 1;
+            min-width: 400px;
+        }
+
+    .audio-player-container {
+        background: #f5f5f5;
+        padding: 15px;
+        border-radius: 4px;
+        border: 1px solid #ddd;
+    }
+
+        .audio-player-container audio {
+            width: 100%;
+            outline: none;
+        }
+
+    .player-info {
+        text-align: center;
+        margin-top: 8px;
+    }
+
+    .btn-play-dubber {
+        transition: all 0.3s ease;
+    }
+
+        .btn-play-dubber:hover {
+            transform: scale(1.1);
+        }
+
+        .btn-play-dubber.playing {
+            background-color: #5bc0de;
+            border-color: #46b8da;
+        }
+</style>
+<div id="originalFileSection" class="panel panel-primary">
+    <div class="panel-heading">
+        <h3 class="panel-title">
+            <span class="glyphicon glyphicon-file"></span> Step 1: Select Original Voice File
+        </h3>
+    </div>
+    <div class="panel-body">
+        <div class="form-group">
+            <label for="originalFolderPath" class="control-label">
+                <strong>Original Files Folder Path:</strong>
+            </label>
+            <div class="input-group">
+                <input type="text" id="originalFolderPath" class="form-control input-sm"
+                       placeholder="e.g., C:\VoiceFiles or \\server\share\folder">
+                <span class="input-group-btn">
+                    <button id="searchOriginalBtn" class="btn btn-primary">
+                        <span class="glyphicon glyphicon-search"></span> Search Files
+                    </button>
+                </span>
+            </div>
+            <span class="help-block">Enter the folder path and click Search to load available files</span>
+        </div>
+
+        <div id="originalFileSelectContainer" style="display:none;">
+            <div class="form-group">
+                <label for="originalFileSelect" class="control-label">
+                    <strong>Select Original File:</strong>
+                </label>
+                <select id="originalFileSelect" class="form-control">
+                    <option value="">-- Select a file --</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dubbers Folder Selection -->
+<div id="dubbersSection" class="panel panel-primary">
+    <div class="panel-heading">
+        <h3 class="panel-title">
+            <span class="glyphicon glyphicon-folder-open"></span> Step 2: Select Dubbers Files
+        </h3>
+    </div>
+    <div class="panel-body">
+        <div class="form-group">
+            <label for="dubbersFolderPath" class="control-label">
+                <strong>Dubbers Folder Path:</strong>
+            </label>
+            <div class="input-group">
+                <input type="text" id="dubbersFolderPath" class="form-control input-sm"
+                       placeholder="e.g., C:\Dubbers or \\server\share\dubbers">
+                <span class="input-group-btn">
+                    <button id="searchDubbersBtn" class="btn btn-primary">
+                        <span class="glyphicon glyphicon-search"></span> Search Files
+                    </button>
+                </span>
+            </div>
+            <span class="help-block">Enter the folder path and click Search to load available files</span>
+        </div>
+
+        <div id="dubbersFilesContainer" style="display:none;">
+            <div class="form-group">
+                <label for="dubbersFilesSelect" class="control-label">
+                    <strong>Select Dubbers Files to Compare:</strong>
+                    <span class="label label-info" id="selectedCountLabel">0 selected</span>
+                </label>
+                <select id="dubbersFilesSelect"
+                        class="form-control selectpicker"
+                        multiple
+                        data-live-search="true"
+                        data-actions-box="true"
+                        data-selected-text-format="count > 3"
+                        data-size="10"
+                        data-width="100%"
+                        title="Choose dubbers files...">
+                </select>
+                <span class="help-block">
+                    Use the search box to filter files. Selected: <strong><span id="selectedCount">0</span></strong>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Start Analysis Button -->
+<div id="startSection" class="text-center" style="margin-bottom:20px;">
+    <button id="startAnalysisBtn" class="btn btn-success btn-lg" disabled>
+        <span class="glyphicon glyphicon-play"></span> Start Analysis
+    </button>
+</div>
+
+<!-- Processing Section -->
+<div id="processingSection" class="panel panel-info" style="display:none;">
+    <div class="panel-heading">
+        <h3 class="panel-title">
+            <span class="glyphicon glyphicon-refresh glyphicon-spin"></span> Processing...
+        </h3>
+    </div>
+    <div class="panel-body">
+        <div class="progress progress-striped active">
+            <div id="progressBar" class="progress-bar progress-bar-info" role="progressbar" style="width: 0%">
+                <span id="progressText">0%</span>
+            </div>
+        </div>
+        <div class="text-center" style="margin-top:10px;">
+            <strong>Analyzing:</strong>
+            <span id="dubberName">-</span>
+        </div>
+    </div>
+</div>
+
+<!-- Results Section -->
+<div id="resultsSection" style="display:none;">
+    <!-- Original File Audio Player -->
+    <!-- Original File Audio Player -->
+    <div class="panel panel-info">
+        <div class="panel-heading">
+            <h3 class="panel-title">
+                <span class="glyphicon glyphicon-volume-up"></span> Original Voice File
+            </h3>
+        </div>
+        <div class="panel-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <h4 style="margin-top:0;">
+                        <span class="glyphicon glyphicon-file"></span>
+                        <span id="originalFileName">-</span>
+                    </h4>
+                </div>
+                <div class="col-md-4 text-right">
+                    <button id="playOriginalBtn" class="btn btn-primary">
+                        <span class="glyphicon glyphicon-play"></span> Play Original
+                    </button>
+                </div>
+            </div>
+            <div class="row" style="margin-top:15px;">
+                <div class="col-md-12">
+                    <!-- Enhanced Audio Player -->
+                    <div class="audio-player-container">
+                        <audio id="originalAudioPlayer" controls preload="metadata" style="width:100%;">
+                            <source id="originalAudioSource" type="audio/mpeg">
+                            Your browser does not support the audio element.
+                        </audio>
+                        <div class="player-info text-muted" style="margin-top:5px; font-size:12px;">
+                            <span id="originalDuration">--:--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row" style="margin-bottom:20px;">
+        <div class="col-md-4">
+            <div class="panel panel-success">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="glyphicon glyphicon-star"></span> Best Match
+                    </h3>
+                </div>
+                <div class="panel-body text-center">
+                    <h2 id="bestMatchName" style="margin-top:0;">-</h2>
+                    <h3 id="bestMatchScore" class="text-success">-</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="panel panel-info">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="glyphicon glyphicon-user"></span> Total Dubbers
+                    </h3>
+                </div>
+                <div class="panel-body text-center">
+                    <h2 id="totalDubbers" style="margin-top:0;">-</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="panel panel-warning">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="glyphicon glyphicon-time"></span> Processing Time
+                    </h3>
+                </div>
+                <div class="panel-body text-center">
+                    <h2 id="processingTime" style="margin-top:0;">-</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading">
+            <h3 class="panel-title">
+                <span class="glyphicon glyphicon-stats"></span> Similarity Chart
+            </h3>
+        </div>
+        <div class="panel-body">
+            <canvas id="similarityChart" height="80"></canvas>
+        </div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading clearfix">
+            <h3 class="panel-title pull-left" style="padding-top:7px;">
+                <span class="glyphicon glyphicon-list"></span> Detailed Results
+            </h3>
+            <div class="pull-right">
+                <button id="downloadCsvBtn" class="btn btn-primary btn-sm">
+                    <span class="glyphicon glyphicon-download-alt"></span> Download CSV
+                </button>
+            </div>
+        </div>
+        <div class="panel-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr class="info">
+                            <th>#</th>
+                            <th>Dubber Name</th>
+                            <th>Overall Similarity</th>
+                            <th>Pitch</th>
+                            <th>Timbre</th>
+                            <th>Tonality</th>
+                            <th>Energy</th>
+                            <th>Rhythm</th>
+                            <th>Audio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center" style="margin-top:20px;">
+        <button id="newAnalysisBtn" class="btn btn-default btn-lg">
+            <span class="glyphicon glyphicon-repeat"></span> New Analysis
+        </button>
+    </div>
+</div>
+
+
+<!-- Hidden audio player for dubbers with enhanced controls -->
+<audio id="dubberAudioPlayer" preload="metadata" style="display:none;" controlsList="nodownload">
+    <source id="dubberAudioSource" type="audio/mpeg">
+</audio>
+<script src="~/Scripts/bootstrap.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="~/Content/bootstrap-select-1.13.14/js/bootstrap-select.js"></script>
+@*<script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/jquery.dataTables.js"></script>
+    <script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/dataTables.bootstrap.js"></script>
+    <script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/buttons.bootstrap.js"></script>
+    <script src="~/Scripts/DataTables_Full/JSZip-2.5.0/jszip.js"></script>
+    <script src="~/Scripts/DataTables_Full/pdfmake-0.1.36/pdfmake.js"></script>
+    <script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/buttons.html5.js"></script>*@
+
+
+<!-- DataTables JS - ORDINE CRITICO! -->
+<script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/jquery.dataTables.js"></script>
+<script src="~/Scripts/DataTables_Full/DataTables-1.10.22/js/dataTables.bootstrap.js"></script>
+
+<!-- Buttons Core - MANCAVA QUESTO! -->
+<script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/dataTables.buttons.js"></script>
+<script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/buttons.bootstrap.js"></script>
+
+<!-- Export Dependencies -->
+<script src="~/Scripts/DataTables_Full/JSZip-2.5.0/jszip.js"></script>
+<script src="~/Scripts/DataTables_Full/pdfmake-0.1.36/pdfmake.js"></script>
+<script src="~/Scripts/DataTables_Full/pdfmake-0.1.36/vfs_fonts.js"></script> <!-- MANCAVA QUESTO! -->
+<!-- Export Buttons -->
+<script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/buttons.html5.js"></script>
+<script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/buttons.print.js"></script>
+
+
+<script>
+    // API Configuration
+    var apiBaseUrl = 'https://localhost:7272/api/SpeakerVerification';
+
+    var selectedOriginalFile = null;
+    var selectedDubberFolder = null;
+    var similarityChart = null;
+    var currentResults = null;
+    var resultsDataTable = null;
+    var dubberPathsMap = {};
+    $(document).ready(function () {
+        // Initialize Bootstrap Select
+        $('.selectpicker').selectpicker({
+            noneSelectedText: 'No dubbers selected',
+            selectAllText: 'Select All',
+            deselectAllText: 'Deselect All',
+            countSelectedText: function (numSelected, numTotal) {
+                return numSelected + ' of ' + numTotal + ' dubbers selected';
+            }
+        });
+        $('#dubbersFilesSelect').on('changed.bs.select', function () {
+            updateSelectedCount();
+            checkReady();
+        });
+
+        // NOTE: populateDubbersFilesSelect, updateSelectedCount, and checkReady
+        // are defined outside document.ready to be accessible globally
+        // Search original files button click
+        $('#searchOriginalBtn').on('click', function() {
+            searchOriginalFiles();
+        });
+
+        // Original file selection change
+        $('#originalFileSelect').on('change', function() {
+            var selectedFile = $(this).val();
+            if (selectedFile) {
+                selectedOriginalFile = selectedFile;
+            } else {
+                selectedOriginalFile = null;
+            }
+            checkReady();
+        });
+
+        // Search dubbers files button click
+        $('#searchDubbersBtn').on('click', function() {
+            searchDubbersFiles();
+        });
+
+        // NOTE: Event handler for dubbersFilesSelect is 'changed.bs.select' (line 373)
+        // The standard 'change' event doesn't work with bootstrap-select
+
+        //// Select all button
+        //$('#selectAllBtn').on('click', function() {
+        //    $('#dubbersFilesSelect option').prop('selected', true);
+        //    updateSelectedCount();
+        //    checkReady();
+        //});
+
+        //// Deselect all button
+        //$('#deselectAllBtn').on('click', function() {
+        //    $('#dubbersFilesSelect option').prop('selected', false);
+        //    updateSelectedCount();
+        //    checkReady();
+        //});
+
+        // Start analysis button
+        $('#startAnalysisBtn').on('click', function() {
+            if (!$(this).prop('disabled')) {
+                startAnalysis();
+            }
+        });
+
+        // New analysis button
+        $('#newAnalysisBtn').on('click', function() {
+            location.reload();
+        });
+
+        // Play original audio button
+        $('#playOriginalBtn').on('click', function() {
+            playOriginalAudio();
+        });
+
+        // Stop all audio when original player ends
+        $('#originalAudioPlayer').on('ended', function() {
+            $('#playOriginalBtn').html('<span class="glyphicon glyphicon-play"></span> Play Original');
+        });
+
+        // Stop all audio when dubber player ends
+        $('#dubberAudioPlayer').on('ended', function() {
+            $('.btn-play-dubber').html('<span class="glyphicon glyphicon-play"></span>');
+        });
+
+        // Allow Enter key to trigger search in textboxes
+        $('#originalFolderPath').on('keypress', function(e) {
+            if (e.which === 13) {
+                searchOriginalFiles();
+            }
+        });
+
+        $('#dubbersFolderPath').on('keypress', function(e) {
+            if (e.which === 13) {
+                searchDubbersFiles();
+            }
+        });
+        var originalPlayer = $('#originalAudioPlayer')[0];
+
+        // Show audio info when metadata loads
+        originalPlayer.addEventListener('loadedmetadata', function () {
+            var duration = formatTime(originalPlayer.duration);
+            $('#originalDuration').text(duration);
+        });
+
+        // Update time display during playback (optional)
+        originalPlayer.addEventListener('timeupdate', function () {
+            // Could add current time display here if needed
+        });
+    });
+// Play original audio file with streaming
+function playOriginalAudio() {
+    var player = $('#originalAudioPlayer')[0];
+    var btn = $('#playOriginalBtn');
+
+    // Stop dubber audio if playing
+    stopDubberAudio();
+
+    if (player.paused) {
+        player.play().then(function() {
+            btn.html('<span class="glyphicon glyphicon-pause"></span> Pause');
+        }).catch(function(error) {
+            console.error('Error playing audio:', error);
+            alert('Error playing audio. Please try again.');
+        });
+    } else {
+        player.pause();
+        btn.html('<span class="glyphicon glyphicon-play"></span> Play Original');
+    }
+}
+// Play dubber audio file with streaming support
+function playDubberAudio(dubberName, btn) {
+    var player = $('#dubberAudioPlayer')[0];
+    var source = $('#dubberAudioSource');
+
+    // Stop original audio if playing
+    var originalPlayer = $('#originalAudioPlayer')[0];
+    if (!originalPlayer.paused) {
+        originalPlayer.pause();
+        $('#playOriginalBtn').html('<span class="glyphicon glyphicon-play"></span> Play Original');
+    }
+
+    // Get full path from map (includes extension)
+    var fullPath = dubberPathsMap[dubberName];
+
+    if (!fullPath) {
+        console.error('Path not found for dubber:', dubberName);
+        alert('Error: Audio file path not found for ' + dubberName);
+        return;
+    }
+
+    var audioUrl = '@Url.Action("GetAudioFile", "VoiceAnalysis")' + '?filePath=' + encodeURIComponent(fullPath);
+
+    console.log('Streaming audio from:', audioUrl);
+    console.log('Full path with extension:', fullPath);
+
+    // Check if same file is playing
+    var currentSrc = source.attr('src');
+    if (currentSrc === audioUrl && !player.paused) {
+        // Pause current
+        player.pause();
+        btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+        return;
+    }
+
+    // Stop all other dubber buttons
+    $('.btn-play-dubber').removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+
+    // Load new file with streaming
+    source.attr('src', audioUrl);
+    player.load();
+
+    // Handle loading events
+    player.onloadstart = function() {
+        btn.prop('disabled', true).html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span>');
+    };
+
+    player.onloadedmetadata = function() {
+        btn.prop('disabled', false);
+        console.log('Audio metadata loaded, duration:', player.duration);
+    };
+
+    player.onerror = function(e) {
+        console.error('Error loading audio file:', e);
+        console.error('Attempted URL:', audioUrl);
+        console.error('Full path:', fullPath);
+        alert('Error loading audio file. File may not exist or is not accessible.');
+        btn.removeClass('playing').prop('disabled', false).html('<span class="glyphicon glyphicon-play"></span>');
+    };
+
+    // Play when ready
+    player.oncanplay = function() {
+        player.play().then(function() {
+            btn.addClass('playing').html('<span class="glyphicon glyphicon-pause"></span>');
+        }).catch(function(error) {
+            console.error('Error playing audio:', error);
+            btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+        });
+    };
+
+    // Handle play ended
+    player.onended = function() {
+        btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+    };
+
+    // Handle pause
+    player.onpause = function() {
+        if (player.currentTime < player.duration) {
+            btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+        }
+    };
+}
+// Play dubber audio file with streaming support
+function OLDplayDubberAudio(dubberName, btn) {
+    var player = $('#dubberAudioPlayer')[0];
+    var source = $('#dubberAudioSource');
+
+    // Stop original audio if playing
+    var originalPlayer = $('#originalAudioPlayer')[0];
+    if (!originalPlayer.paused) {
+        originalPlayer.pause();
+        $('#playOriginalBtn').html('<span class="glyphicon glyphicon-play"></span> Play Original');
+    }
+
+    // Build audio URL
+    var fullPath = selectedDubberFolder + '\\' + dubberName;
+    var audioUrl = '@Url.Action("GetAudioFile", "VoiceAnalysis")' + '?filePath=' + encodeURIComponent(fullPath);
+
+    console.log('Streaming audio from:', audioUrl);
+
+    // Check if same file is playing
+    var currentSrc = source.attr('src');
+    if (currentSrc === audioUrl && !player.paused) {
+        // Pause current
+        player.pause();
+        btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+        return;
+    }
+
+    // Stop all other dubber buttons
+    $('.btn-play-dubber').removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+
+    // Load new file with streaming
+    source.attr('src', audioUrl);
+    player.load();
+
+    // Handle loading events
+    player.onloadstart = function() {
+        btn.prop('disabled', true).html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span>');
+    };
+
+    player.onloadedmetadata = function() {
+        btn.prop('disabled', false);
+        console.log('Audio metadata loaded, duration:', player.duration);
+    };
+
+    player.onerror = function(e) {
+        console.error('Error loading audio file:', e);
+        alert('Error loading audio file. File may not exist or is not accessible.');
+        btn.removeClass('playing').prop('disabled', false).html('<span class="glyphicon glyphicon-play"></span>');
+    };
+
+    // Play when ready
+    player.oncanplay = function() {
+        player.play().then(function() {
+            btn.addClass('playing').html('<span class="glyphicon glyphicon-pause"></span>');
+        }).catch(function(error) {
+            console.error('Error playing audio:', error);
+            btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+        });
+    };
+
+    // Handle play ended
+    player.onended = function() {
+        btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+    };
+
+    // Handle pause
+    player.onpause = function() {
+        if (player.currentTime < player.duration) {
+            btn.removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+        }
+    };
+}
+
+// Stop dubber audio
+function stopDubberAudio() {
+    var player = $('#dubberAudioPlayer')[0];
+    if (!player.paused) {
+        player.pause();
+        player.currentTime = 0;
+    }
+    $('.btn-play-dubber').removeClass('playing').html('<span class="glyphicon glyphicon-play"></span>');
+}
+
+// Enhanced function to show audio file info
+function showAudioInfo(audioElement, infoElementId) {
+    audioElement.addEventListener('loadedmetadata', function() {
+        var duration = formatTime(audioElement.duration);
+        $('#' + infoElementId + 'Duration').text(duration);
+    });
+}
+
+// Format time helper
+function formatTime(seconds) {
+    if (!seconds || isNaN(seconds)) return '--:--';
+    var minutes = Math.floor(seconds / 60);
+    var secs = Math.floor(seconds % 60);
+    return minutes + ':' + (secs < 10 ? '0' : '') + secs;
+}
+    // Search original files from folder
+    function searchOriginalFiles() {
+        var folderPath = $('#originalFolderPath').val().trim();
+
+        if (!folderPath) {
+            alert('Please enter a folder path');
+            return;
+        }
+
+        $.ajax({
+            url: '@Url.Action("GetFilesFromFolder")',
+            type: 'GET',
+            data: { folderPath: folderPath },
+            beforeSend: function() {
+                $('#searchOriginalBtn').prop('disabled', true).html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> Searching...');
+            },
+            success: function(response) {
+                if (response.success && response.files && response.files.length > 0) {
+                    populateOriginalFileSelect(response.files, folderPath);
+                    $('#originalFileSelectContainer').slideDown();
+                } else {
+                    alert('No audio files found in this folder');
+                    $('#originalFileSelectContainer').slideUp();
+                }
+            },
+            error: function() {
+                alert('Error loading files from folder. Please check the path.');
+                $('#originalFileSelectContainer').slideUp();
+            },
+            complete: function() {
+                $('#searchOriginalBtn').prop('disabled', false).html('<span class="glyphicon glyphicon-search"></span> Search Files');
+            }
+        });
+    }
+
+    // Populate original file select dropdown
+    function populateOriginalFileSelect(files, folderPath) {
+        var select = $('#originalFileSelect');
+        select.empty();
+        select.append($('<option>').val('').text('-- Select a file --'));
+
+        $.each(files, function(i, fileName) {
+            var fullPath = folderPath + '\\' + fileName;
+            select.append($('<option>').val(fullPath).text(fileName));
+        });
+
+        selectedOriginalFile = null;
+        checkReady();
+    }
+
+    // Search dubbers files from folder
+    function searchDubbersFiles() {
+        var folderPath = $('#dubbersFolderPath').val().trim();
+
+        if (!folderPath) {
+            alert('Please enter a folder path');
+            return;
+        }
+
+        selectedDubberFolder = folderPath;
+
+        $.ajax({
+            url: '@Url.Action("GetFilesFromFolder")',
+            type: 'GET',
+            data: { folderPath: folderPath },
+            beforeSend: function() {
+                $('#searchDubbersBtn').prop('disabled', true).html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> Searching...');
+            },
+            success: function(response) {
+                if (response.success && response.files && response.files.length > 0) {
+                    populateDubbersFilesSelect(response.files);
+                    $('#dubbersFilesContainer').slideDown();
+                } else {
+                    alert('No audio files found in this folder');
+                    $('#dubbersFilesContainer').slideUp();
+                }
+            },
+            error: function() {
+                alert('Error loading files from folder. Please check the path.');
+                $('#dubbersFilesContainer').slideUp();
+            },
+            complete: function() {
+                $('#searchDubbersBtn').prop('disabled', false).html('<span class="glyphicon glyphicon-search"></span> Search Files');
+            }
+        });
+    }
+
+    // Populate dubbers files multiselect - REMOVED DUPLICATE
+    // The correct function is defined inside $(document).ready() at line 378-398
+
+    // Update selected count display
+    // Update selected count display
+    function updateSelectedCount() {
+        var selected = $('#dubbersFilesSelect').selectpicker('val');
+        var count = selected ? selected.length : 0;
+        $('#selectedCount').text(count);
+        $('#selectedCountLabel').text(count + ' selected');
+    }
+
+    // Populate dubbers files multiselect
+    function populateDubbersFilesSelect(files) {
+        var select = $('#dubbersFilesSelect');
+
+        // Clear and destroy existing selectpicker
+        select.selectpicker('destroy');
+        select.empty();
+
+        // Add options
+        $.each(files, function (i, fileName) {
+            select.append($('<option>').val(fileName).text(fileName));
+        });
+
+        // Reinitialize selectpicker
+        select.selectpicker('refresh');
+
+        // Select all by default
+        select.selectpicker('selectAll');
+
+        updateSelectedCount();
+        checkReady();
+    }
+
+    // Check if ready to start analysis
+    function checkReady() {
+        var selectedDubbers = $('#dubbersFilesSelect').selectpicker('val');
+        var hasDubbers = selectedDubbers && selectedDubbers.length > 0;
+        var ready = selectedOriginalFile && hasDubbers;
+        $('#startAnalysisBtn').prop('disabled', !ready);
+    }
+
+    // Start analysis - MODIFIED TO CALL API DIRECTLY
+    // Start analysis - MODIFIED TO CALL API DIRECTLY
+    function startAnalysis() {
+        var selectedFiles = [];
+        dubberPathsMap = {}; // Reset map
+
+        // Get selected values using bootstrap-select method
+        var selectedFileNames = $('#dubbersFilesSelect').selectpicker('val');
+
+        if (!selectedFileNames || selectedFileNames.length === 0) {
+            alert('Please select at least one dubber file');
+            return;
+        }
+
+        $.each(selectedFileNames, function (index, fileName) {
+            var fullPath = selectedDubberFolder + '\\' + fileName;
+            selectedFiles.push(fullPath);
+
+            // Store mapping: filename without extension -> full path
+            var nameWithoutExt = fileName.replace(/\.[^/.]+$/, "");
+            dubberPathsMap[nameWithoutExt] = fullPath;
+        });
+
+        if (!selectedOriginalFile || selectedFiles.length === 0) {
+            alert('Please select original file and at least one dubber file');
+            return;
+        }
+
+        $('.alert-danger').remove();
+
+        var startTime = new Date();
+
+        // Call the API directly
+        $.ajax({
+            url: apiBaseUrl + '/compare',
+            type: 'POST',
+            data: JSON.stringify({
+                originalAudioPath: selectedOriginalFile,
+                sampleAudioPaths: selectedFiles
+            }),
+            contentType: 'application/json',
+            beforeSend: function () {
+                $('#startAnalysisBtn').prop('disabled', true);
+                $('#originalFileSection').slideUp();
+                $('#dubbersSection').slideUp();
+                $('#startSection').slideUp();
+                $('#processingSection').slideDown();
+
+                // Show indeterminate progress
+                $('#progressBar').css('width', '100%').addClass('progress-bar-striped active');
+                $('#progressText').text('Processing...');
+                $('#dubberName').text('Analyzing voice similarities');
+            },
+            success: function (response) {
+                var endTime = new Date();
+                var processingTime = ((endTime - startTime) / 1000).toFixed(2) + ' seconds';
+
+                if (response.success && response.results) {
+                    $('#processingTime').text(processingTime);
+                    showResults(response.results);
+                } else {
+                    handleError(response.errorMessage || 'Analysis failed');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('API Error:', xhr.responseText);
+                var errorMsg = 'Failed to analyze: ' + error;
+
+                if (xhr.responseJSON && xhr.responseJSON.errorMessage) {
+                    errorMsg = xhr.responseJSON.errorMessage;
+                } else if (xhr.responseText) {
+                    errorMsg = xhr.responseText;
+                }
+
+                handleError(errorMsg);
+            }
+        });
+    }
+    function OLD_startAnalysis() {
+        var selectedFiles = [];
+        $('#dubbersFilesSelect option:selected').each(function() {
+            var fileName = $(this).val();
+            var fullPath = selectedDubberFolder + '\\' + fileName;
+            selectedFiles.push(fullPath);
+        });
+
+        if (!selectedOriginalFile || selectedFiles.length === 0) {
+            alert('Please select original file and at least one dubber file');
+            return;
+        }
+
+        $('.alert-danger').remove();
+
+        var startTime = new Date();
+
+        // Call the API directly
+        $.ajax({
+            url: apiBaseUrl + '/compare',
+            type: 'POST',
+            data: JSON.stringify({
+                originalAudioPath: selectedOriginalFile,
+                sampleAudioPaths: selectedFiles
+            }),
+            contentType: 'application/json',
+            beforeSend: function() {
+                $('#startAnalysisBtn').prop('disabled', true);
+                $('#originalFileSection').slideUp();
+                $('#dubbersSection').slideUp();
+                $('#startSection').slideUp();
+                $('#processingSection').slideDown();
+
+                // Show indeterminate progress
+                $('#progressBar').css('width', '100%').addClass('progress-bar-striped active');
+                $('#progressText').text('Processing...');
+                $('#dubberName').text('Analyzing voice similarities');
+            },
+            success: function(response) {
+                var endTime = new Date();
+                var processingTime = ((endTime - startTime) / 1000).toFixed(2) + ' seconds';
+
+                if (response.success && response.results) {
+                    $('#processingTime').text(processingTime);
+                    showResults(response.results);
+                } else {
+                    handleError(response.errorMessage || 'Analysis failed');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('API Error:', xhr.responseText);
+                var errorMsg = 'Failed to analyze: ' + error;
+
+                if (xhr.responseJSON && xhr.responseJSON.errorMessage) {
+                    errorMsg = xhr.responseJSON.errorMessage;
+                } else if (xhr.responseText) {
+                    errorMsg = xhr.responseText;
+                }
+
+                handleError(errorMsg);
+            }
+        });
+    }
+
+    // Handle error display
+    function handleError(msg) {
+        $('#processingSection').slideUp();
+        var html = '<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button>' +
+                   '<h4><span class="glyphicon glyphicon-exclamation-sign"></span> Error</h4><p>' + msg + '</p></div>';
+        $('#processingSection').after(html);
+        $('#originalFileSection').slideDown();
+        $('#dubbersSection').slideDown();
+        $('#startSection').slideDown();
+        checkReady();
+    }
+
+    // Show analysis results - MODIFIED TO MAP API RESPONSE
+    function showResults(results) {
+        $('#processingSection').slideUp();
+        $('#resultsSection').slideDown();
+
+        // Store results globally
+        currentResults = results;
+
+        // Set original file info and audio
+        var originalFileName = selectedOriginalFile.split('\\').pop();
+        $('#originalFileName').text(originalFileName);
+
+        var originalAudioUrl = '@Url.Action("GetAudioFile")' + '?filePath=' + encodeURIComponent(selectedOriginalFile);
+        $('#originalAudioSource').attr('src', originalAudioUrl);
+        $('#originalAudioPlayer')[0].load();
+
+        if (results && results.length > 0) {
+            // Map API fields (0-1) to page fields (0-100%)
+            $('#bestMatchName').text(results[0].voiceActorName);
+            $('#bestMatchScore').text((results[0].overallSimilarity * 100).toFixed(2) + '%');
+            $('#totalDubbers').text(results.length);
+        }
+
+        var tbody = $('#resultsTableBody');
+        tbody.empty();
+
+        // Build table data for DataTables
+        var tableData = [];
+
+        $.each(results, function(i, r) {
+            var cls = i === 0 ? 'success' : (i === 1 ? 'info' : (i === 2 ? 'warning' : ''));
+            var row = $('<tr>').addClass(cls);
+
+            row.append($('<td>').html('<strong>' + (i + 1) + '</strong>'));
+            row.append($('<td>').html('<strong>' + r.voiceActorName + '</strong>'));
+            row.append($('<td>').text((r.overallSimilarity * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.pitch * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.timbre * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.tonality * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.energy * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.rhythm * 100).toFixed(2) + '%'));
+
+            // Add play button
+            var playBtn = $('<button>')
+                .addClass('btn btn-sm btn-primary btn-play-dubber')
+                .attr('data-dubber', r.voiceActorName)
+                .html('<span class="glyphicon glyphicon-play"></span>');
+
+            playBtn.on('click', function() {
+                var dubberName = $(this).attr('data-dubber');
+                playDubberAudio(dubberName, $(this));
+            });
+
+            row.append($('<td>').append(playBtn));
+            tbody.append(row);
+
+            // Store data for DataTables export
+            tableData.push({
+                rank: i + 1,
+                dubber: r.voiceActorName,
+                overall: (r.overallSimilarity * 100).toFixed(2),
+                pitch: (r.pitch * 100).toFixed(2),
+                timbre: (r.timbre * 100).toFixed(2),
+                tonality: (r.tonality * 100).toFixed(2),
+                energy: (r.energy * 100).toFixed(2),
+                rhythm: (r.rhythm * 100).toFixed(2)
+            });
+        });
+
+        // Initialize DataTables with export buttons
+        if (resultsDataTable) {
+            resultsDataTable.destroy();
+        }
+        var table = $('#resultsTableBody').closest('table');
+        resultsDataTable = table.DataTable({
+            dom: '<"row"<"col-sm-6"l><"col-sm-6"f>>' +
+                '<"row"<"col-sm-12"B>>' +
+                '<"row"<"col-sm-12"tr>>' +
+                '<"row"<"col-sm-5"i><"col-sm-7"p>>',
+            buttons: [
+                {
+                    extend: 'excelHtml5',
+                    text: '<span class="glyphicon glyphicon-file"></span> Excel',
+                    className: 'btn btn-success btn-sm',
+                    title: 'Voice_Analysis_Results_' + new Date().toISOString().split('T')[0],
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7]
+                    }
+                },
+                {
+                    extend: 'csvHtml5',
+                    text: '<span class="glyphicon glyphicon-download-alt"></span> CSV',
+                    className: 'btn btn-primary btn-sm',
+                    title: 'Voice_Analysis_Results_' + new Date().toISOString().split('T')[0],
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7]
+                    }
+                },
+                {
+                    extend: 'pdfHtml5',
+                    text: '<span class="glyphicon glyphicon-save"></span> PDF',
+                    className: 'btn btn-danger btn-sm',
+                    title: 'Voice Analysis Results',
+                    orientation: 'landscape',
+                    pageSize: 'A4',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7]
+                    },
+                    customize: function (doc) {
+                        doc.content[1].table.widths = ['5%', '20%', '10%', '10%', '10%', '10%', '10%', '10%'];
+                        doc.styles.tableHeader.fillColor = '#337ab7';
+                    }
+                },
+                {
+                    extend: 'copy',
+                    text: '<span class="glyphicon glyphicon-copy"></span> Copy',
+                    className: 'btn btn-info btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7]
+                    }
+                },
+                {
+                    extend: 'print',
+                    text: '<span class="glyphicon glyphicon-print"></span> Print',
+                    className: 'btn btn-default btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7]
+                    }
+                }
+            ],
+            paging: true,
+            pageLength: 25,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
+            searching: true,
+            ordering: true,
+            order: [[2, 'desc']], // Sort by Overall Similarity by default
+            info: true,
+            responsive: true,
+            language: {
+                search: "Search dubbers:",
+                lengthMenu: "Show _MENU_ dubbers per page",
+                info: "Showing _START_ to _END_ of _TOTAL_ dubbers",
+                infoEmpty: "No dubbers available",
+                infoFiltered: "(filtered from _MAX_ total dubbers)"
+            }
+        });
+
+        createChart(results);
+    }
+
+    // Create similarity chart - MODIFIED FOR API RESPONSE
+    function createChart(results) {
+        var ctx = document.getElementById('similarityChart').getContext('2d');
+        var labels = results.map(function(r) { return r.voiceActorName; });
+        var data = results.map(function(r) { return (r.overallSimilarity * 100).toFixed(2); });
+
+        if (similarityChart) similarityChart.destroy();
+
+        similarityChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Overall Similarity %',
+                    data: data,
+                    backgroundColor: 'rgba(92, 184, 92, 0.7)',
+                    borderColor: 'rgba(92, 184, 92, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true, max: 100 } }
+            }
+        });
+    }
+</script>
+

@@ -1,0 +1,1055 @@
+﻿@model EDMS_Scheduler.Web.Infrastructure.VideoWatermarkModel
+
+@{
+    ViewBag.Title = "Applicazione Watermark Video";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+<style>
+    .minwidth{
+        min-width:100% !important;
+    }
+</style>
+<div class="container">
+    <div class="page-header">
+        <h2><i class="glyphicon glyphicon-film"></i> Applicazione Automatica Watermark - Batch</h2>
+        <p class="lead">Il sistema analizza automaticamente tutti i video nella directory e applica il watermark più appropriato</p>
+    </div>
+
+    @using (Html.BeginForm("ApplyWatermark", "Watermark", FormMethod.Post, new { @class = "form", id = "watermarkForm" }))
+    {
+        @Html.AntiForgeryToken()
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="panel panel-primary">
+                    <div class="panel-heading">
+                        <h3 class="panel-title"><i class="glyphicon glyphicon-cog"></i> Configurazione</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-group">
+                            @Html.LabelFor(m => m.VideoPath, "Directory contenente i video:")
+                            @Html.TextBoxFor(m => m.VideoPath, new { @class = "form-control minwidth", required = "required", placeholder = "C:\\Videos\\MyVideoFolder o \\\\server\\share\\videos" })
+                            @Html.ValidationMessageFor(m => m.VideoPath, "", new { @class = "text-danger" })
+                            <small class="form-text text-muted">
+                                <i class="glyphicon glyphicon-folder-open"></i>
+                                Seleziona la directory contenente i video su cui applicare il watermark.
+                                Tutti i file video supportati verranno elaborati automaticamente.
+                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            @Html.LabelFor(m => m.OutputPath, "Directory di output:")
+                            @Html.TextBoxFor(m => m.OutputPath, new { @class = "form-control minwidth", required = "required", placeholder = "C:\\Videos\\MyVideoFolder_watermarked o \\\\server\\share\\videos_watermarked" })
+                            @Html.ValidationMessageFor(m => m.OutputPath, "", new { @class = "text-danger" })
+                            <small class="form-text text-muted">
+                                <i class="glyphicon glyphicon-save"></i>
+                                Directory dove salvare i video con watermark. Verrà creata automaticamente se non esiste.
+                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            @Html.LabelFor(m => m.TemplateType, "Tipo di template:")
+                            @Html.DropDownListFor(m => m.TemplateType, new SelectList(new[] {
+                                new { Value = "depa", Text = "Template aziendale" },
+                                new { Value = "standard", Text = "Standard - Template base" },
+                                new { Value = "premium", Text = "Premium - Template elegante" },
+                                new { Value = "corporate", Text = "Corporate - Template aziendale" },
+                                new { Value = "minimal", Text = "Minimale - Template discreto" }
+                            }, "Value", "Text"), new { @class = "form-control" })
+                            <small class="form-text text-muted">Il sistema sceglierà automaticamente la variante più appropriata per ogni video</small>
+                        </div>
+
+                        <div id="directoryInfo" class="alert alert-info" style="display: none;">
+                            <i class="glyphicon glyphicon-info-sign"></i>
+                            <div id="directoryInfoText"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formati supportati -->
+                <div class="panel panel-info">
+                    <div class="panel-heading">
+                        <h3 class="panel-title"><i class="glyphicon glyphicon-list"></i> Formati Video Supportati</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> .MP4 (H.264/H.265)</li>
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> .MOV (QuickTime)</li>
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> .AVI (Audio Video Interleave)</li>
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> .MKV (Matroska)</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> .WMV (Windows Media)</li>
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> .FLV (Flash Video)</li>
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> .WEBM (WebM)</li>
+                                    <li><i class="glyphicon glyphicon-ok text-success"></i> Altri formati FFmpeg</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="panel panel-success">
+                    <div class="panel-heading">
+                        <h3 class="panel-title"><i class="glyphicon glyphicon-magic"></i> Elaborazione Automatica Batch</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="feature-list">
+                            <div class="feature-item">
+                                <i class="glyphicon glyphicon-search text-success"></i>
+                                <strong>Scansione automatica</strong><br>
+                                <small>Trova tutti i video nella directory</small>
+                            </div>
+                            <hr>
+                            <div class="feature-item">
+                                <i class="glyphicon glyphicon-ok text-success"></i>
+                                <strong>Rilevamento automatico</strong><br>
+                                <small>Analisi presenza watermark centrale per ogni video</small>
+                            </div>
+                            <hr>
+                            <div class="feature-item">
+                                <i class="glyphicon glyphicon-resize-full text-success"></i>
+                                <strong>Scaling intelligente</strong><br>
+                                <small>Adattamento automatico alle diverse risoluzioni</small>
+                            </div>
+                            <hr>
+                            <div class="feature-item">
+                                <i class="glyphicon glyphicon-map-marker text-success"></i>
+                                <strong>Posizionamento ottimale</strong><br>
+                                <small>Angolo in basso a destra per ogni video</small>
+                            </div>
+                            <hr>
+                            <div class="feature-item">
+                                <i class="glyphicon glyphicon-eye-open text-success"></i>
+                                <strong>Opacità bilanciata</strong><br>
+                                <small>Visibile ma non invasivo</small>
+                            </div>
+                            <hr>
+                            <div class="feature-item">
+                                <i class="glyphicon glyphicon-list-alt text-success"></i>
+                                <strong>Elaborazione batch</strong><br>
+                                <small>Processa tutti i file automaticamente</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Campi nascosti per le credenziali di rete -->
+        <input type="hidden" id="UseNetworkCredentials" name="UseNetworkCredentials" value="false" />
+        <input type="hidden" id="NetworkUsername" name="NetworkUsername" value="" />
+        <input type="hidden" id="NetworkPassword" name="NetworkPassword" value="" />
+        <input type="hidden" id="NetworkDomain" name="NetworkDomain" value="" />
+
+        <div class="text-center">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="glyphicon glyphicon-play"></i> Applica Watermark a Tutti i Video
+            </button>
+        </div>
+    }
+
+    <!-- Modale per le credenziali di rete -->
+    <div class="modal fade" id="networkCredentialsModal" tabindex="-1" role="dialog" aria-labelledby="networkCredentialsModalLabel" data-backdrop="static">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="networkCredentialsModalLabel">Credenziali di rete richieste</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <p>Per accedere alla directory video di rete specificata sono necessarie le credenziali di autenticazione.</p>
+                    </div>
+
+                    <div id="networkError" class="alert alert-danger" style="display: none;">
+                        <p id="networkErrorMessage"></p>
+                    </div>
+
+                    <form id="networkCredentialsForm">
+                        <div class="form-group">
+                            <label for="networkUsername">Nome utente:</label>
+                            <input type="text" class="form-control" id="networkUsername" name="networkUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="networkPassword">Password:</label>
+                            <input type="password" class="form-control" id="networkPassword" name="networkPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="networkDomain">Dominio (opzionale):</label>
+                            <input type="text" class="form-control" id="networkDomain" name="networkDomain" placeholder="Lascia vuoto per workgroup">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Annulla</button>
+                    <button type="button" class="btn btn-primary" id="submitNetworkCredentials">
+                        <span class="glyphicon glyphicon-lock"></span> Accedi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale per la barra di progresso durante l'elaborazione -->
+    <div class="modal fade" id="processingProgressModal" tabindex="-1" role="dialog" aria-labelledby="processingProgressModalLabel" data-backdrop="static" data-keyboard="false">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="processingProgressModalLabel">Applicazione watermark batch in corso</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="progress-steps">
+                        <div class="step active" id="step1">
+                            <i class="glyphicon glyphicon-search"></i> Scansione directory video...
+                        </div>
+                        <div class="step" id="step2">
+                            <i class="glyphicon glyphicon-list"></i> Validazione file video...
+                        </div>
+                        <div class="step" id="step3">
+                            <i class="glyphicon glyphicon-eye-open"></i> Analisi contenuto per ogni video...
+                        </div>
+                        <div class="step" id="step4">
+                            <i class="glyphicon glyphicon-picture"></i> Selezione template appropriati...
+                        </div>
+                        <div class="step" id="step5">
+                            <i class="glyphicon glyphicon-play"></i> Applicazione watermark in batch...
+                        </div>
+                    </div>
+
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped active" role="progressbar" style="width: 100%"></div>
+                    </div>
+
+                    <div class="text-muted small text-center">
+                        <p>Questa operazione potrebbe richiedere diversi minuti per elaborare tutti i video</p>
+                        <p><strong>Nota:</strong> Il tempo di elaborazione dipende dal numero e dalla dimensione dei file video</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <div class="panel panel-warning" style="margin-top: 20px; display:none">
+        <div class="panel-heading">
+            <h3 class="panel-title">
+                <i class="glyphicon glyphicon-wrench"></i> 🔧 Debug e Test Watermark
+            </h3>
+        </div>
+        <div class="panel-body">
+            <div class="alert alert-info">
+                <strong>Debug Tools:</strong> Usa questi pulsanti per testare e diagnosticare i problemi dei watermark.
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-info btn-block" onclick="analyzeTemplates()">
+                        <i class="glyphicon glyphicon-search"></i> Analizza Template
+                    </button>
+                    <small class="text-muted">Verifica stato template esistenti</small>
+                </div>
+
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-warning btn-block" onclick="createTestTemplates()">
+                        <i class="glyphicon glyphicon-plus"></i> Crea Template di Test
+                    </button>
+                    <small class="text-muted">Crea template visibili per test</small>
+                </div>
+
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-success btn-block" onclick="testWatermarkVisibility()">
+                        <i class="glyphicon glyphicon-eye-open"></i> Test Visibilità
+                    </button>
+                    <small class="text-muted">Testa watermark su video</small>
+                </div>
+            </div>
+
+            <div id="debugResults" class="alert" style="display: none; margin-top: 15px;">
+                <div id="debugResultsContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-warning" style="margin-top: 20px;display:none">
+        <div class="panel-heading">
+            <h3 class="panel-title">
+                <i class="glyphicon glyphicon-wrench"></i> 🔧 Debug e Test Watermark
+            </h3>
+        </div>
+        <div class="panel-body">
+            <div class="alert alert-info">
+                <strong>Debug Tools:</strong> Usa questi pulsanti per testare e diagnosticare i problemi dei watermark.
+            </div>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-info btn-block" onclick="analyzeTemplates()">
+                        <i class="glyphicon glyphicon-search"></i> Analizza Template
+                    </button>
+                    <small class="text-muted">Verifica stato template esistenti</small>
+                </div>
+
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-warning btn-block" onclick="createTestTemplates()">
+                        <i class="glyphicon glyphicon-plus"></i> Crea Template di Test
+                    </button>
+                    <small class="text-muted">Crea template visibili per test</small>
+                </div>
+
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-danger btn-block" onclick="debugWatermarkProcess()">
+                        <i class="glyphicon glyphicon-cog"></i> Debug Completo
+                    </button>
+                    <small class="text-muted">Debug approfondito watermark</small>
+                </div>
+
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-success btn-block" onclick="testWatermarkVisibility()">
+                        <i class="glyphicon glyphicon-eye-open"></i> Test Visibilità
+                    </button>
+                    <small class="text-muted">Testa watermark su video</small>
+                </div>
+            </div>
+
+            <div id="debugResults" class="alert" style="display: none; margin-top: 15px;">
+                <div id="debugResultsContent"></div>
+            </div>
+
+            <!-- 🆕 SEZIONE RISULTATI DEBUG WATERMARK -->
+            <div id="watermarkDebugResults" class="panel panel-default" style="display: none; margin-top: 15px;">
+                <div class="panel-heading">
+                    <h4 class="panel-title">
+                        <i class="glyphicon glyphicon-list-alt"></i> Risultati Debug Watermark
+                    </h4>
+                </div>
+                <div class="panel-body">
+                    <div id="debugStatistics" class="row" style="margin-bottom: 15px;">
+                        <!-- Le statistiche verranno inserite qui -->
+                    </div>
+
+                    <div id="debugOutputFiles" style="margin-bottom: 15px;">
+                        <!-- I file di output verranno mostrati qui -->
+                    </div>
+
+                    <div id="debugInstructions" class="alert alert-info" style="display: none;">
+                        <!-- Le istruzioni verranno mostrate qui -->
+                    </div>
+
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <h5 class="panel-title">
+                                <a data-toggle="collapse" href="#debugLogCollapse" aria-expanded="false">
+                                    <i class="glyphicon glyphicon-chevron-right"></i> Log Debug Completo (Clicca per espandere)
+                                </a>
+                            </h5>
+                        </div>
+                        <div id="debugLogCollapse" class="panel-collapse collapse">
+                            <div class="panel-body">
+                                <pre id="debugLogContent" style="max-height: 400px; overflow-y: auto; font-size: 11px; background-color: #f8f8f8;"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .feature-item {
+        margin: 10px 0;
+    }
+
+        .feature-item i {
+            margin-right: 8px;
+        }
+
+    .progress-steps {
+        margin-bottom: 20px;
+    }
+
+    .step {
+        padding: 8px 0;
+        color: #999;
+        font-size: 14px;
+    }
+
+        .step.active {
+            color: #337ab7;
+            font-weight: bold;
+        }
+
+        .step i {
+            margin-right: 8px;
+            width: 16px;
+        }
+</style>
+
+<script src="~/Scripts/bootstrap.js"></script>
+
+<script>
+    var needsResubmit = false;
+
+    $(document).ready(function () {
+        // Genera automaticamente il percorso di output
+        $('#VideoPath').on('blur', function() {
+            var directoryPath = $(this).val();
+
+            if (directoryPath && !$('#OutputPath').val()) {
+                $('#OutputPath').val(generateOutputPath(directoryPath));
+            }
+
+            // Valida la directory
+            if (directoryPath) {
+                validateVideoDirectory(directoryPath);
+            }
+        });
+
+        // Intercetta il submit del form
+        $('#watermarkForm').on('submit', function(e) {
+            if (needsResubmit) {
+                needsResubmit = false;
+                $('#processingProgressModal').modal('show');
+                return true;
+            }
+
+            var videoPath = $('#VideoPath').val();
+            if ((videoPath.startsWith('\\\\') || videoPath.startsWith('//')) &&
+                $('#UseNetworkCredentials').val() !== 'true') {
+                e.preventDefault();
+                showNetworkCredentialsModal();
+                return false;
+            }
+
+            // Mostra la barra di progresso
+            $('#processingProgressModal').modal('show');
+            return true;
+        });
+
+        // Gestione del pulsante di invio credenziali
+        $('#submitNetworkCredentials').on('click', function() {
+            if (!$('#networkUsername').val() || !$('#networkPassword').val()) {
+                $('#networkError').show();
+                $('#networkErrorMessage').text('Nome utente e password sono obbligatori');
+                return;
+            }
+
+            $('#UseNetworkCredentials').val('true');
+            $('#NetworkUsername').val($('#networkUsername').val());
+            $('#NetworkPassword').val($('#networkPassword').val());
+            $('#NetworkDomain').val($('#networkDomain').val());
+
+            $('#networkCredentialsModal').modal('hide');
+
+            needsResubmit = true;
+            $('#watermarkForm').submit();
+        });
+    });
+
+    function generateOutputPath(inputDirectory) {
+        if (!inputDirectory) return '';
+
+        // Rimuovi slash finali
+        var cleanPath = inputDirectory.replace(/[\\\/]+$/, '');
+
+        // Ottieni il nome della directory
+        var lastSlashIndex = Math.max(cleanPath.lastIndexOf('\\'), cleanPath.lastIndexOf('/'));
+        var directoryName = cleanPath.substring(lastSlashIndex + 1);
+        var parentPath = cleanPath.substring(0, lastSlashIndex);
+
+        // Crea il percorso di output
+        var outputDirectory = parentPath + '\\' + directoryName + '_watermarked';
+
+        return outputDirectory;
+    }
+
+    function showNetworkCredentialsModal() {
+        $('#networkError').hide();
+        $('#networkUsername').val('');
+        $('#networkPassword').val('');
+        $('#networkDomain').val('');
+        $('#networkCredentialsModal').modal('show');
+    }
+
+    function validateVideoDirectory(directoryPath) {
+        $.ajax({
+            url: '@Url.Action("ValidateVideoDirectory", "Watermark")',
+            type: 'POST',
+            data: { directoryPath: directoryPath },
+            success: function(result) {
+                if (result.valid) {
+                    $('#directoryInfo').show();
+                    var infoHtml = '<strong>Directory valida</strong><br>' +
+                        '<i class="glyphicon glyphicon-file"></i> ' + result.fileCount + ' file video trovati<br>' +
+                        '<i class="glyphicon glyphicon-ok"></i> ' + result.validFiles + ' file validi<br>';
+
+                    if (result.invalidFiles > 0) {
+                        infoHtml += '<i class="glyphicon glyphicon-warning-sign"></i> ' + result.invalidFiles + ' file non supportati<br>';
+                    }
+
+                    if (result.sampleFiles && result.sampleFiles.length > 0) {
+                        infoHtml += '<strong>Esempi:</strong><br>';
+                        for (var i = 0; i < Math.min(3, result.sampleFiles.length); i++) {
+                            var file = result.sampleFiles[i];
+                            if (file.valid) {
+                                infoHtml += '<small><i class="glyphicon glyphicon-ok text-success"></i> ' + file.fileName + ' (' + file.resolution + ')</small><br>';
+                            }
+                        }
+                        if (result.hasMoreFiles) {
+                            infoHtml += '<small>... e altri ' + (result.fileCount - 3) + ' file</small>';
+                        }
+                    }
+
+                    $('#directoryInfoText').html(infoHtml);
+                    $('#directoryInfo').removeClass('alert-danger').addClass('alert-info');
+                } else {
+                    $('#directoryInfo').show();
+                    $('#directoryInfoText').html('<strong>Errore:</strong> ' + result.message);
+                    $('#directoryInfo').removeClass('alert-info').addClass('alert-danger');
+                }
+            },
+            error: function() {
+                $('#directoryInfo').show();
+                $('#directoryInfoText').html('<strong>Errore</strong> nella validazione della directory');
+                $('#directoryInfo').removeClass('alert-info').addClass('alert-danger');
+            }
+        });
+    }
+
+
+</script>
+<script>
+    // Funzioni di debug per i watermark templates
+    function analyzeTemplates() {
+        showDebugLoading('Analizzando template...');
+
+        fetch('/Watermark/AnalyzeWatermarkTemplates')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let html = '<h4><i class="glyphicon glyphicon-ok"></i> Analisi Template Completata</h4>';
+                    html += '<div class="table-responsive"><table class="table table-striped table-sm">';
+                    html += '<thead><tr><th>Template</th><th>Esistente</th><th>Dimensione</th><th>Stato</th><th>Raccomandazione</th></tr></thead><tbody>';
+
+                    data.templates.forEach(t => {
+                        let statusClass = t.exists ? (t.sizeKB > 1 ? 'success' : 'warning') : 'danger';
+                        html += `<tr class="${statusClass}">`;
+                        html += `<td><code>${t.name}</code></td>`;
+                        html += `<td><span class="label label-${t.exists ? 'success' : 'danger'}">${t.exists ? 'Sì' : 'No'}</span></td>`;
+                        html += `<td>${t.sizeKB.toFixed(1)} KB</td>`;
+                        html += `<td>${t.status}</td>`;
+                        html += `<td><small>${t.recommendation}</small></td>`;
+                        html += '</tr>';
+                    });
+
+                    html += '</tbody></table></div>';
+                    html += `<p><strong>Percorso Template:</strong> <code>${data.templatesPath}</code></p>`;
+
+                    showDebugResult(html, 'info');
+                } else {
+                    showDebugResult('<h4><i class="glyphicon glyphicon-exclamation-sign"></i> Errore</h4><p>' + data.message + '</p>', 'danger');
+                }
+            })
+            .catch(error => {
+                showDebugResult('<h4>❌ Errore</h4><p>' + error.message + '</p>', 'danger');
+            });
+    }
+
+    function createTestTemplates() {
+        showDebugLoading('Creando template di test visibili...');
+
+        fetch('/Watermark/CreateTestTemplates', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let html = '<h4><i class="glyphicon glyphicon-ok"></i> Template di Test Creati</h4>';
+                    html += '<p><strong>Messaggio:</strong> ' + data.message + '</p>';
+
+                    if (data.createdTemplates && data.createdTemplates.length > 0) {
+                        html += '<p><strong>Template creati:</strong></p><ul>';
+                        data.createdTemplates.forEach(t => {
+                            html += `<li><code>${t}</code></li>`;
+                        });
+                        html += '</ul>';
+                    }
+
+                    html += '<div class="alert alert-success"><strong>✅ Prossimi passi:</strong><br>';
+                    html += '1. Riprova ad applicare il watermark a un video<br>';
+                    html += '2. I template di test mostrano "TEST" e dovrebbero essere chiaramente visibili<br>';
+                    html += '3. Se funziona, sostituisci con i tuoi design watermark</div>';
+
+                    showDebugResult(html, 'success');
+                } else {
+                    showDebugResult('<h4><i class="glyphicon glyphicon-exclamation-sign"></i> Errore</h4><p>' + data.message + '</p>', 'danger');
+                }
+            })
+            .catch(error => {
+                showDebugResult('<h4>❌ Errore</h4><p>' + error.message + '</p>', 'danger');
+            });
+    }
+
+    function testWatermarkVisibility() {
+        let videoPath = prompt('Inserisci il percorso di un video di test:', 'C:\\path\\to\\test-video.mp4');
+        if (!videoPath) return;
+
+        let outputPath = prompt('Inserisci il percorso di output:', videoPath.replace('.mp4', '_test_watermark.mp4'));
+        if (!outputPath) return;
+
+        showDebugLoading('Testando visibilità watermark...');
+
+        fetch('/Watermark/TestWatermarkVisibility', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                videoPath: videoPath,
+                outputPath: outputPath
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let html = '<h4><i class="glyphicon glyphicon-ok"></i> Test Completato</h4>';
+                    html += '<p><strong>Risultato:</strong> ' + data.message + '</p>';
+                    html += '<p><strong>File output:</strong> <code>' + data.outputPath + '</code></p>';
+                    html += '<div class="alert alert-info">' + data.instructions + '</div>';
+
+                    showDebugResult(html, 'success');
+                } else {
+                    showDebugResult('<h4><i class="glyphicon glyphicon-exclamation-sign"></i> Test Fallito</h4><p>' + data.message + '</p>', 'danger');
+                }
+            })
+            .catch(error => {
+                showDebugResult('<h4>❌ Errore</h4><p>' + error.message + '</p>', 'danger');
+            });
+    }
+
+    function showDebugLoading(message) {
+        $('#debugResults').show();
+        $('#debugResults').removeClass('alert-info alert-success alert-warning alert-danger').addClass('alert-info');
+        $('#debugResultsContent').html('<i class="glyphicon glyphicon-refresh glyphicon-spin"></i> ' + message);
+    }
+
+    function showDebugResult(html, type) {
+        $('#debugResults').removeClass('alert-info alert-success alert-warning alert-danger').addClass('alert-' + type);
+        $('#debugResultsContent').html(html);
+    }
+</script>
+<script>
+    // Funzioni di debug per i watermark templates (AGGIORNATE)
+
+    function analyzeTemplates() {
+        showDebugLoading('Analizzando template...');
+
+        fetch('/Watermark/AnalyzeWatermarkTemplates')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let html = '<h4><i class="glyphicon glyphicon-ok"></i> Analisi Template Completata</h4>';
+                    html += '<div class="table-responsive"><table class="table table-striped table-sm">';
+                    html += '<thead><tr><th>Template</th><th>Esistente</th><th>Dimensione</th><th>Stato</th><th>Raccomandazione</th></tr></thead><tbody>';
+
+                    data.templates.forEach(t => {
+                        let statusClass = t.exists ? (t.sizeKB > 1 ? 'success' : 'warning') : 'danger';
+                        html += `<tr class="${statusClass}">`;
+                        html += `<td><code>${t.name}</code></td>`;
+                        html += `<td><span class="label label-${t.exists ? 'success' : 'danger'}">${t.exists ? 'Sì' : 'No'}</span></td>`;
+                        html += `<td>${t.sizeKB.toFixed(1)} KB</td>`;
+                        html += `<td>${t.status}</td>`;
+                        html += `<td><small>${t.recommendation}</small></td>`;
+                        html += '</tr>';
+                    });
+
+                    html += '</tbody></table></div>';
+                    html += `<p><strong>Percorso Template:</strong> <code>${data.templatesPath}</code></p>`;
+
+                    showDebugResult(html, 'info');
+                } else {
+                    showDebugResult('<h4><i class="glyphicon glyphicon-exclamation-sign"></i> Errore</h4><p>' + data.message + '</p>', 'danger');
+                }
+            })
+            .catch(error => {
+                showDebugResult('<h4>❌ Errore</h4><p>' + error.message + '</p>', 'danger');
+            });
+    }
+
+    function createTestTemplates() {
+        showDebugLoading('Creando template di test visibili...');
+
+        fetch('/Watermark/CreateTestTemplates', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let html = '<h4><i class="glyphicon glyphicon-ok"></i> Template di Test Creati</h4>';
+                    html += '<p><strong>Messaggio:</strong> ' + data.message + '</p>';
+
+                    if (data.createdTemplates && data.createdTemplates.length > 0) {
+                        html += '<p><strong>Template creati:</strong></p><ul>';
+                        data.createdTemplates.forEach(t => {
+                            html += `<li><code>${t}</code></li>`;
+                        });
+                        html += '</ul>';
+                    }
+
+                    html += '<div class="alert alert-success"><strong>✅ Prossimi passi:</strong><br>';
+                    html += '1. Riprova ad applicare il watermark a un video<br>';
+                    html += '2. I template di test mostrano "TEST" e dovrebbero essere chiaramente visibili<br>';
+                    html += '3. Se funziona, sostituisci con i tuoi design watermark</div>';
+
+                    showDebugResult(html, 'success');
+                } else {
+                    showDebugResult('<h4><i class="glyphicon glyphicon-exclamation-sign"></i> Errore</h4><p>' + data.message + '</p>', 'danger');
+                }
+            })
+            .catch(error => {
+                showDebugResult('<h4>❌ Errore</h4><p>' + error.message + '</p>', 'danger');
+            });
+    }
+
+    // 🆕 NUOVA FUNZIONE: Debug Watermark Process
+    function debugWatermarkProcess() {
+        // Ottieni i percorsi dai campi del form
+        var videoPath = $('#VideoPath').val();
+        var outputPath = $('#OutputPath').val();
+
+        if (!videoPath) {
+            alert('⚠️ Inserisci prima il percorso della directory o del file video nel campo "Directory contenenti i video"');
+            $('#VideoPath').focus();
+            return;
+        }
+
+        if (!outputPath) {
+            // Genera automaticamente il percorso di output per debug
+            var debugOutputPath = videoPath.replace(/[\\\/]$/, '') + '_DEBUG_WATERMARK';
+            outputPath = debugOutputPath;
+        }
+
+        showDebugLoading('Eseguendo debug approfondito watermark...');
+        hideWatermarkDebugResults();
+
+        fetch('/Watermark/DebugWatermarkProcess', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                videoPath: videoPath,
+                outputPath: outputPath
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.debugCompleted) {
+                    showWatermarkDebugResults(data);
+
+                    // Mostra messaggio di riepilogo veloce
+                    let summary = `🔧 Debug Completato!\n\n`;
+                    summary += `📊 Statistiche:\n`;
+                    summary += `  - File trovati: ${data.statistics.totalFilesFound}\n`;
+                    summary += `  - File processati: ${data.statistics.processedFiles}\n`;
+                    summary += `  - Successi: ${data.statistics.successfulFiles}\n`;
+                    summary += `  - Tasso successo: ${data.statistics.successRate}%\n\n`;
+
+                    if (data.outputFiles && data.outputFiles.length > 0) {
+                        summary += `✅ ${data.outputFiles.length} file di output creati!\n\n`;
+                        summary += `🎯 Cerca un RETTANGOLO ROSSO GIGANTE (400x150) nell'angolo in alto a sinistra!\n\n`;
+                        summary += `Primo file: ${data.outputFiles[0].split('\\').pop()}`;
+                    } else {
+                        summary += `❌ Nessun file di output creato.\nControlla il debug log per dettagli.`;
+                    }
+
+                    alert(summary);
+
+                    // Nascondi il debug semplice e mostra il risultato complesso
+                    hideDebugResult();
+                } else {
+                    showDebugResult(
+                        '<h4><i class="glyphicon glyphicon-exclamation-sign"></i> Debug Fallito</h4>' +
+                        '<p>' + (data.message || 'Errore sconosciuto durante il debug') + '</p>',
+                        'danger'
+                    );
+                }
+            })
+            .catch(error => {
+                showDebugResult('<h4>❌ Errore</h4><p>' + error.message + '</p>', 'danger');
+            });
+    }
+
+    function testWatermarkVisibility() {
+        var videoPath = $('#VideoPath').val();
+        if (!videoPath) {
+            alert('⚠️ Inserisci prima il percorso del video nel campo sopra');
+            $('#VideoPath').focus();
+            return;
+        }
+
+        var outputPath = prompt('Inserisci il percorso di output:', videoPath.replace(/\.[^/.]+$/, '_test_watermark.mov'));
+        if (!outputPath) return;
+
+        showDebugLoading('Testando visibilità watermark...');
+
+        fetch('/Watermark/TestWatermarkVisibility', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                videoPath: videoPath,
+                outputPath: outputPath
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let html = '<h4><i class="glyphicon glyphicon-ok"></i> Test Completato</h4>';
+                    html += '<p><strong>Risultato:</strong> ' + data.message + '</p>';
+                    html += '<p><strong>File output:</strong> <code>' + data.outputPath + '</code></p>';
+                    html += '<div class="alert alert-info">' + data.instructions + '</div>';
+
+                    showDebugResult(html, 'success');
+                } else {
+                    showDebugResult('<h4><i class="glyphicon glyphicon-exclamation-sign"></i> Test Fallito</h4><p>' + data.message + '</p>', 'danger');
+                }
+            })
+            .catch(error => {
+                showDebugResult('<h4>❌ Errore</h4><p>' + error.message + '</p>', 'danger');
+            });
+    }
+
+    // Funzioni di utilità per la UI
+    function showDebugLoading(message) {
+        $('#debugResults').show();
+        $('#debugResults').removeClass('alert-info alert-success alert-warning alert-danger').addClass('alert-info');
+        $('#debugResultsContent').html('<i class="glyphicon glyphicon-refresh glyphicon-spin"></i> ' + message);
+    }
+
+    function showDebugResult(html, type) {
+        $('#debugResults').removeClass('alert-info alert-success alert-warning alert-danger').addClass('alert-' + type);
+        $('#debugResultsContent').html(html);
+    }
+
+    function hideDebugResult() {
+        $('#debugResults').hide();
+    }
+
+    // 🆕 NUOVE FUNZIONI per Watermark Debug Results
+    function showWatermarkDebugResults(data) {
+        $('#watermarkDebugResults').show();
+
+        // Mostra statistiche
+        showDebugStatistics(data.statistics);
+
+        // Mostra file di output
+        showDebugOutputFiles(data.outputFiles, data.watermarkSpecs);
+
+        // Mostra istruzioni
+        showDebugInstructions(data.instructions);
+
+        // Mostra log completo
+        showDebugLog(data.debugLog);
+    }
+
+    function showDebugStatistics(stats) {
+        var html = `
+        <div class="col-md-3 text-center">
+            <div class="stat-box">
+                <h3 class="text-primary">${stats.totalFilesFound}</h3>
+                <p class="text-muted">File Trovati</p>
+            </div>
+        </div>
+        <div class="col-md-3 text-center">
+            <div class="stat-box">
+                <h3 class="text-info">${stats.processedFiles}</h3>
+                <p class="text-muted">Processati</p>
+            </div>
+        </div>
+        <div class="col-md-3 text-center">
+            <div class="stat-box">
+                <h3 class="text-success">${stats.successfulFiles}</h3>
+                <p class="text-muted">Successi</p>
+            </div>
+        </div>
+        <div class="col-md-3 text-center">
+            <div class="stat-box">
+                <h3 class="${stats.successRate >= 80 ? 'text-success' : stats.successRate >= 50 ? 'text-warning' : 'text-danger'}">${stats.successRate}%</h3>
+                <p class="text-muted">Tasso Successo</p>
+            </div>
+        </div>
+    `;
+
+        $('#debugStatistics').html(html);
+    }
+
+    function showDebugOutputFiles(outputFiles, watermarkSpecs) {
+        var html = '';
+
+        if (outputFiles && outputFiles.length > 0) {
+            html += '<h5><i class="glyphicon glyphicon-file"></i> File di Output Creati (' + outputFiles.length + ')</h5>';
+            html += '<div class="alert alert-success">';
+            html += '<p><strong>🎯 Specifiche Watermark:</strong></p>';
+            html += '<ul>';
+            html += '<li><strong>Dimensioni:</strong> ' + watermarkSpecs.size + '</li>';
+            html += '<li><strong>Posizione:</strong> ' + watermarkSpecs.position + '</li>';
+            html += '<li><strong>Colore:</strong> ' + watermarkSpecs.color + '</li>';
+            html += '<li><strong>Testo:</strong> ' + watermarkSpecs.text + '</li>';
+            html += '<li><strong>Opacità:</strong> ' + watermarkSpecs.opacity + '</li>';
+            html += '</ul>';
+            html += '</div>';
+
+            html += '<div class="table-responsive">';
+            html += '<table class="table table-striped">';
+            html += '<thead><tr><th>#</th><th>Nome File</th><th>Percorso Completo</th><th>Azioni</th></tr></thead>';
+            html += '<tbody>';
+
+            outputFiles.forEach((file, index) => {
+                var fileName = file.split('\\').pop();
+                html += '<tr>';
+                html += '<td>' + (index + 1) + '</td>';
+                html += '<td><code>' + fileName + '</code></td>';
+                html += '<td><small title="' + file + '">' + file + '</small></td>';
+                html += '<td>';
+                html += '<button class="btn btn-xs btn-primary" onclick="openFileLocation(\'' + file.replace(/\\/g, '\\\\') + '\')">📂 Apri Cartella</button> ';
+                html += '<button class="btn btn-xs btn-success" onclick="copyToClipboard(\'' + file.replace(/\\/g, '\\\\') + '\')">📋 Copia Percorso</button>';
+                html += '</td>';
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            html += '</div>';
+        } else {
+            html += '<div class="alert alert-warning">';
+            html += '<h5><i class="glyphicon glyphicon-warning-sign"></i> Nessun File di Output Creato</h5>';
+            html += '<p>Il debug non ha prodotto file di output. Controlla il log per vedere dove si è bloccato il processo.</p>';
+            html += '</div>';
+        }
+
+        $('#debugOutputFiles').html(html);
+    }
+
+    function showDebugInstructions(instructions) {
+        if (instructions && instructions.length > 0) {
+            var html = '<h5><i class="glyphicon glyphicon-info-sign"></i> Istruzioni</h5>';
+            html += '<ul>';
+            instructions.forEach(instruction => {
+                html += '<li>' + instruction + '</li>';
+            });
+            html += '</ul>';
+
+            $('#debugInstructions').html(html).show();
+        }
+    }
+
+    function showDebugLog(debugLog) {
+        if (debugLog && debugLog.length > 0) {
+            var logText = debugLog.join('\n');
+            $('#debugLogContent').text(logText);
+
+            // Aggiorna l'icona del collapse
+            $('#debugLogCollapse').on('show.bs.collapse', function () {
+                $(this).prev().find('.glyphicon').removeClass('glyphicon-chevron-right').addClass('glyphicon-chevron-down');
+            });
+
+            $('#debugLogCollapse').on('hide.bs.collapse', function () {
+                $(this).prev().find('.glyphicon').removeClass('glyphicon-chevron-down').addClass('glyphicon-chevron-right');
+            });
+        }
+    }
+
+    function hideWatermarkDebugResults() {
+        $('#watermarkDebugResults').hide();
+    }
+
+    // Funzioni di utilità
+    function openFileLocation(filePath) {
+        // Questa funzione richiede interazione con il sistema operativo
+        // Per ora mostra solo il percorso
+        prompt('Percorso del file (copia e incolla in Esplora File):', filePath);
+    }
+
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(function () {
+            alert('✅ Percorso copiato negli appunti!');
+        }, function (err) {
+            prompt('Copia questo percorso:', text);
+        });
+    }
+</script>
+
+<!-- 🎨 CSS AGGIUNTIVO per migliorare l'aspetto -->
+<style>
+    .stat-box {
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background-color: #f9f9f9;
+        margin-bottom: 10px;
+    }
+
+        .stat-box h3 {
+            margin: 0 0 5px 0;
+            font-weight: bold;
+        }
+
+        .stat-box p {
+            margin: 0;
+            font-size: 12px;
+        }
+
+    #watermarkDebugResults .panel-body {
+        padding: 20px;
+    }
+
+    #debugLogContent {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+    }
+
+    .feature-item {
+        margin: 10px 0;
+    }
+
+        .feature-item i {
+            margin-right: 8px;
+        }
+
+    .progress-steps {
+        margin-bottom: 20px;
+    }
+
+    .step {
+        padding: 8px 0;
+        color: #999;
+        font-size: 14px;
+    }
+
+        .step.active {
+            color: #337ab7;
+            font-weight: bold;
+        }
+
+        .step i {
+            margin-right: 8px;
+            width: 16px;
+        }
+</style>

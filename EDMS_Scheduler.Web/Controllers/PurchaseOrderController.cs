@@ -607,7 +607,7 @@ namespace EDMS_Scheduler.Web.Controllers
             //                   po.PONumber.ToString() + ".pdf");
             string fileName = string.Format("PO_{0}_{1}.pdf", po.PONumber.ToString(),
             Guid.NewGuid().ToString());
-            string fname = Path.GetTempPath() + fileName;
+            string fname = System.IO.Path.GetTempPath() + fileName;
             Byte[] bytesf;
             using (var ms = new MemoryStream())
             {

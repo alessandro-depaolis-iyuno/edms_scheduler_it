@@ -1028,8 +1028,10 @@ namespace EDMS_Scheduler.Web.Controllers
                     TimeLine t = new TimeLine();
                     //  DateTime datastart = string.IsNullOrEmpty(evento.datastart_str) ? evento.datastart.Value : Convert.ToDateTime(evento.datastart_str);
                     //  DateTime dataend = string.IsNullOrEmpty(evento.dataend_str) ? evento.dataend.Value : Convert.ToDateTime(evento.dataend_str);
-                    var datastart = evento.datastart.Value; //string.IsNullOrEmpty(evento.datastart) ? evento.datastart.Value : Convert.ToDateTime(evento.datastart_str);
-                    var dataend = evento.dataend.Value;
+                    //var datastart = evento.datastart.Value; //string.IsNullOrEmpty(evento.datastart) ? evento.datastart.Value : Convert.ToDateTime(evento.datastart_str);
+                    //var dataend = evento.dataend.Value;
+                    DateTime datastart = ParseDate(evento.datastart, evento.datastart_str, evento.hhstart, evento.mmstart, ci);
+                    DateTime dataend = ParseDate(evento.dataend, evento.dataend_str, evento.hhend, evento.mmend, ci);
                     Logger.Instance.Info("evento.datastart:" + datastart.ToString());
                     Logger.Instance.Info("evento.dataend:" + dataend.ToString());
 

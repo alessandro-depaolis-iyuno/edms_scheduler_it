@@ -19,41 +19,40 @@ EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
 		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Debug|x64.ActiveCfg = Debug|x64
+		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Debug|x64.Build.0 = Debug|x64
 		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Release|Any CPU.Build.0 = Release|Any CPU
+		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Release|x64.ActiveCfg = Release|x64
+		{55443EC3-0169-42DA-A657-25CA3BD97D71}.Release|x64.Build.0 = Release|x64
 		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Debug|x64.ActiveCfg = Debug|x64
+		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Debug|x64.Build.0 = Debug|x64
 		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Release|x64.ActiveCfg = Release|x64
+		{CD90B583-6AD0-4B1D-BD86-516E859E13E3}.Release|x64.Build.0 = Release|x64
 		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Debug|x64.ActiveCfg = Debug|x64
+		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Debug|x64.Build.0 = Debug|x64
 		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Release|x64.ActiveCfg = Release|x64
+		{BDEC3355-6EBE-4B84-99E3-FBF5C2166CBA}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {935BA9C4-75E3-4B62-B921-88FAA3720231}
-	EndGlobalSection
-	GlobalSection(TeamFoundationVersionControl) = preSolution
-		SccNumberOfProjects = 4
-		SccEnterpriseProvider = {4CA58AB2-18FA-4F8D-95D4-32DDF27D184C}
-		SccTeamFoundationServer = https://edmsscheduler.visualstudio.com/
-		SccProjectUniqueName0 = EDMS_Scheduler.Infrastructure\\EDMS_Scheduler.Infrastructure.csproj
-		SccProjectName0 = EDMS_Scheduler.Infrastructure
-		SccLocalPath0 = EDMS_Scheduler.Infrastructure
-		SccProjectUniqueName1 = EDMS_Scheduler.Model\\EDMS_Scheduler.Model.csproj
-		SccProjectName1 = EDMS_Scheduler.Model
-		SccLocalPath1 = EDMS_Scheduler.Model
-		SccProjectUniqueName2 = EDMS_Scheduler.Web\\EDMS_Scheduler.Web.csproj
-		SccProjectName2 = EDMS_Scheduler.Web
-		SccLocalPath2 = EDMS_Scheduler.Web
-		SccLocalPath3 = .
 	EndGlobalSection
 EndGlobal
