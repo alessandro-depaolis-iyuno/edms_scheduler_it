@@ -1334,46 +1334,62 @@ function confirmDelete(e) {
                 dps.commandCallBack('ShowWends', $(this).is(':checked'));
                 //s  dps.clearSelection();
             });
-
             $("#next").click(function () {
                 fromprevnext = true;
-                var dt = moment(new Date(dps.startDate)).add("d", 1);
-                var url = location.href;
-                url = url.includes('&idwo') ? url.split('&idwo')[0] : url;
-
-                if (url.indexOf("datestart=") > 0) {
-                    if (url.indexOf("datestart=&") > 0) {
-                        url = url.replace('datestart=', 'datestart=' + moment(dt).format('YYYY-MM-DD'));
+                var dt = new Date(dps.startDate);
+                    var url = location.href;
+                    if (url.indexOf("datestart=") > 0) {
+                        var replacedata = url.substring((url.indexOf("datestart") + 10), (url.indexOf("datestart") + 20));
+                        url = url.replace(replacedata, moment(dt).add($("#Zoom_To").val(), 'd').format('YYYY-MM-DD'));
                     }
-                    else {
-                        var replacedata = url.indexOf("&datestart") > 0
-                            ?
-                            url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
-                            :
-                            url.indexOf("?datestart") > 0 ?
-                                url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
-                                : ""
-                            ;
-                        url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+                    else{
+                        url=url+"datestart="+moment(dt).add($("#Zoom_To").val(), 'd').format("YYYY-MM-DD");
                     }
-                }
-                else {
-                    var replacedata = url.indexOf("&datestart") > 0
-                        ?
-                        url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
-                        :
-                        url.indexOf("?datestart") > 0 ?
-                            url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
-                            : ""
-                        ;
-                    url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
-
-                }
-
-                location.href = url;
+                    ////console.log("next :" + url);
+                    //debuber;
+                    location.href = url;
 
 
             });
+           // $("#next").click(function () {
+           //     fromprevnext = true;
+           //     var dt = moment(new Date(dps.startDate)).add("d", 1);
+           //     var url = location.href;
+           //     url = url.includes('&idwo') ? url.split('&idwo')[0] : url;
+           //
+           //     if (url.indexOf("datestart=") > 0) {
+           //         if (url.indexOf("datestart=&") > 0) {
+           //             url = url.replace('datestart=', 'datestart=' + moment(dt).format('YYYY-MM-DD'));
+           //         }
+           //         else {
+           //             var replacedata = url.indexOf("&datestart") > 0
+           //                 ?
+           //                 url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+           //                 :
+           //                 url.indexOf("?datestart") > 0 ?
+           //                     url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+           //                     : ""
+           //                 ;
+           //             url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+           //         }
+           //     }
+           //     else {
+           //         var replacedata = url.indexOf("&datestart") > 0
+           //             ?
+           //             url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21))
+           //             :
+           //             url.indexOf("?datestart") > 0 ?
+           //                 url.substring((url.indexOf("?datestart") + 11), (url.indexOf("?datestart") + 21))
+           //                 : ""
+           //             ;
+           //         url = replacedata.length > 0 ? url.replace(replacedata, moment(dt).format('YYYY-MM-DD')) : url.substring(0, url.length - 1) + "?datestart=" + moment(dt).format('YYYY-MM-DD');
+           //
+           //     }
+           //
+           //     location.href = url;
+           //
+           //
+           // });
 
 
             $("#previous").click(function () {

@@ -22,22 +22,9 @@
     <link href="~/Content/bootstrap.css" rel="stylesheet" />
     <link href="~/Content/font-awesome.css" rel="stylesheet" />
     @RenderSection("scripts", required: false)
-    @*<style>
-            .ui-dialog-titlebar {
-                float: right;
-                border: 0;
-                padding: 0;
-            }
 
-            .ui-dialog-titlebar-close {
-                top: 0;
-                right: 0;
-                margin: 0;
-                z-index: 999;
-            }
-        </style>*@
+     
     <style>
-
         .wrapversion {
             /*height: 200px;*/
             /*width: 200px;*/
@@ -45,8 +32,7 @@
             margin: 10px;
             display: flex;
         }
-
-            .wrapversion p {
+        .wrapversion p {
                 padding-top: 25px;
                 align-self: flex-end;
                 font-size: 10px;
@@ -64,9 +50,7 @@
             z-index: 9999;
             display: none;
         }
-
-
-            #cover-spin::after {
+        #cover-spin::after {
                 content: '';
                 display: block;
                 position: absolute;
@@ -148,14 +132,14 @@
             background: #f1f3f5;
         }
 
-        .modal-dialog {
+        /*.modal-dialog {
             position: absolute;
-            left: 1%;
+            left: 1%;*/
             /* now you must set a margin left under zero - value is a half width your window */
             /*margin-left: -312px;*/
             /* this same situation is with height - example */
             /*height: 500px;*/
-        }
+        /*}*/
 
         .notul {
             display: block;
@@ -166,25 +150,25 @@
             height: 21px;
         }
 
-            .notul li {
-                float: left;
-                font: 13px helvetica;
-                font-weight: bold;
-                margin: 3px 0;
-            }
+        .notul li {
+            float: left;
+            font: 13px helvetica;
+            font-weight: bold;
+            margin: 3px 0;
+        }
 
-                .notul li a {
-                    color: #FFF;
-                    text-decoration: none;
-                    padding: 6px 15px;
-                    cursor: pointer;
-                }
+        .notul li a {
+            color: #FFF;
+            text-decoration: none;
+            padding: 6px 15px;
+            cursor: pointer;
+        }
 
-                    .notul li a:hover {
-                        background: #425B90;
-                        text-decoration: none;
-                        cursor: pointer;
-                    }
+        .notul li a:hover {
+            background: #425B90;
+            text-decoration: none;
+            cursor: pointer;
+        }
 
         #noti_Container {
             position: relative;
@@ -232,17 +216,17 @@
             z-index: 0;
         }
             /* AN ARROW LIKE STRUCTURE JUST OVER THE NOTIFICATIONS WINDOW */
-            #notifications:before {
-                content: '';
-                display: block;
-                width: 0;
-                height: 0;
-                color: transparent;
-                border: 10px solid #CCC;
-                border-color: transparent transparent #FFF;
-                margin-top: -20px;
-                margin-left: 10px;
-            }
+        #notifications:before {
+            content: '';
+            display: block;
+            width: 0;
+            height: 0;
+            color: transparent;
+            border: 10px solid #CCC;
+            border-color: transparent transparent #FFF;
+            margin-top: -20px;
+            margin-left: 10px;
+        }
 
         .notih3 {
             display: block;
@@ -264,27 +248,26 @@
             text-align: center;
         }
 
-            .seeAll a {
-                color: #3b5998;
-            }
-
-                .seeAll a:hover {
-                    background: #F6F7F8;
-                    color: #3b5998;
-                    text-decoration: underline;
-                }
-    </style>
-    <style type="text/css">
-        .notificationcontainer {
-            position: absolute;
-            /*top: 50%;*/
-            top: 50px;
-            left: 50%;
-            margin-right: -50%;
-            -webkit-transform: translate(-50%, -50%);
-            transform: translate(-50%, -50%);
-            text-align: center;
+        .seeAll a {
+            color: #3b5998;
         }
+
+        .seeAll a:hover {
+            background: #F6F7F8;
+            color: #3b5998;
+            text-decoration: underline;
+        }
+    
+    .notificationcontainer {
+        position: absolute;
+        /*top: 50%;*/
+        top: 50px;
+        left: 50%;
+        margin-right: -50%;
+        -webkit-transform: translate(-50%, -50%);
+        transform: translate(-50%, -50%);
+        text-align: center;
+    }
 
 
         /* Notifications */
@@ -559,6 +542,87 @@
             -moz-border-top-left-radius: 8px;
             -webkit-border-top-left-radius: 8px;
         }
+
+
+
+
+        .modal.modal-fullscreen {
+            /* Maximize the main wrappers on the screen */
+            /* Make the parent wrapper of the modal box a full-width block */
+            /* Remove borders and effects on the content */
+            /**
+          * /!\ By using this feature, you force the header and footer to be placed
+          * in an absolute position. You must handle by yourself the margin of the
+          * content.
+          */
+        }
+
+            .modal.modal-midscreen .modal-dialog,
+            .modal.modal-fullscreen .modal-content {
+                bottom: 0;
+                left: 0;
+                position: absolute;
+                right: 0;
+                top: 0;
+            }
+
+
+
+            .modal.modal-fullscreen .modal-dialog,
+            .modal.modal-fullscreen .modal-content {
+                bottom: 0;
+                left: 0;
+                position: absolute;
+                right: 0;
+                top: 0;
+            }
+
+            .modal.modal-fullscreen .modal-dialog {
+                margin: 0;
+                width: 100% !important;
+                /*     margin-left: 10px !important;
+         left: 10px !important;*/
+                animation-duration: 0.6s;
+            }
+
+            .modal.modal-fullscreen .modal-content {
+                border: none;
+                -moz-border-radius: 0;
+                border-radius: 0;
+                -webkit-box-shadow: inherit;
+                -moz-box-shadow: inherit;
+                -o-box-shadow: inherit;
+                box-shadow: inherit;
+                /* change bg color below */
+                /* background:#1abc9c; */
+            }
+
+            .modal.modal-fullscreen.force-fullscreen {
+                /* Remove the padding inside the body */
+            }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-body {
+                    padding: 0;
+                }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-header,
+                .modal.modal-fullscreen.force-fullscreen .modal-footer {
+                    left: 50px;
+                    /*position: absolute;*/
+                    right: 50px;
+                }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-header {
+                    top: 0;
+                }
+
+                .modal.modal-fullscreen.force-fullscreen .modal-footer {
+                    bottom: 0;
+                }
+
+        .modal-footer, .modal-footer-upload {
+            display: none;
+        }
     </style>
 </head>
 
@@ -762,7 +826,15 @@
                                     <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools <span class="caret"></span></a>
 
                                     <ul class="dropdown-menu">
-                                        <li>@Html.ActionLink("Audio", "Index", "Audio")</li>
+                                       
+                                        <li class='dropdown-submenu'>
+                                            <a href='#' class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><span style="color: #F4B164">Audio</span></a>
+                                            <ul class="dropdown-menu">
+                                                <li>@Html.ActionLink("Search Text", "Index", "Audio")</li>
+                                                <li>@Html.ActionLink("Voice Analyzer", "Index", "VoiceAnalysis")</li>
+
+                                            </ul>
+                                        </li>
                                         <li>@Html.ActionLink("STT", "Index", "AudioProcessing")</li>
 
                                         @{
@@ -961,14 +1033,39 @@
     <div id="creaprj" style="display: none;"></div>
     <div id="div_login" class="modal fade" role="dialog"></div>
     <div id="div_createuser" class="modal fade" role="dialog"></div>
-    <div id="div_createproject" class="modal fade" role="dialog" aria-hidden="false">
-        <div class="modal-dialog" style="left: 300px; margin-left: 0px;">
+    <div id="div_createproject" class="modal modal-wide fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+        <div class="vertical-alignment-helper">
+            <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1000px; margin-left: 0px;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                        <h3 id="myModalLabel">New Project</h3>
+                    </div>
+                    <div class="modal-body" style="max-height: 800px !important; overflow-y: auto; overflow-x: hidden; min-width: 800px !important">
+                        <div class="row">
+                            <div id="createprojectbody">
+
+
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!--<div id="div_createproject" class="modal fade modal-wide " class="modal modal-wide fade" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1000px; margin-left: 0px;">
             <div class="modal-content" style="width:800px">
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
                     <h3 id="myModalLabel">New Project</h3>
-                </div>
-                <div class="modal-body">
+                </div>-->
+                @*<div class="modal-body">*@
+                <!--<div class="modal-body" style="max-height: 800px !important; overflow-y: auto; overflow-x: hidden; min-width: 800px !important">
                     <div class="row">
                         <div id="createprojectbody"></div>
                     </div>
@@ -979,7 +1076,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </div>-->
 
     <div id="navcodemodal" class="modal fade" role="dialog">
         <div class="modal-dialog">

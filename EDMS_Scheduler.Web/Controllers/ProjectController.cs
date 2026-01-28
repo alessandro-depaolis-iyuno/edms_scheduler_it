@@ -2,7 +2,7 @@
 using EDMS_Scheduler.Infrastructure;
 using EDMS_Scheduler.Model;
 using EDMS_Scheduler.Web.BC_PROD;
- 
+
 using EDMS_Scheduler.Web.GetResourcesFromEDMS;
 using EDMS_Scheduler.Web.Infrastructure;
 using EDMS_Scheduler.Web.Models;
@@ -308,13 +308,13 @@ namespace EDMS_Scheduler.Web.Controllers
         //}
 
 
-        
+
 
         private bool getEntity(string entityname, string comparision)
         {
             return entityname.ToUpper().Contains(comparision.ToUpper());
         }
-        public async Task<bool> UpdateEDMSPrj(int idproject,string Titolo,string NavNumber)
+        public async Task<bool> UpdateEDMSPrj(int idproject, string Titolo, string NavNumber)
         {
             EDMSDbContext dbContext = new EDMSDbContext();
             using (var transaction = dbContext.Database.BeginTransaction())
@@ -330,24 +330,24 @@ namespace EDMS_Scheduler.Web.Controllers
 
                     return false;
                 }
-                
+
 
             }
             return true;
         }
-            [HttpPost]
+        [HttpPost]
         //public JsonResult Edit(Progetto updatedPrj)
         public JsonResult Edit(string idProgetto, string idClient, string Titolo, string WO_Number, string Director, string TimeLines, ProjectActivity[] prjActivities, string PaymentLineCode, bool IsClosed, string DisplayName)
         {
             Message m = new Message()
-               {
-                   color = "Green",
-                   message = "Project Updated successfully."
+            {
+                color = "Green",
+                message = "Project Updated successfully."
 
-               };
+            };
             bool response = true;
             int idprj = Convert.ToInt32(idProgetto);
-            Progetto prj = uow.Progetti.Include(x=>x.TimeLines).Where(pr => pr.idProgetto == idprj).SingleOrDefault();
+            Progetto prj = uow.Progetti.Include(x => x.TimeLines).Where(pr => pr.idProgetto == idprj).SingleOrDefault();
             User user = uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name).SingleOrDefault();
             //if (user.IdOffice > 0)
             //{
@@ -389,7 +389,7 @@ namespace EDMS_Scheduler.Web.Controllers
                                 {
                                     string sql = "update EDMS.dbo.progetto set titolo='{0}',codice='{1}' where idscheduler={2}";
                                     string finalSql = string.Format(sql, Titolo.Trim(), WO_Number, prj.idProgetto);
-                                   // dbContext.Database.ExecuteSqlCommandAsync(finalSql);
+                                    // dbContext.Database.ExecuteSqlCommandAsync(finalSql);
                                     dbContext.Database.ExecuteSqlCommand(finalSql);
                                     transaction.Commit();
                                 }
@@ -430,7 +430,8 @@ namespace EDMS_Scheduler.Web.Controllers
                     //    : WO_Number;
                     if (prj.Director != Director)
                     {
-                        foreach (var item in prj.TimeLines.Where(x=>x.Director.ToUpper()== prj.Director))
+                        var tochange = prj.TimeLines.Where(x => x.StartDate.Date > DateTime.Now.Date && x.Director.ToUpper() != prj.Director).ToList();
+                        foreach (var item in tochange)
                         {
                             item.Director = Director;
                         }
@@ -440,11 +441,11 @@ namespace EDMS_Scheduler.Web.Controllers
                     prj.ProjectActivities = prjActivities;
                     prj.PaymentLineCode = PaymentLineCode;
                     prj.Is_Closed = IsClosed;
-                    prj.idStato = IsClosed?(int)StatusEnum.CLOSED:(int)StatusEnum.CONFIRMED;
+                    prj.idStato = IsClosed ? (int)StatusEnum.CLOSED : (int)StatusEnum.CONFIRMED;
                     prj.DisplayName = DisplayName;
                     uow.Progetti.AddOrUpdate(prj);
                     uow.Commit();
-                     
+
                 }
                 catch (Exception exception)
                 {
@@ -566,14 +567,14 @@ namespace EDMS_Scheduler.Web.Controllers
         }
 
         [HttpPost]
-        public JsonResult GetPaymentLines(string projectId, int draw, int start, int length,
+        public JsonResult GetPaymentLines(string projectId,string BCCODE, int draw, int start, int length,
            string searchValue = "", string sortColumn = "", string sortDirection = "asc")
         {
             try
             {
                 // Ottieni il progetto per il WO_Number
                 // Assumendo che tu abbia un modo per ottenere il progetto dal projectId
-                var project = uow.Progetti.Find(Convert.ToInt32(projectId));// GetProjectById(int.Parse(projectId)); // Implementa questo metodo
+                var project = string.IsNullOrEmpty(projectId) ? new Progetto() { WO_Number=BCCODE} :uow.Progetti.Find(Convert.ToInt32(projectId)); // GetProjectById(int.Parse(projectId)); // Implementa questo metodo
 
                 if (project == null || string.IsNullOrEmpty(project.WO_Number))
                 {
@@ -638,7 +639,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 var pagedData = plines.Skip(start).Take(length).ToList();
 
                 // Formatta i dati per DataTables
-                var formattedData = pagedData.Select(p => new
+                var formattedData = plines.Select(p => new
                 {
                     Code = p.Code ?? "",
                     Description = p.Description ?? "",
@@ -662,7 +663,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 return Json(new
                 {
                     draw = draw,
-                    recordsTotal = helper.getpaymentlines(project.WO_Number).Count, // Total senza filtri
+                    recordsTotal = plines.Count(),// helper.getpaymentlines(project.WO_Number).Count, // Total senza filtri
                     recordsFiltered = totalRecords, // Total con filtri
                     data = formattedData
                 });
@@ -725,7 +726,7 @@ namespace EDMS_Scheduler.Web.Controllers
         {
             List<PrjViewModel> prjs = new List<PrjViewModel>();
             GridViewModel g = new GridViewModel();
-            var projects = uow.Progetti.AsNoTracking().Select(p => new PrjViewModel
+            var projects = uow.Progetti.AsNoTracking().OrderByDescending(x=>x.CreationDate).Select(p => new PrjViewModel
             {
                 Id = p.idProgetto,
                 Titolo = p.Titolo,
@@ -822,13 +823,13 @@ namespace EDMS_Scheduler.Web.Controllers
 
             var quaryBase = from p in uow.Progetti
                             where (p.Titolo.Contains(query) && p.IsActive)
-                            select new { Id = p.idProgetto, Description = p.Titolo,Director=p.Director };
+                            select new { Id = p.idProgetto, Description = p.Titolo, Director = p.Director };
 
             var response = quaryBase.Select(r => new
             {
                 Text = r.Description,
                 ID = r.Id,
-                Director=r.Director
+                Director = r.Director
             });
 
             return Json(response, JsonRequestBehavior.AllowGet);
@@ -872,7 +873,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 }
                 throw;
             }
-            
+
             return titles;
         }
         public ActionResult GetDirectorList(string query)
@@ -968,7 +969,7 @@ namespace EDMS_Scheduler.Web.Controllers
                                 //m.message = "Project SAVED; ERROR while update EDMS maybe project don't exist!";
                                 transaction.Rollback();
                             }
-                           // response = true;
+                            // response = true;
 
                         }
 
@@ -989,7 +990,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
                     return Json("KO");
                 }
-                
+
                 uow.Progetti.AddOrUpdate(prj);
                 uow.Commit();
 
@@ -1011,8 +1012,8 @@ namespace EDMS_Scheduler.Web.Controllers
                     "Title",
                     "Creation Date",
                     "Client Manager"
-                    
-                    
+
+
                 };
 
 
@@ -1114,6 +1115,8 @@ namespace EDMS_Scheduler.Web.Controllers
         //    return Json(result, JsonRequestBehavior.AllowGet);
         //}
 
+
+
         [HttpPost]
         public JsonResult getTitlesBC(string title, string bccode)
         {
@@ -1172,7 +1175,7 @@ namespace EDMS_Scheduler.Web.Controllers
                     //cust.Country = c.country;
                     //cust.CustomerNo = c.id;
                     cust.DescrizioneCliente = c.name;
-                   // cust.EMail = string.Empty;
+                    // cust.EMail = string.Empty;
                     //cust.IdFinalCustomer = null;
                     //cust.IsActive = true;
                     //cust.PhoneNo = string.Empty;
@@ -1303,7 +1306,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
                 // Start with base query
                 var query = uow.TimeLines
-                    .Where(x => x.idProgetto==idprj) // && !x.Deleted || x.Deleted) // Include all or filter as needed
+                    .Where(x => x.idProgetto == idprj) // && !x.Deleted || x.Deleted) // Include all or filter as needed
                     .Select(x => new
                     {
                         x.idTimeLine,
@@ -1419,7 +1422,7 @@ namespace EDMS_Scheduler.Web.Controllers
                     .Select(x => new WOListModel
                     {
                         Id = x.idTimeLine,
-                        Data = x.StartDate.Date.ToString(),
+                        Data = x.StartDate.ToString("dd/MM/yyyy"),
                         StartTime = x.StartDate.ToString("HH:mm"),
                         EndTime = x.EndDate.ToString("HH:mm"),
                         Resource = x.Resource,
@@ -1493,7 +1496,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
         }
 
-         
+
 
     }
 
@@ -1686,68 +1689,68 @@ namespace EDMS_Scheduler.Web.Controllers
 
     }
 
-  
 
- 
-        // ViewModel for the view
-        public class WOListViewModel
-        {
-            // Empty for now, can be used for additional view data
-        }
 
-        // Model for DataTables rows
-        public class WOListModel
-        {
-            public int Id { get; set; }
-            public string Data { get; set; }
-            public string StartTime { get; set; }
-            public string EndTime { get; set; }
-            public string Resource { get; set; }
-            public string Director { get; set; }
-            public string Status { get; set; }
-            public string Studio { get; set; }
-        }
 
-        // DataTables request model
-        public class DataTablesRequest
-        {
-            public int Draw { get; set; }
-            public int Start { get; set; }
-            public int Length { get; set; }
-            public List<DataTablesColumn> Columns { get; set; }
-            public List<DataTablesOrder> Order { get; set; }
-            public DataTablesSearch Search { get; set; }
-        }
+    // ViewModel for the view
+    public class WOListViewModel
+    {
+        // Empty for now, can be used for additional view data
+    }
 
-        //public class DataTablesColumn
-        //{
-        //    public string Data { get; set; }
-        //    public string Name { get; set; }
-        //    public bool Searchable { get; set; }
-        //    public bool Orderable { get; set; }
-        //    public DataTablesSearch Search { get; set; }
-        //}
+    // Model for DataTables rows
+    public class WOListModel
+    {
+        public int Id { get; set; }
+        public string Data { get; set; }
+        public string StartTime { get; set; }
+        public string EndTime { get; set; }
+        public string Resource { get; set; }
+        public string Director { get; set; }
+        public string Status { get; set; }
+        public string Studio { get; set; }
+    }
 
-        //public class DataTablesOrder
-        //{
-        //    public int Column { get; set; }
-        //    public string Dir { get; set; }
-        //}
+    // DataTables request model
+    public class DataTablesRequest
+    {
+        public int Draw { get; set; }
+        public int Start { get; set; }
+        public int Length { get; set; }
+        public List<DataTablesColumn> Columns { get; set; }
+        public List<DataTablesOrder> Order { get; set; }
+        public DataTablesSearch Search { get; set; }
+    }
 
-        //private class DataTablesSearch
-        //{
-        //    public string Value { get; set; }
-        //    public bool Regex { get; set; }
-        //}
+    //public class DataTablesColumn
+    //{
+    //    public string Data { get; set; }
+    //    public string Name { get; set; }
+    //    public bool Searchable { get; set; }
+    //    public bool Orderable { get; set; }
+    //    public DataTablesSearch Search { get; set; }
+    //}
 
-        // DataTables response model
-        public class DataTablesResponse<T>
-        {
-            public int Draw { get; set; }
-            public int RecordsTotal { get; set; }
-            public int RecordsFiltered { get; set; }
-            public List<T> Data { get; set; }
-        }
-    
+    //public class DataTablesOrder
+    //{
+    //    public int Column { get; set; }
+    //    public string Dir { get; set; }
+    //}
+
+    //private class DataTablesSearch
+    //{
+    //    public string Value { get; set; }
+    //    public bool Regex { get; set; }
+    //}
+
+    // DataTables response model
+    public class DataTablesResponse<T>
+    {
+        public int Draw { get; set; }
+        public int RecordsTotal { get; set; }
+        public int RecordsFiltered { get; set; }
+        public List<T> Data { get; set; }
+    }
+
 
 }

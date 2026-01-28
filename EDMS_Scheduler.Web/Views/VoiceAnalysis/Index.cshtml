@@ -374,7 +374,7 @@
 
 <script>
     // API Configuration
-    var apiBaseUrl = 'https://localhost:7272/api/SpeakerVerification';
+    //var apiBaseUrl = 'https://localhost:7272/api/SpeakerVerification';
 
     var selectedOriginalFile = null;
     var selectedDubberFolder = null;
@@ -820,8 +820,91 @@ function formatTime(seconds) {
     }
 
     // Start analysis - MODIFIED TO CALL API DIRECTLY
+function startAnalysis() {
+    var selectedFiles = [];
+    dubberPathsMap = {}; // Reset map
+
+    // Get selected values using bootstrap-select method
+    var selectedFileNames = $('#dubbersFilesSelect').selectpicker('val');
+
+    if (!selectedFileNames || selectedFileNames.length === 0) {
+        alert('Please select at least one dubber file');
+        return;
+    }
+
+    $.each(selectedFileNames, function (index, fileName) {
+        var fullPath = selectedDubberFolder + '\\' + fileName;
+        selectedFiles.push(fileName); // Solo il nome, non il path completo
+
+        // Store mapping: filename without extension -> full path
+        var nameWithoutExt = fileName.replace(/\.[^/.]+$/, "");
+        dubberPathsMap[nameWithoutExt] = fullPath;
+    });
+
+    if (!selectedOriginalFile || selectedFiles.length === 0) {
+        alert('Please select original file and at least one dubber file');
+        return;
+    }
+
+    $('.alert-danger').remove();
+
+    var startTime = new Date();
+
+    // Call the MVC Controller (which calls the internal API)
+    $.ajax({
+        url: '@Url.Action("AnalyzeWithAPI", "VoiceAnalysis")',
+        type: 'POST',
+        data: JSON.stringify({
+            OriginalFilePath: selectedOriginalFile,
+            DubbersFolderPath: selectedDubberFolder,
+            selectedDubberFiles: selectedFiles
+        }),
+        contentType: 'application/json',
+        beforeSend: function () {
+            $('#startAnalysisBtn').prop('disabled', true);
+            $('#originalFileSection').slideUp();
+            $('#dubbersSection').slideUp();
+            $('#startSection').slideUp();
+            $('#processingSection').slideDown();
+
+            // Show indeterminate progress
+            $('#progressBar').css('width', '100%').addClass('progress-bar-striped active');
+            $('#progressText').text('Processing...');
+            $('#dubberName').text('Analyzing voice similarities');
+        },
+        success: function (response) {
+            var endTime = new Date();
+            var processingTime = ((endTime - startTime) / 1000).toFixed(2) + ' seconds';
+
+            if (response.Success && response.Results) {
+                $('#processingTime').text(processingTime);
+                showResults(response.Results);
+            } else {
+                handleError(response.RrrorMessage || 'Analysis failed');
+            }
+             
+        },
+        error: function (xhr, status, error) {
+            console.error('Error:', xhr.responseText);
+            var errorMsg = 'Failed to analyze: ' + error;
+
+            try {
+                var errorResponse = JSON.parse(xhr.responseText);
+                if (errorResponse.errorMessage) {
+                    errorMsg = errorResponse.errorMessage;
+                }
+            } catch (e) {
+                if (xhr.responseText) {
+                    errorMsg = xhr.responseText;
+                }
+            }
+
+            handleError(errorMsg);
+        }
+    });
+}
     // Start analysis - MODIFIED TO CALL API DIRECTLY
-    function startAnalysis() {
+    function directstartAnalysis() {
         var selectedFiles = [];
         dubberPathsMap = {}; // Reset map
 
@@ -876,9 +959,16 @@ function formatTime(seconds) {
                 var endTime = new Date();
                 var processingTime = ((endTime - startTime) / 1000).toFixed(2) + ' seconds';
 
-                if (response.success && response.results) {
+                //if (response.success && response.results) {
+                //    $('#processingTime').text(processingTime);
+                //    showResults(response.results);
+                //} else {
+                //    handleError(response.errorMessage || 'Analysis failed');
+                //}
+
+                if (response) {
                     $('#processingTime').text(processingTime);
-                    showResults(response.results);
+                    showResults(response);
                 } else {
                     handleError(response.errorMessage || 'Analysis failed');
                 }
@@ -939,9 +1029,15 @@ function formatTime(seconds) {
                 var endTime = new Date();
                 var processingTime = ((endTime - startTime) / 1000).toFixed(2) + ' seconds';
 
-                if (response.success && response.results) {
+                //if (response.success && response.results) {
+                //    $('#processingTime').text(processingTime);
+                //    showResults(response.results);
+                //} else {
+                //    handleError(response.errorMessage || 'Analysis failed');
+                //}
+                if (response) {
                     $('#processingTime').text(processingTime);
-                    showResults(response.results);
+                    showResults(response);
                 } else {
                     handleError(response.errorMessage || 'Analysis failed');
                 }
@@ -991,8 +1087,8 @@ function formatTime(seconds) {
 
         if (results && results.length > 0) {
             // Map API fields (0-1) to page fields (0-100%)
-            $('#bestMatchName').text(results[0].voiceActorName);
-            $('#bestMatchScore').text((results[0].overallSimilarity * 100).toFixed(2) + '%');
+            $('#bestMatchName').text(results[0].VoiceActorName);
+            $('#bestMatchScore').text((results[0].OverallSimilarity * 100).toFixed(2) + '%');
             $('#totalDubbers').text(results.length);
         }
 
@@ -1007,18 +1103,18 @@ function formatTime(seconds) {
             var row = $('<tr>').addClass(cls);
 
             row.append($('<td>').html('<strong>' + (i + 1) + '</strong>'));
-            row.append($('<td>').html('<strong>' + r.voiceActorName + '</strong>'));
-            row.append($('<td>').text((r.overallSimilarity * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.pitch * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.timbre * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.tonality * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.energy * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.rhythm * 100).toFixed(2) + '%'));
+            row.append($('<td>').html('<strong>' + r.VoiceActorName + '</strong>'));
+            row.append($('<td>').text((r.OverallSimilarity * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.Pitch * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.Timbre * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.Tonality * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.Energy * 100).toFixed(2) + '%'));
+            row.append($('<td>').text((r.Rhythm * 100).toFixed(2) + '%'));
 
             // Add play button
             var playBtn = $('<button>')
                 .addClass('btn btn-sm btn-primary btn-play-dubber')
-                .attr('data-dubber', r.voiceActorName)
+                .attr('data-dubber', r.VoiceActorName)
                 .html('<span class="glyphicon glyphicon-play"></span>');
 
             playBtn.on('click', function() {
@@ -1032,13 +1128,13 @@ function formatTime(seconds) {
             // Store data for DataTables export
             tableData.push({
                 rank: i + 1,
-                dubber: r.voiceActorName,
-                overall: (r.overallSimilarity * 100).toFixed(2),
-                pitch: (r.pitch * 100).toFixed(2),
-                timbre: (r.timbre * 100).toFixed(2),
-                tonality: (r.tonality * 100).toFixed(2),
-                energy: (r.energy * 100).toFixed(2),
-                rhythm: (r.rhythm * 100).toFixed(2)
+                dubber: r.VoiceActorName,
+                overall: (r.OverallSimilarity * 100).toFixed(2),
+                pitch: (r.Pitch * 100).toFixed(2),
+                timbre: (r.Timbre * 100).toFixed(2),
+                tonality: (r.Tonality * 100).toFixed(2),
+                energy: (r.Energy * 100).toFixed(2),
+                rhythm: (r.Rhythm * 100).toFixed(2)
             });
         });
 

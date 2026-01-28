@@ -13,14 +13,14 @@ using System.Web;
 using System.Web.Mvc;
 using System.Web.Optimization;
 
-
+using System.Net.Http;
 namespace EDMS_Scheduler.Web.Controllers
 {
 
 
     public class VoiceAnalysisController : Controller
     {
-
+        private const string API_BASE_URL = "http://localhost:15100/api/SpeakerVerification";
         // Allowed audio file extensions
         private readonly string[] _audioExtensions = { ".wav", ".mp3", ".m4a", ".flac", ".ogg", ".wma", ".aac" };
 
@@ -40,7 +40,142 @@ namespace EDMS_Scheduler.Web.Controllers
         {
             return Server.MapPath("~/App_Data/Models/speaker_verification.onnx");
         }
+        /// <summary>
+        /// Analyze voice similarity using internal API
+        /// </summary>
+        [HttpPost]
+        public async Task<JsonResult> AnalyzeWithAPI()
+        {
+            Logger.Instance.Info($"AnalyzeWithAPI Start");
+            try
+            {
+                // Read JSON from request body
+                var json = new StreamReader(Request.InputStream).ReadToEnd();
+                var data = JsonConvert.DeserializeObject<AnalysisRequest>(json);
 
+                // Validate request
+                if (string.IsNullOrWhiteSpace(data.OriginalFilePath))
+                {
+                    Logger.Instance.Error($"AnalyzeWithAPI Original file path is required");
+                    return Json(new { success = false, errorMessage = "Original file path is required" });
+                }
+
+                if (data.selectedDubberFiles == null || data.selectedDubberFiles.Count == 0)
+                {
+                    Logger.Instance.Error($" least one dubber file must be selected");
+                    return Json(new { success = false, errorMessage = "At least one dubber file must be selected" });
+                }
+
+                // Check if original file exists
+                if (!System.IO.File.Exists(data.OriginalFilePath))
+                {
+                    Logger.Instance.Error($" Original file does not exist");
+                    return Json(new { success = false, errorMessage = "Original file does not exist" });
+                }
+
+                // Build full paths for selected dubbers
+                var sampleAudioPaths = new List<string>();
+                foreach (var dubberFileName in data.selectedDubberFiles)
+                {
+                    var fullPath = Path.Combine(data.DubbersFolderPath, dubberFileName);
+                    if (System.IO.File.Exists(fullPath))
+                    {
+                        sampleAudioPaths.Add(fullPath);
+                    }
+                }
+
+                if (sampleAudioPaths.Count == 0)
+                {
+                    Logger.Instance.Error($" None of the selected dubber files exist");
+
+                    return Json(new { success = false, errorMessage = "None of the selected dubber files exist" });
+                }
+                //Logger.Instance.Info($" None of the selected dubber files exist");
+
+                Logger.Instance.Info($"Calling API: {API_BASE_URL}/compare");
+                Logger.Instance.Info($"Original: {data.OriginalFilePath}");
+                Logger.Instance.Info($"Samples: {sampleAudioPaths.Count} files");
+
+                // Prepare API request
+                var apiRequest = new
+                {
+                    originalAudioPath = data.OriginalFilePath,
+                    sampleAudioPaths = sampleAudioPaths
+                };
+
+                // Call the internal API
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.Timeout = TimeSpan.FromMinutes(10); // Long timeout for audio processing
+                    Logger.Instance.Info($"Calling API start");
+
+                    var jsonContent = JsonConvert.SerializeObject(apiRequest);
+
+                    var content = new StringContent(jsonContent, System.Text.Encoding.UTF8, "application/json");
+
+                    var response = await httpClient.PostAsync($"{"http://localhost:15100/api/SpeakerVerification"}/compare", content);
+                    Logger.Instance.Info($"response.IsSuccessStatusCode {response.StatusCode}");
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var responseContent = await response.Content.ReadAsStringAsync();
+
+                        System.Diagnostics.Debug.WriteLine("API call successful");
+
+                        // Parse and return the response
+                        //var apiResponse = JsonConvert.DeserializeObject<dynamic>(responseContent);
+                        var apiResponse = JsonConvert.DeserializeObject<SpeakerComparisonResponse>(responseContent);
+                        Logger.Instance.Info($"Deserialized {apiResponse.Results?.Count ?? 0} results");
+
+                        return Json(apiResponse);
+                    }
+                    else
+                    {
+                        var errorContent = await response.Content.ReadAsStringAsync();
+
+                        System.Diagnostics.Debug.WriteLine($"API error: {response.StatusCode} - {errorContent}");
+
+                        return Json(new
+                        {
+                            success = false,
+                            errorMessage = $"API Error ({response.StatusCode}): {errorContent}"
+                        });
+                    }
+                }
+            }
+            catch (TaskCanceledException ex)
+            {
+                Logger.Instance.Error($"AnalyzeWithAPI API timeout {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"API timeout: {ex.Message}");
+                return Json(new
+                {
+                    success = false,
+                    errorMessage = "Request timeout. The analysis is taking too long."
+                });
+            }
+            catch (HttpRequestException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"HTTP error: {ex.Message}");
+                Logger.Instance.Error($"AnalyzeWithAPI HTTP error {ex.Message}");
+                return Json(new
+                {
+                    success = false,
+                    errorMessage = $"Error connecting to API: {ex.Message}"
+                });
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error($"AnalyzeWithAPI Error {ex.Message}");
+
+                System.Diagnostics.Debug.WriteLine($"Error: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"StackTrace: {ex.StackTrace}");
+
+                return Json(new
+                {
+                    success = false,
+                    errorMessage = $"Error: {ex.Message}"
+                });
+            }
+        }
         // GET: /VoiceAnalysis
         public ActionResult Index()
         {

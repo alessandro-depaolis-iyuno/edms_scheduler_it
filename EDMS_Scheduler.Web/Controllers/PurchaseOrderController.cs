@@ -22,15 +22,15 @@ using Web.Infrastructure;
 using Web.NAVRome;
 using EDMS_Scheduler.Web.Controllers;
 using EDMS_Scheduler.Web.Models;
-using GleamTech.DocumentUltimate.AspNet;
-using GleamTech.Examples;
+
+
 using iTextSharp.text;
 using iTextSharp.text.pdf;
 using iTextSharp.text.pdf.parser;
 using iTextSharp.tool.xml;
 using Newtonsoft.Json;
 
-using GleamTech.DocumentUltimate.AspNet.UI;
+
 
 namespace EDMS_Scheduler.Web.Controllers
 {
@@ -298,30 +298,30 @@ namespace EDMS_Scheduler.Web.Controllers
             ViewBag.IdDoc = IdDoc;
             return View();
         }
-        public ActionResult DocumentViewerPartialView(int iddoc)
-        {
-            var documentViewer = GetDocumentViewerModel(iddoc);
+        //public ActionResult DocumentViewerPartialView(int iddoc)
+        //{
+        //    var documentViewer = GetDocumentViewerModel(iddoc);
 
-            return PartialView(documentViewer);
-        }
-        private DocumentViewer GetDocumentViewerModel(int IdDoc)
-        {
-            PoDocuments podoc = uow.PoDocuments.Where(d => d.IdPoDocument == IdDoc).SingleOrDefault();
-            var documentViewer = new DocumentViewer
-            {
-                Width = 800,
-                Height = 600,
-                Resizable = true,
-                Document = "~/App_Data/ExampleFiles/Default.pdf",
-                DocumentSource = new DocumentSource(new DocumentInfo(IdDoc.ToString(),podoc.FileName),podoc.File )
-            };
+        //    return PartialView(documentViewer);
+        //}
+        //private DocumentViewer GetDocumentViewerModel(int IdDoc)
+        //{
+        //    PoDocuments podoc = uow.PoDocuments.Where(d => d.IdPoDocument == IdDoc).SingleOrDefault();
+        //    var documentViewer = new DocumentViewer
+        //    {
+        //        Width = 800,
+        //        Height = 600,
+        //        Resizable = true,
+        //        Document = "~/App_Data/ExampleFiles/Default.pdf",
+        //        DocumentSource = new GleamTech.DocumentUltimate.AspNet.DocumentSource(new GleamTech.DocumentUltimate.AspNet.DocumentInfo(IdDoc.ToString(), podoc.FileName), podoc.File)
+        //    };
 
-            return documentViewer;
-        }
+        //    return documentViewer;
+        //}
         //
         // GET: /PurchaseOrder/Edit/5
 
-        
+
 
         public ActionResult Edit(int id)
         {

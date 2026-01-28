@@ -135,9 +135,11 @@
     </Reference>
     <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
       <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.dll</HintPath>
+      <Private>True</Private>
     </Reference>
     <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
       <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+      <Private>True</Private>
     </Reference>
     <Reference Include="EPPlus, Version=4.0.5.0, Culture=neutral, PublicKeyToken=ea159fdaa78159a1, processorArchitecture=MSIL">
       <HintPath>..\packages\EPPlus.4.0.5\lib\net20\EPPlus.dll</HintPath>
@@ -150,9 +152,6 @@
     </Reference>
     <Reference Include="GleamTech.Core">
       <HintPath>E:\Progetti\dviewer\Examples\Mvc.CS\bin\GleamTech.Core.dll</HintPath>
-    </Reference>
-    <Reference Include="GleamTech.DocumentUltimate">
-      <HintPath>E:\Progetti\dviewer\Examples\Mvc.CS\bin\GleamTech.DocumentUltimate.dll</HintPath>
     </Reference>
     <Reference Include="GridMvc, Version=2.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\packages\GridMvc.dll.1.0.4\lib\net45\GridMvc.dll</HintPath>
@@ -480,6 +479,7 @@
     <Compile Include="Controllers\ResourceController.cs" />
     <Compile Include="Controllers\SaleController.cs" />
     <Compile Include="Controllers\SchedulerController.cs" />
+    <Compile Include="Controllers\SpeakerComparisonResponse.cs" />
     <Compile Include="Controllers\StudioChartController.cs" />
     <Compile Include="Controllers\StudioCollectionObj.cs" />
     <Compile Include="Controllers\SuppliersController.cs" />
@@ -702,16 +702,11 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="bin\Accord.Audio.dll" />
-    <Content Include="bin\Accord.Audio.xml" />
     <Content Include="bin\Accord.dll" />
     <Content Include="bin\Accord.Math.Core.dll" />
-    <Content Include="bin\Accord.Math.Core.xml" />
     <Content Include="bin\Accord.Math.dll" />
-    <Content Include="bin\Accord.Math.xml" />
-    <Content Include="bin\Accord.xml" />
     <Content Include="bin\Antlr3.Runtime.dll" />
     <Content Include="bin\Azure.Core.dll" />
-    <Content Include="bin\Azure.Core.xml" />
     <Content Include="bin\Binbin.Linq.PredicateBuilder.dll" />
     <Content Include="bin\DayPilot.dll" />
     <Content Include="bin\DayPilot.Web.Mvc.dll" />
@@ -743,7 +738,6 @@
     <Content Include="bin\Jmelosegui.Mvc.GoogleMap.dll" />
     <Content Include="bin\log4net.dll" />
     <Content Include="bin\MathNet.Numerics.dll" />
-    <Content Include="bin\MathNet.Numerics.xml" />
     <Content Include="bin\Microsoft.Bcl.AsyncInterfaces.dll" />
     <Content Include="bin\Microsoft.CognitiveServices.Speech.csharp.dll" />
     <Content Include="bin\Microsoft.Data.Edm.dll" />
@@ -755,7 +749,6 @@
     <Content Include="bin\Microsoft.IdentityModel.Tokens.dll" />
     <Content Include="bin\Microsoft.IO.RecyclableMemoryStream.dll" />
     <Content Include="bin\Microsoft.ML.OnnxRuntime.dll" />
-    <Content Include="bin\Microsoft.ML.OnnxRuntime.pdb" />
     <Content Include="bin\Microsoft.Practices.ServiceLocation.dll" />
     <Content Include="bin\Microsoft.Practices.Unity.Configuration.dll" />
     <Content Include="bin\Microsoft.Practices.Unity.dll" />
@@ -783,9 +776,6 @@
     <Content Include="bin\System.Diagnostics.DiagnosticSource.dll" />
     <Content Include="bin\System.Drawing.Common.dll" />
     <Content Include="bin\System.IdentityModel.Tokens.Jwt.dll" />
-    <Content Include="bin\System.IO.Compression.dll" />
-    <Content Include="bin\System.IO.Compression.ZipFile.dll" />
-    <Content Include="bin\System.IO.dll" />
     <Content Include="bin\System.IO.Pipelines.dll" />
     <Content Include="bin\System.Linq.Async.dll" />
     <Content Include="bin\System.Memory.Data.dll" />
@@ -795,12 +785,7 @@
     <Content Include="bin\System.Net.Http.WebRequest.dll" />
     <Content Include="bin\System.Numerics.Vectors.dll" />
     <Content Include="bin\System.Runtime.CompilerServices.Unsafe.dll" />
-    <Content Include="bin\System.Runtime.dll" />
     <Content Include="bin\System.Security.AccessControl.dll" />
-    <Content Include="bin\System.Security.Cryptography.Algorithms.dll" />
-    <Content Include="bin\System.Security.Cryptography.Encoding.dll" />
-    <Content Include="bin\System.Security.Cryptography.Primitives.dll" />
-    <Content Include="bin\System.Security.Cryptography.X509Certificates.dll" />
     <Content Include="bin\System.Security.Principal.Windows.dll" />
     <Content Include="bin\System.Spatial.dll" />
     <Content Include="bin\System.Text.Encodings.Web.dll" />
@@ -811,8 +796,6 @@
     <Content Include="bin\System.Web.Http.dll" />
     <Content Include="bin\System.Web.Http.OData.dll" />
     <Content Include="bin\System.Web.Http.WebHost.dll" />
-    <Content Include="bin\System.Web.Http.WebHost.xml" />
-    <Content Include="bin\System.Web.Http.xml" />
     <Content Include="bin\System.Web.Mvc.dll" />
     <Content Include="bin\System.Web.Optimization.dll" />
     <Content Include="bin\System.Web.Razor.dll" />
@@ -5067,23 +5050,23 @@
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Enable NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
     </PropertyGroup>
     <Error Condition="!Exists('$(SolutionDir)\.nuget\NuGet.targets')" Text="$([System.String]::Format('$(ErrorText)', '$(SolutionDir)\.nuget\NuGet.targets'))" />
-    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.props'))" />
-    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.targets'))" />
     <Error Condition="!Exists('..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets'))" />
     <Error Condition="!Exists('..\packages\Microsoft.CognitiveServices.Speech.1.46.0\build\net462\Microsoft.CognitiveServices.Speech.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CognitiveServices.Speech.1.46.0\build\net462\Microsoft.CognitiveServices.Speech.targets'))" />
     <Error Condition="!Exists('..\packages\Whisper.net.Runtime.1.8.1\build\Whisper.net.Runtime.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Whisper.net.Runtime.1.8.1\build\Whisper.net.Runtime.targets'))" />
     <Error Condition="!Exists('..\packages\Microsoft.ML.OnnxRuntime.Managed.1.17.3\build\netstandard2.0\Microsoft.ML.OnnxRuntime.Managed.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.ML.OnnxRuntime.Managed.1.17.3\build\netstandard2.0\Microsoft.ML.OnnxRuntime.Managed.targets'))" />
     <Error Condition="!Exists('..\packages\Accord.3.8.0\build\Accord.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Accord.3.8.0\build\Accord.targets'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.targets'))" />
   </Target>
   <PropertyGroup>
     <PostBuildEvent>echo Build completed successfully</PostBuildEvent>
   </PropertyGroup>
-  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" />
   <Import Project="..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets" Condition="Exists('..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets')" />
   <Import Project="..\packages\Microsoft.CognitiveServices.Speech.1.46.0\build\net462\Microsoft.CognitiveServices.Speech.targets" Condition="Exists('..\packages\Microsoft.CognitiveServices.Speech.1.46.0\build\net462\Microsoft.CognitiveServices.Speech.targets')" />
   <Import Project="..\packages\Whisper.net.Runtime.1.8.1\build\Whisper.net.Runtime.targets" Condition="Exists('..\packages\Whisper.net.Runtime.1.8.1\build\Whisper.net.Runtime.targets')" />
   <Import Project="..\packages\Microsoft.ML.OnnxRuntime.Managed.1.17.3\build\netstandard2.0\Microsoft.ML.OnnxRuntime.Managed.targets" Condition="Exists('..\packages\Microsoft.ML.OnnxRuntime.Managed.1.17.3\build\netstandard2.0\Microsoft.ML.OnnxRuntime.Managed.targets')" />
   <Import Project="..\packages\Accord.3.8.0\build\Accord.targets" Condition="Exists('..\packages\Accord.3.8.0\build\Accord.targets')" />
+  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">

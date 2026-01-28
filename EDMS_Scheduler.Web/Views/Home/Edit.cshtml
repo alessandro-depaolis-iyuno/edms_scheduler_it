@@ -445,6 +445,19 @@
     if (istransfer) {
         $(".ADR").hide();
     }
+    // Store restore function in outer scope
+    var restoreButton = null;
+    function toggleBusy($btn, text) {
+        // Set busy state and return restore function
+        if (!$btn || !$btn.length) return function () { };
+        var original = $btn.html();
+        $btn.html('<i class="fa fa-spinner fa-spin"></i> ' + text).prop('disabled', true);
+        $btn.attr("disabled", true);
+        return function restore() {
+            $btn.html(original).prop('disabled', false);
+            $btn.attr("disabled", false);
+        };
+    }
     function validateEpisodes() {
         // Get the value from the episodes field
         var episodesValue = $("#episodes").val();
@@ -753,6 +766,7 @@
                     data: JSON.stringify(postingdata),
                     async: true,
                     error: function (xhr, status, error) {
+                        if (restoreButton) restoreButton(); // ✅ Restore on error
                         if (xhr.status == 403) {
                             alert("You don't have the permission to do this");
                         }
@@ -761,6 +775,7 @@
                         alert("Error saving data.")
                     },
                     success: function (response) {
+                        if (restoreButton) restoreButton(); // ✅ Restore on success
                         //$("#datastart").val(dtstartappo);
                         //$("#dataend").val(dtendappo);
                         $("#cover-spin").hide();
@@ -777,10 +792,14 @@
             $("#confirmOverlap").click(function () {
                 var dtstartappo = $("#datastart").val();
                 var dtendappo = $("#dataend").val();
+                var $btn = $("#save");
+                restoreButton = toggleBusy($btn, 'Saving...');
                 ContinueSave();
                 $("#cfmOverLap").modal('toggle');
             });
-            $("#save").click(function () {
+        $("#save").click(function () {
+            var $btn = $(this);
+            restoreButton = toggleBusy($btn, 'Saving...'); 
                 var ismix = '@ViewBag.IsMix';
                 var appostart = $("#datastart").val();
                 var appoend = $("#dataend").val();
@@ -805,7 +824,8 @@
                     details:[]
                 }
                 $("#msgtext").text('');
-                if (ismix == "True") {
+            if (ismix == "True") {
+                if (restoreButton) restoreButton(); // ✅ Restore before exit
                     if($("#DeliveryDate").val().length==0) {
                         alert('Set Delivery Date');
                         return false;
@@ -823,12 +843,19 @@
                 processdata: false, //True or False
                 async:false,
                 data: JSON.stringify(checkingdata),
-                error: function (xhr, status, error) {
+                     error: function (xhr, status, error) {
+                         restore();
                     if (xhr.status == 403) {
                         alert("You don't have the permission to do this");
                     }
 
-                },
+                     },
+                     error: function (xhr, status, error) {
+                         if (restoreButton) restoreButton(); // ✅ Restore on error
+                         if (xhr.status == 403) {
+                             alert("You don't have the permission to do this");
+                         }
+                     },
                 success: function (d) {
                     if (d && d == "Ok") {
                             var datateststart = $('#dt_st').val() + ' ' + $("#start_time").val();
@@ -853,6 +880,8 @@
                     }
                     else {
                         debugger;
+                        // ✅ Restore button when showing overlaps modal
+                        if (restoreButton) restoreButton();
                         var body = $("#cfmOverLap .modal-body").find("tbody");
                         $(body).html("");
                         _.each(d, function (t) {

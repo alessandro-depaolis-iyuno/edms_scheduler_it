@@ -348,6 +348,18 @@
     if (istransfer) {
         $(".ADR").hide();
     }
+    function toggleBusy($btn, text) {
+        // Set busy state and return restore function
+        if (!$btn || !$btn.length) return function () { };
+        var original = $btn.html();
+        $btn.html('<i class="fa fa-spinner fa-spin"></i> ' + text).prop('disabled', true);
+        $btn.attr("disabled", true);
+        return function restore() {
+            $btn.html(original).prop('disabled', false);
+            $btn.attr("disabled", false);
+        };
+    }
+    var restoreButton = null; // Store restore function in outer scope
     function validateEpisodes() {
         // Get the value from the episodes field
         var episodesValue = $("#episodes").val();
@@ -642,6 +654,7 @@
                 data: JSON.stringify(postingdata),
                 async:true,
                 error: function (xhr, status, error) {
+                    if (restoreButton) restoreButton(); // ✅ Restore on error
                     if (xhr.status == 403) {
                         alert("You don't have the permission to do this");
                     }
@@ -649,6 +662,7 @@
                     $("#cover-spin").hide();
                 },
                 success: function (response) {
+                    if (restoreButton) restoreButton();
                     $("#cover-spin").hide();
                     alert(response.message);
                     if (response.color == "Green") {
@@ -665,10 +679,15 @@
         $("#confirmOverlap").click(function () {
             var dtstartappo = $("#datastart").val();
             var dtendappo = $("#dataend").val();
+            var $btn = $("#save");
+            restoreButton = toggleBusy($btn, 'Saving...');
             ContinueSave();
             $("#cfmOverLap").modal('toggle');
         });
+       
         $("#save").click(function () {
+            var $btn = $(this);
+            restoreButton = toggleBusy($btn, 'Saving...');
             $("#messageresponse").hide();
             $("#messagecreateok").hide();
             $("#messagecreateko").hide();
@@ -705,8 +724,10 @@
                 dataType: "json", //Expected data format from server
                 processdata: false, //True or False
                 async:false,
-                data: JSON.stringify(checkingdata),
-                error: function (xhr, status, error) {
+                 data: JSON.stringify(checkingdata),
+
+                 error: function (xhr, status, error) {
+                     if (restoreButton) restoreButton(); // ✅ Restore on error
                     if (xhr.status == 403) {
                         alert("You don't have the permission to do this");
                     }
@@ -731,9 +752,11 @@
                         $("#datastart").val(st_dt);
                         $("#dataend").val(en_dt);
                         ContinueSave();
+                        
                     }
                     else {
                         debugger;
+                        if (restoreButton) restoreButton();
                         var body = $("#cfmOverLap .modal-body").find("tbody");
                         $(body).html("");
                         _.each(d, function (t) {

@@ -47,7 +47,7 @@ using EDMS_Scheduler.Web.Infrastructure;
 
 using EDMS_Scheduler.Web.Infrastructure.DataTableAjax;
 using System.Linq.Expressions;
-using GleamTech.Util;
+//using GleamTech.Util;
 using System.Windows.Media.Animation;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.DateTime;
 namespace EDMS_Scheduler.Web.Controllers
@@ -3148,7 +3148,8 @@ namespace EDMS_Scheduler.Web.Controllers
                         DateTime end = start.AddDays(days);
                         List<TimeLine> timelines = new List<TimeLine>();
                         timelines =
-                            uow.TimeLines.Include(x => x.Progetto).Where(x => x.StartDate >= start && x.EndDate <= end && (viewdeleted ? 1 == 1 : !x.Deleted) && (lablist.Count() > 0 ? lablist.Contains(x.idLaboratorio) : 1 == 1)).ToList();
+                            uow.TimeLines.Include(x => x.Progetto).AsNoTracking().Where(x => x.StartDate >= start && x.EndDate <= end && (viewdeleted ? 1 == 1 : !x.Deleted)
+                            && (lablist.Count() > 0 ? lablist.Contains(x.idLaboratorio) : 1 == 1)).ToList();
 
                         if (stdate != null)
                         {
