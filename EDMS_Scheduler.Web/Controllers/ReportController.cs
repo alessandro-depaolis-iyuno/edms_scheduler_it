@@ -643,7 +643,7 @@ namespace EDMS_Scheduler.Web.Controllers
             //    l.Descrizione,
             //    CONVERT(date, t.StartDate)";
             var env = ConfigurationSettings.AppSettings["UAT"].ToUpper() == "TRUE" ? "_STAGE" : "";
-            var query = @"SELECT 
+            var query = $@"SELECT 
     osch.Description as Office,
     s.Description AS Service,
     l.Descrizione AS Studio,
@@ -665,7 +665,6 @@ INNER JOIN EDMS_SCHEDULER{env}.dbo.Offices AS osch
     ON osch.IdOffice = l.IdOffice
 INNER JOIN EDMS_SCHEDULER{env}.dbo.Progetti AS p 
     ON p.idProgetto = t.idProgetto
-
 WHERE t.Deleted = 0 
     AND t.StartDate BETWEEN @startDate AND @endDate
     AND p.titolo NOT LIKE '%ferie%' 

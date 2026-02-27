@@ -98,12 +98,12 @@
             <br /><br />
             <div class="row col-md-12">
                 @Html.DropDownListFor(m => m.idClient, (SelectList)ViewBag.Committente, "-- Select Customer--", new Dictionary<string, object>
-                    {
-                        {"class", "form-control valid"},
-                        {"data-val-required", "Required"},
-                        {"data-val", "true"}
+                {
+                {"class", "form-control valid"},
+                {"data-val-required", "Required"},
+                {"data-val", "true"}
 
-                    })
+                })
                 @Html.ValidationMessageFor(model => model.idClient)
             </div>
             <br /><br />
@@ -131,9 +131,9 @@
                 </div>
                 <div class="form-group row col-md-12">
 
-                <div class="form-group row col-md-12">
+                    <div class="form-group row col-md-12">
 
-                </div>*@
+                    </div>*@
             <div class="row col-md-12">
 
                 <div class="btn btn-success" id="Create">Create</div>
@@ -269,7 +269,8 @@
 @Scripts.Render("~/bundles/datetime")
 <script src="~/Scripts/bootstrap.min.js"></script>
 
-@*<script src="~/Scripts/typeahead.mvc.model.js"></script>
+@*
+    <script src="~/Scripts/typeahead.mvc.model.js"></script>
     <script src="~/Scripts/typeahead.jquery.js"></script>*@
 <script src="~/Scripts/Bootstrap3-typeahead.js"></script>
 <script src="~/Scripts/bloodhound.js"></script>
@@ -282,881 +283,763 @@
 <script src="~/Scripts/DataTables_Full/JSZip-2.5.0/jszip.js"></script>
 <script src="~/Scripts/DataTables_Full/Buttons-1.6.5/js/buttons.bootstrap.js"></script>
 <script type="text/javascript">
-    debugger;
-    var selectedativities = [];
-    var shiftList = [];
-    var titlelist = [];
-    var paymentLinesTable;
-    var currentBCCode = null; // Store the current BC code
-var isPaymentTableInitialized = false;
-var isPaymentPanelOpen = false;
 
-// Destroy and clear payment lines table
-function clearPaymentLinesTable() {
-    if (paymentLinesTable) {
-        paymentLinesTable.destroy();
-        paymentLinesTable = null;
-    }
-    $('#paymentLinesTable tbody').empty();
-    isPaymentTableInitialized = false;
-}
-// Close payment panel
-function closePaymentPanel() {
-    if (isPaymentPanelOpen) {
-        $('#payment_area').collapse('hide');
-        isPaymentPanelOpen = false;
-    }
-}
-// Async function to initialize payment lines table
-async function initPaymentLinesTable(BCCODE) {
-    return new Promise(function(resolve, reject) {
-        // Show spinner
-        $("#paymentLinesSpinner").show();
+        var selectedativities = [];
+        var shiftList = [];
+        var titlelist = [];
+        var paymentLinesTable;
+        var currentBCCode = null; // Store the current BC code
+        var isPaymentTableInitialized = false;
+        var isPaymentPanelOpen = false;
 
-        // Destroy existing table if present
-        if (paymentLinesTable) {
-            paymentLinesTable.destroy();
+        // Destroy and clear payment lines table
+        function clearPaymentLinesTable() {
+            if (paymentLinesTable) {
+                paymentLinesTable.destroy();
+                paymentLinesTable = null;
+            }
+            $('#paymentLinesTable tbody').empty();
+            isPaymentTableInitialized = false;
         }
+        // Close payment panel
+        function closePaymentPanel() {
+            if (isPaymentPanelOpen) {
+                $('#payment_area').collapse('hide');
+                isPaymentPanelOpen = false;
+            }
+        }
+        // Handle payment lines panel toggle
+        $("#btnPaymentLines").click(function (e) {
+            e.preventDefault();
 
-        try {
-            paymentLinesTable = $('#paymentLinesTable').DataTable({
-                "processing": true,
-                "serverSide": true,
-                "ajax": {
-                    "url": '@Url.Action("GetPaymentLines", "Project")',
-                    "type": "POST",
-                    "data": function(d) {
-                        d.projectId = BCCODE,
-                        d.searchValue = d.search.value;
-                        d.sortColumn = d.columns[d.order[0].column].data;
-                        d.sortDirection = d.order[0].dir;
-                    },
-                    "error": function(xhr, error, thrown) {
-                        console.log('DataTables error:', error);
-                        $("#paymentLinesSpinner").hide();
-                        alert('Errore nel caricamento dei Payment Lines: ' + thrown);
-                        reject(error);
-                    },
-                    "dataSrc": function(json) {
-                        // Hide spinner when data is loaded
-                        $("#paymentLinesSpinner").hide();
-                        resolve();
-                        return json.data;
-                    }
-                },
-                "columns": [
-                    { "data": "Code", "orderable": true },
-                    { "data": "Description", "orderable": true },
-                    { "data": "CurrencyCode", "orderable": false },
-                    {
-                        "data": "Amount",
-                        "orderable": true,
-                        "className": "text-right"
-                    },
-                    {
-                        "data": "AmountLCY",
-                        "orderable": false,
-                        "className": "text-right"
-                    },
-                    { "data": "PaymentType", "orderable": false },
-                    {
-                        "data": "IsPosted",
-                        "orderable": false,
-                        "className": "text-center"
-                    },
-                    {
-                        "data": "PlanInvoiceDate",
-                        "orderable": true,
-                        "className": "text-center"
-                    },
-                    { "data": "TaskCode", "orderable": false },
-                    { "data": "CustomerNo", "orderable": false },
-                    {
-                        "data": "IsReadyToInvoice",
-                        "orderable": false,
-                        "className": "text-center"
-                    },
-                    { "data": "PoStatus", "orderable": false },
-                    {
-                        "data": "PlannedDeliveryDate",
-                        "orderable": false,
-                        "className": "text-center"
-                    },
-                    {
-                        "data": "UnitPrice",
-                        "orderable": false,
-                        "className": "text-right"
-                    },
-                    { "data": "Service", "orderable": false },
-                    { "data": "ProjectManager", "orderable": false },
-                    {
-                        "data": "CmComments",
-                        "orderable": false,
-                        "render": function(data, type, row) {
-                            if (data && data.length > 30) {
-                                return '<span title="' + data + '">' + data.substring(0, 30) + '...</span>';
-                            }
-                            return data;
-                        }
-                    }
-                ],
-                "pageLength": 10,
-                "lengthMenu": [[10, 25, 50, 100], [10, 25, 50, 100]],
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-                "responsive": true,
-                //"language": {
-                //    "processing": "Loading...",
-                //    "search": "Search:",
-                //    "lengthMenu": "",
-                //    "info": "",
-                //    "infoEmpty": "Mostra da 0 a 0 di 0 elementi",
-                //    "infoFiltered": "(form _MAX_ elements)",
-                //    "infoPostFix": "",
-                //    "loadingRecords": "Loading...",
-                //    "zeroRecords": "No data available",
-                //    "emptyTable": "No data available",
-                //    "paginate": {
-                //        "first": "Primo",
-                //        "previous": "Precedente",
-                //        "next": "Prossimo",
-                //        "last": "Ultimo"
-                //    }
-                //},
-                "dom": 'Bfrtip',
-                "buttons": [
-                    {
-                        extend: 'excel',
-                        text: 'Export Excel',
-                        className: 'btn btn-success btn-sm'
-                    },
-                    {
-                        extend: 'pdf',
-                        text: 'Export PDF',
-                        className: 'btn btn-danger btn-sm'
-                    }
-                ],
-                "initComplete": function(settings, json) {
-                    // Hide spinner when table is completely initialized
-                    $("#paymentLinesSpinner").hide();
-                    isPaymentTableInitialized = true;
+            // Check if we have a BC code
+            if (!currentBCCode) {
+                alert("Please select a project first");
+                return false;
+            }
+
+            // Toggle panel state
+            isPaymentPanelOpen = !isPaymentPanelOpen;
+
+            if (isPaymentPanelOpen) {
+                // Open panel
+                $('#payment_area').collapse('show');
+
+                if (!isPaymentTableInitialized) {
+                    // First time: initialize the table
+                    initPaymentLinesTable(currentBCCode).catch(function (error) {
+                        console.error("Error initializing payment lines table:", error);
+                    });
+                } else if (paymentLinesTable) {
+                    // Already initialized: just reload data
+                    paymentLinesTable.ajax.reload();
                 }
+            } else {
+                // Close panel
+                $('#payment_area').collapse('hide');
+            }
+
+            return false;
+        });
+        // Listen to collapse events to keep state in sync
+        $('#payment_area').on('shown.bs.collapse', function () {
+            isPaymentPanelOpen = true;
+        }).on('hidden.bs.collapse', function () {
+            isPaymentPanelOpen = false;
+        });
+        $.ajax({
+            url: '@Url.Action("GetShifts","Project")',
+            type: 'GET',
+
+            contentType: 'application/json; charset=utf-8',
+            success: function (data) {
+
+                shiftList = data;
+            },
+            error: function () {
+                alert("error");
+            }
+        });
+        $("#dateTimeLine").datepicker({ beforeShowDay: $.datepicker.noWeekends });
+        function toggleBusy($btn, text) {
+            // Set busy state and return restore function
+            if (!$btn || !$btn.length) return function () { };
+            var original = $btn.html();
+            $btn.html('<i class="fa fa-spinner fa-spin"></i> ' + text).prop('disabled', true);
+            $btn.attr("disabled", true);
+            return function restore() {
+                $btn.html(original).prop('disabled', false);
+                $btn.attr("disabled", false);
+            };
+        }
+        $(document).ready(function () {
+            $("#div_createproject").addClass('modal-fullscreen');
+            $("#Create").click(function () {
+                var $btn = $(this);
+                var restore = toggleBusy($btn, 'Saving...');
+                var $form = $('#frm');//$(this).parents('form');
+                //$form.validate();
+                //if (!$form.valid()) {
+                //    return false;
+                //}
+                var prjacts = [];
+                var timelines = [];
+                //$('#activitiesTable tr:has(input)').each(function () {
+                //    var row = this;
+                //    var values = "";
+                //    var prjact = {
+                //        idActivity: 0,
+                //        NumberOfActivities: 0,
+                //        UnitCost: 0
+                //    };
+                //    $('input', this).each(function () {
+                //        prjact.idActivity = $(this).attr('id').split('_')[1];
+                //        if ($(this).attr('id').indexOf('number') >= 0) {
+                //            prjact.NumberOfActivities = $(this).val();
+                //        }
+                //        if ($(this).attr('id').indexOf('cost') >= 0) {
+                //            prjact.UnitCost = $(this).val();
+                //        }
+                //    });
+                //    prjacts.push(prjact);
+
+
+                //});
+                //$('#timelinesTable tr:has(input)').each(function () {
+                //    var row = this;
+                //    var values = "";
+                //    var prjTimeline = {
+                //        idTimeLine: 0,
+                //        StartDate: 0,
+                //        EndDate: 0,
+                //        idStato: 1,
+                //        idLaboratorio: 0,
+                //        idRisorsa: 0,
+                //        Continuous: false,
+
+                //    };
+                //    $('input', this).each(function () {
+                //        var orario = 0;
+                //        prjTimeline.idActivity = $(this).attr('id').split('_')[1];
+                //        if ($(this).attr('id').indexOf('idLaboratorio') >= 0) {
+                //            prjTimeline.idLaboratorio = $(this).val();
+                //        }
+                //        if ($(this).attr('id').indexOf('idrisorsa') >= 0) {
+                //            prjTimeline.idRisorsa = $(this).val();
+                //        }
+
+
+                //        if ($(this).attr('id').indexOf('datenumber') >= 0) {
+                //            var shift = $("#shift_" + $(this)[0].id.split('_')[1]).val();
+                //            var ora = _.findWhere(shiftList, { idTurno: parseInt(shift) });
+                //            prjTimeline.StartDate = new Date($(this).val().split("/")[2], $(this).val().split("/")[1] - 1, $(this).val().split("/")[0], ora.Start.Hours, ora.Start.Minutes, ora.Start.Seconds);
+                //            prjTimeline.EndDate = new Date($(this).val().split("/")[2], $(this).val().split("/")[1] - 1, $(this).val().split("/")[0], ora.Stop.Hours, ora.Stop.Minutes, ora.Stop.Seconds);
+
+
+
+                //        }
+
+
+                //    });
+                //    timelines.push(prjTimeline);
+
+
+                //});
+
+                // Collect selected payment lines from DataTable
+                var selectedPaymentLines = [];
+                if (paymentLinesTable) {
+                    var selectedData = paymentLinesTable.rows({ selected: true }).data();
+                    for (var i = 0; i < selectedData.length; i++) {
+                        var row = selectedData[i];
+                        selectedPaymentLines.push({
+                            NavisionCode: row.Code || "",
+                            Description: row.Description || "",
+                            Amount: parseFloat(String(row.Amount || "0").replace(/,/g, "")) || 0,
+                            PaymentType: row.PaymentType || "",
+                            Posted: row.IsPosted === "Yes",
+                            ReadyToInvoice: row.IsReadyToInvoice === "Yes",
+                            Customer: row.CustomerNo || "",
+                            ProjectManager: row.ProjectManager || "",
+                            Status: row.PoStatus || "",
+                            Reference: row.TaskCode || "",
+                            Supplier: row.Service || ""
+                        });
+                    }
+                }
+
+                var jsonPrj = {
+                    Progetto: $("#Progetto").val(),
+                    idClient: $('#idClient').val(),
+                    Titolo: $("#Titolo").val(),
+                    WO_Number: $('#WO_Number').val(),
+                    Director: $('#Director').val(),
+                    IsActive: true,
+                    ProjectActivities: [],
+                    Timelines: [],
+                    //ProjectActivities: prjacts,
+                    //  Timelines: timelines,
+                    PaymentLineCode: $("#PaymentLineCode").val(),
+                    DisplayName: $("#DisplayName").val(),
+                    Paymentlines: selectedPaymentLines
+                };
+
+                $.ajax({
+                    type: "POST",
+                    url: $form.attr('action'),
+                    data: JSON.stringify(jsonPrj),// $form.serialize(),
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    error: function (xhr, status, error) {
+                        restore();
+                        alert("Error saving project: " + error);
+                        $("#messageresponse").css("color", "red");
+                        $("#messageresponse").html("An error occurred while saving the project.");
+                    },
+                    success: function (response) {
+                        debugger;
+                        restore();
+                        $("#messageresponse").html("");
+                        if (response.length == 1) {
+                            $("#messageresponse").css("color", response[0].color);
+                            $("#messageresponse").html(response[0].message);
+                        }
+                        else {
+                            $("#messageresponse").css("color", response[0].color);
+                            _.each(response, function (item) {
+                                $('<div>' + item.message + '</div>').appendTo($("#messageresponse"));
+                            });
+
+
+                        }
+
+                    }
+                });
+
+                return false;
             });
-
-            $('#paymentLinesTable').show();
-        } catch(error) {
-            $("#paymentLinesSpinner").hide();
-            reject(error);
-        }
-    });
-}
-// Handle payment lines panel toggle
-$("#btnPaymentLines").click(function (e) {
-    e.preventDefault();
-
-    // Check if we have a BC code
-    if (!currentBCCode) {
-        alert("Please select a project first");
-        return false;
-    }
-
-    // Toggle panel state
-    isPaymentPanelOpen = !isPaymentPanelOpen;
-
-    if (isPaymentPanelOpen) {
-        // Open panel
-        $('#payment_area').collapse('show');
-
-        // Initialize table if not already initialized
-        if (!isPaymentTableInitialized) {
-            initPaymentLinesTable(currentBCCode).catch(function (error) {
-                console.error("Error initializing payment lines table:", error);
+            $("#quickplanning").click(function () {
+                $("#tbl_planning").show();
+                return false;
             });
-        }
-    } else {
-        // Close panel
-        $('#payment_area').collapse('hide');
-    }
+        });
 
-    return false;
-});
-// Listen to collapse events to keep state in sync
-$('#payment_area').on('shown.bs.collapse', function () {
-    isPaymentPanelOpen = true;
-}).on('hidden.bs.collapse', function () {
-    isPaymentPanelOpen = false;
-});
-    $.ajax({
-        url: '@Url.Action("GetShifts","Project")',
-        type: 'GET',
-
-        contentType: 'application/json; charset=utf-8',
-        success: function (data) {
-
-            shiftList = data;
-        },
-        error: function () {
-            alert("error");
-        }
-    });
-    $("#dateTimeLine").datepicker({ beforeShowDay: $.datepicker.noWeekends });
-    function toggleBusy($btn, text) {
-        // Set busy state and return restore function
-        if (!$btn || !$btn.length) return function () { };
-        var original = $btn.html();
-        $btn.html('<i class="fa fa-spinner fa-spin"></i> ' + text).prop('disabled', true);
-        $btn.attr("disabled", true);
-        return function restore() {
-            $btn.html(original).prop('disabled', false);
-            $btn.attr("disabled", false);
-        };
-    }
-    $(document).ready(function () {
-        $("#div_createproject").addClass('modal-fullscreen');
-        $("#Create").click(function () {
-            var $btn = $(this);
-            var restore = toggleBusy($btn, 'Saving...');
-            var $form = $('#frm');//$(this).parents('form');
-            //$form.validate();
-            //if (!$form.valid()) {
+        $("#addtimeline").click(function () {
+            if ($("#idLaboratorio option:selected").val().length == 0) {
+                alert("Select Dubbing Room");
+                return false;
+            }
+            if ($("#idRisorsa option:selected").val().length == 0) {
+                alert("Select Sound Engineer");
+                return false;
+            }
+            if ($("#Shifts option:selected").val().length == 0) {
+                alert("Select Shift");
+                return false;
+            }
+            if ($("#dateTimeLine").val().length == 0) {
+                alert("Select Date");
+                return false;
+            }
+            //if ($('#Activities').val().length == 0) {
+            //    alert("Select activity");
             //    return false;
             //}
+            //if (_.contains(selectedativities, $('#Activities').val())) {
+            //    alert("Activity already selected");
+            //    return false;
+            //}
+
+            //selectedativities.push($('#Activities').val());
+
+            var activs = $('#planning_area');
+            if ($('#timelinesTable').length == 0) {
+                var mytable = $('<table style="width:100%" class="table table-striped grid-table" ></table>').attr({ id: "timelinesTable" }).appendTo(activs);
+                var rowl = $('<tr class=""></tr>').appendTo(mytable);
+                var row = $('<tr class="grid-row "></tr>').appendTo(mytable);
+                //header
+                var tdl = $('<th class="grid-header">Dubbing Room</th>').appendTo(rowl);
+                var tdl0 = $('<th class="grid-header">Sound Engineer</th>').appendTo(rowl);
+                var tdl1 = $('<th class="grid-header"><b>Date</b></th>').appendTo(rowl);
+                var tdl2 = $('<th align="center" class="grid-header"><b>Shift</b></th>').appendTo(rowl);
+                //riga
+                //     var tda = $('<td style="width:50px;">' + $("#idRisorsa option:selected").text() + '</td>').appendTo(row);
+                var tdL = $('<td align="left" style="min-width:50px;">' + $("#idLaboratorio option:selected").text() + '<input type="hidden" value="' + $("#idLaboratorio option:selected").val() + '" id="idLaboratorio_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+                var tda = $('<td align="left" style="min-width:50px;">' + $("#idRisorsa option:selected").text() + '<input type="hidden" value="' + $("#idRisorsa option:selected").val() + '" id="idrisorsa_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+                var td = $('<td align="center" style="width:50px;">' + $("#dateTimeLine").val() + '</td>').appendTo(row);
+                // var numberof = $('<input style="width:50px;" type="text" id="dateTimeLine_1" value="' + $("dateTimeLine").val() + '">').appendTo(td);
+                var numberof = $('<input style="width:50px;" type="hidden" id="datenumber_' + $('#timelinesTable').length + 1 + '"  value="' + $("#dateTimeLine").val() + '">').appendTo(td);
+                var td1 = $('<td  align="center" style="width:100px;">' + $("#Shifts option:selected").text() + '</td>').appendTo(row);
+                var costof = $('<input style="width:100px;" type="hidden" id="shift_' + $('#timelinesTable').length + 1 + '" value="' + $("#Shifts option:selected").val() + '">').appendTo(td1);
+                //$('select option:contains("Select")').prop('selected', true);
+                //$("#dateTimeLine").val("");
+            } else {
+                var mytable = $("#timelinesTable");
+
+                var row = $('<tr class="grid-row "></tr>').appendTo(mytable);
+                var tdL = $('<td class="grid-cell" align="left" style="min-width:50px;">' + $("#idLaboratorio option:selected").text() + '<input type="hidden" value="' + $("#idLaboratorio option:selected").val() + '" id="idLaboratorio_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+                var tda = $('<td class="grid-cell" align="left" style="min-width:50px;">' + $("#idRisorsa option:selected").text() + '<input type="hidden" value="' + $("#idRisorsa option:selected").val() + '" id="idrisorsa_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
+                var td = $('<td class="grid-cell"  align="center"style="width:50px;">' + $("#dateTimeLine").val() + '</td>').appendTo(row);
+                var numberof = $('<input style="width:50px;" type="hidden" id="datenumber_' + $('#timelinesTable').length + 1 + '"  value="' + $("#dateTimeLine").val() + '">').appendTo(td);
+                var td1 = $('<td class="grid-cell" align="center" style="width:100px;">' + $("#Shifts option:selected").text() + '</td>').appendTo(row);
+                var costof = $('<input style="width:100px;" type="hidden" id="shift_' + $('#timelinesTable').length + 1 + '" value="' + $("#Shifts option:selected").val() + '">').appendTo(td1);
+                //$('select option:contains("Select")').prop('selected', true);
+                //$("#dateTimeLine").val("");
+            }
+
+
+
+
+
+        });
+        function deleterow(id) {
+
+            $("#row_activity_" + id).remove();
+            totalcost();
+        }
+        function totalcost() {
             var prjacts = [];
-            var timelines = [];
-            //$('#activitiesTable tr:has(input)').each(function () {
-            //    var row = this;
-            //    var values = "";
-            //    var prjact = {
-            //        idActivity: 0,
-            //        NumberOfActivities: 0,
-            //        UnitCost: 0
-            //    };
-            //    $('input', this).each(function () {
-            //        prjact.idActivity = $(this).attr('id').split('_')[1];
-            //        if ($(this).attr('id').indexOf('number') >= 0) {
-            //            prjact.NumberOfActivities = $(this).val();
-            //        }
-            //        if ($(this).attr('id').indexOf('cost') >= 0) {
-            //            prjact.UnitCost = $(this).val();
-            //        }
-            //    });
-            //    prjacts.push(prjact);
-
-
-            //});
-            //$('#timelinesTable tr:has(input)').each(function () {
-            //    var row = this;
-            //    var values = "";
-            //    var prjTimeline = {
-            //        idTimeLine: 0,
-            //        StartDate: 0,
-            //        EndDate: 0,
-            //        idStato: 1,
-            //        idLaboratorio: 0,
-            //        idRisorsa: 0,
-            //        Continuous: false,
-
-            //    };
-            //    $('input', this).each(function () {
-            //        var orario = 0;
-            //        prjTimeline.idActivity = $(this).attr('id').split('_')[1];
-            //        if ($(this).attr('id').indexOf('idLaboratorio') >= 0) {
-            //            prjTimeline.idLaboratorio = $(this).val();
-            //        }
-            //        if ($(this).attr('id').indexOf('idrisorsa') >= 0) {
-            //            prjTimeline.idRisorsa = $(this).val();
-            //        }
-
-
-            //        if ($(this).attr('id').indexOf('datenumber') >= 0) {
-            //            var shift = $("#shift_" + $(this)[0].id.split('_')[1]).val();
-            //            var ora = _.findWhere(shiftList, { idTurno: parseInt(shift) });
-            //            prjTimeline.StartDate = new Date($(this).val().split("/")[2], $(this).val().split("/")[1] - 1, $(this).val().split("/")[0], ora.Start.Hours, ora.Start.Minutes, ora.Start.Seconds);
-            //            prjTimeline.EndDate = new Date($(this).val().split("/")[2], $(this).val().split("/")[1] - 1, $(this).val().split("/")[0], ora.Stop.Hours, ora.Stop.Minutes, ora.Stop.Seconds);
-
-
-
-            //        }
-
-
-            //    });
-            //    timelines.push(prjTimeline);
-
-
-            //});
-            var jsonPrj = {
-                Progetto: $("#Progetto").val(),
-                idClient: $('#idClient').val(),
-                Titolo: $("#Titolo").val(),
-                WO_Number: $('#WO_Number').val(),
-                Director: $('#Director').val(),
-                IsActive: true,
-                ProjectActivities: [],
-                Timelines:[],
-                //ProjectActivities: prjacts,
-              //  Timelines: timelines,
-                PaymentLineCode: $("#PaymentLineCode").val(),
-                DisplayName:$("#DisplayName").val()
-            };
-            debugger;
-            $.ajax({
-                type: "POST",
-                url: $form.attr('action'),
-                data: JSON.stringify(jsonPrj),// $form.serialize(),
-                contentType: "application/json; charset=utf-8",
-                dataType: "json",
-                error: function (xhr, status, error) {
-                    restore();
-                    alert("error");
-                    $("#messageresponse").css("color", response.color);
-                    $("#messageresponse").html(response.message);
-                },
-                success: function (response) {
-                    debugger;
-                    restore();
-                    $("#messageresponse").html("");
-                    if (response.length == 1) {
-                        $("#messageresponse").css("color", response[0].color);
-                        $("#messageresponse").html(response[0].message);
+            var grandtotal = 0;
+            $('#activitiesTable tr:has(input)').each(function () {
+                var row = this;
+                var values = "";
+                var prjact = {
+                    idActivity: 0,
+                    NumberOfActivities: 0,
+                    UnitCost: 0
+                };
+                $('input', this).each(function () {
+                    prjact.idActivity = $(this).attr('id').split('_')[1];
+                    if ($(this).attr('id').indexOf('number') >= 0) {
+                        prjact.NumberOfActivities = $(this).val();
                     }
-                    else {
-                        $("#messageresponse").css("color", response[0].color);
-                        _.each(response, function (item) {
-                            $('<div>' + item.message + '</div>').appendTo($("#messageresponse"));
-                        });
-
-
+                    if ($(this).attr('id').indexOf('cost') >= 0) {
+                        prjact.UnitCost = $(this).val();
                     }
 
-                }
+                });
+                prjacts.push(prjact);
+
+
             });
 
-            return false;
-        });
-        $("#quickplanning").click(function () {
-            $("#tbl_planning").show();
-            return false;
-        });
-    });
-
-    $("#addtimeline").click(function () {
-        if ($("#idLaboratorio option:selected").val().length == 0) {
-            alert("Select Dubbing Room");
-            return false;
-        }
-        if ($("#idRisorsa option:selected").val().length == 0) {
-            alert("Select Sound Engineer");
-            return false;
-        }
-        if ($("#Shifts option:selected").val().length == 0) {
-            alert("Select Shift");
-            return false;
-        }
-        if ($("#dateTimeLine").val().length == 0) {
-            alert("Select Date");
-            return false;
-        }
-        //if ($('#Activities').val().length == 0) {
-        //    alert("Select activity");
-        //    return false;
-        //}
-        //if (_.contains(selectedativities, $('#Activities').val())) {
-        //    alert("Activity already selected");
-        //    return false;
-        //}
-
-        //selectedativities.push($('#Activities').val());
-
-        var activs = $('#planning_area');
-        if ($('#timelinesTable').length == 0) {
-            var mytable = $('<table style="width:100%" class="table table-striped grid-table" ></table>').attr({ id: "timelinesTable" }).appendTo(activs);
-            var rowl = $('<tr class=""></tr>').appendTo(mytable);
-            var row = $('<tr class="grid-row "></tr>').appendTo(mytable);
-            //header
-            var tdl = $('<th class="grid-header">Dubbing Room</th>').appendTo(rowl);
-            var tdl0 = $('<th class="grid-header">Sound Engineer</th>').appendTo(rowl);
-            var tdl1 = $('<th class="grid-header"><b>Date</b></th>').appendTo(rowl);
-            var tdl2 = $('<th align="center" class="grid-header"><b>Shift</b></th>').appendTo(rowl);
-            //riga
-            //     var tda = $('<td style="width:50px;">' + $("#idRisorsa option:selected").text() + '</td>').appendTo(row);
-            var tdL = $('<td align="left" style="min-width:50px;">' + $("#idLaboratorio option:selected").text() + '<input type="hidden" value="' + $("#idLaboratorio option:selected").val() + '" id="idLaboratorio_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
-            var tda = $('<td align="left" style="min-width:50px;">' + $("#idRisorsa option:selected").text() + '<input type="hidden" value="' + $("#idRisorsa option:selected").val() + '" id="idrisorsa_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
-            var td = $('<td align="center" style="width:50px;">' + $("#dateTimeLine").val() + '</td>').appendTo(row);
-            // var numberof = $('<input style="width:50px;" type="text" id="dateTimeLine_1" value="' + $("dateTimeLine").val() + '">').appendTo(td);
-            var numberof = $('<input style="width:50px;" type="hidden" id="datenumber_' + $('#timelinesTable').length + 1 + '"  value="' + $("#dateTimeLine").val() + '">').appendTo(td);
-            var td1 = $('<td  align="center" style="width:100px;">' + $("#Shifts option:selected").text() + '</td>').appendTo(row);
-            var costof = $('<input style="width:100px;" type="hidden" id="shift_' + $('#timelinesTable').length + 1 + '" value="' + $("#Shifts option:selected").val() + '">').appendTo(td1);
-            //$('select option:contains("Select")').prop('selected', true);
-            //$("#dateTimeLine").val("");
-        } else {
-            var mytable = $("#timelinesTable");
-
-            var row = $('<tr class="grid-row "></tr>').appendTo(mytable);
-            var tdL = $('<td class="grid-cell" align="left" style="min-width:50px;">' + $("#idLaboratorio option:selected").text() + '<input type="hidden" value="' + $("#idLaboratorio option:selected").val() + '" id="idLaboratorio_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
-            var tda = $('<td class="grid-cell" align="left" style="min-width:50px;">' + $("#idRisorsa option:selected").text() + '<input type="hidden" value="' + $("#idRisorsa option:selected").val() + '" id="idrisorsa_' + $('#timelinesTable').length + 1 + '"/></td>').appendTo(row);
-            var td = $('<td class="grid-cell"  align="center"style="width:50px;">' + $("#dateTimeLine").val() + '</td>').appendTo(row);
-            var numberof = $('<input style="width:50px;" type="hidden" id="datenumber_' + $('#timelinesTable').length + 1 + '"  value="' + $("#dateTimeLine").val() + '">').appendTo(td);
-            var td1 = $('<td class="grid-cell" align="center" style="width:100px;">' + $("#Shifts option:selected").text() + '</td>').appendTo(row);
-            var costof = $('<input style="width:100px;" type="hidden" id="shift_' + $('#timelinesTable').length + 1 + '" value="' + $("#Shifts option:selected").val() + '">').appendTo(td1);
-            //$('select option:contains("Select")').prop('selected', true);
-            //$("#dateTimeLine").val("");
-        }
-
-
-
-
-
-    });
-    function deleterow(id) {
-
-        $("#row_activity_" + id).remove();
-        totalcost();
-    }
-    function totalcost() {
-        var prjacts = [];
-        var grandtotal = 0;
-        $('#activitiesTable tr:has(input)').each(function () {
-            var row = this;
-            var values = "";
-            var prjact = {
-                idActivity: 0,
-                NumberOfActivities: 0,
-                UnitCost: 0
-            };
-            $('input', this).each(function () {
-                prjact.idActivity = $(this).attr('id').split('_')[1];
-                if ($(this).attr('id').indexOf('number') >= 0) {
-                    prjact.NumberOfActivities = $(this).val();
-                }
-                if ($(this).attr('id').indexOf('cost') >= 0) {
-                    prjact.UnitCost = $(this).val();
-                }
-
+            _.each(prjacts, function (item) {
+                grandtotal += (item.NumberOfActivities * item.UnitCost);
             });
-            prjacts.push(prjact);
+            if (prjacts.length === 0) {
+                //$('#activitiesTable tr:has(input)').each(function(item) {
+                //    $(item).remove;
+                //});
+                selectedativities = [];
+            }
+            $("#lbl_totalcost").html(grandtotal + " €");
+            if (grandtotal > 0) {
+                $("#div_totalcost").show();
+            } else {
+                $("#div_totalcost").hide();
+            }
+
+        }
+        $("#new_activity").click(function () {
+            if ($('#Activities').val().length == 0) {
+                alert("Select activity");
+                return false;
+            }
+            if (_.contains(selectedativities, $('#Activities').val())) {
+                alert("Activity already selected");
+                return false;
+            }
+
+            selectedativities.push($('#Activities').val());
+
+            var activs = $('#activities_area');
+            if ($('#activitiesTable').length == 0) {
+
+                var mytable = $('<table class="table table-striped grid-table" style="width:100%"></table>').attr({ id: "activitiesTable" }).appendTo(activs);
+                var rowl = $('<tr  class="grid-header"></tr>').appendTo(mytable);
+                var row = $('<tr id="row_activity_' + $('#Activities').val() + '"></tr>').appendTo(mytable);
+                var tdl0 = $('<td  style="width:90px;"></td>').appendTo(rowl);
+                var tdl1 = $('<td style="width:50px;"><b>Shift</b></td>').appendTo(rowl);
+                var tdl2 = $('<td style="width:100px;"><b>Price</b></td>').appendTo(rowl);
+                var tda = $('<td style="width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
+                var td = $('<td style="width:50px;"></td>').appendTo(row);
+                var numberof = $('<input style="width:50px;" onkeyup="totalcost()" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
+                var td1 = $('<td style="width:100px;"></td>').appendTo(row);
+                var costof = $('<input style="width:100px;" onkeyup="totalcost()" type="text" id="cost_' + $('#Activities').val() + '">&nbsp;<a onclick="deleterow(' + $('#Activities').val() + ')" class="btn btn-danger" href="#"><span class="glyphicon glyphicon-erase"></span>&nbsp;Delete</a>').appendTo(td1);
+            } else {
+                var mytable = $("#activitiesTable");
+
+                var row = $('<tr id="row_activity_' + $('#Activities').val() + '"></tr>').appendTo(mytable);
+                var tda = $('<td style="min-width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
+
+                var td = $('<td style="width:50px;"></td>').appendTo(row);
+                var numberof = $('<input style="width:50px;" onkeyup="totalcost()" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
+                var td1 = $('<td style="width:100px;"></td>').appendTo(row);
+                var costof = $('<input style="width:100px;" onkeyup="totalcost()" type="text" id="cost_' + $('#Activities').val() + '">&nbsp;<a onclick="deleterow(' + $('#Activities').val() + ')" class="btn btn-danger" href="#"><span class="glyphicon glyphicon-erase"></span>&nbsp;Delete</a>').appendTo(td1);
+            }
+
+
+
+
 
 
         });
 
-        _.each(prjacts, function (item) {
-            grandtotal += (item.NumberOfActivities * item.UnitCost);
+        //VAV-BC Connection
+        $('body').on("mouseover", "ul.typeahead.dropdown-menu > li", function () {
+
+            if ($(this).find('table').length > 0) {
+                return false;
+            }
+            var $that = $(this);
+            var obj = _.findWhere(titlelist, { no: $($that).find('strong').html() });
+            var im = obj == undefined ? _.findWhere(titlelist, { no: $($that).find('a').html().replace("<strong>", "").replace("</strong>", "").split(")")[0].replace("(", "") }) : obj;
+            console.log(im);
+            if (im != undefined) {
+                var item = JSON.stringify(im).replaceAll('"', "");
+                item = item.replaceAll(",", "\n");
+                item = item.replaceAll("{", "");
+                item = item.replaceAll("}", "");
+                //JSON.stringify(item).replace(/\"/,"").replace("{","").replace("}","").replace(/,/,"\n")
+                $(this).attr("data-toggle", "tooltip");
+                $(this).attr("data-placement", "top");
+                $(this).attr("title", item);
+            }
+
+
         });
-        if (prjacts.length === 0) {
-            //$('#activitiesTable tr:has(input)').each(function(item) {
-            //    $(item).remove;
-            //});
-            selectedativities = [];
-        }
-        $("#lbl_totalcost").html(grandtotal + " €");
-        if (grandtotal > 0) {
-            $("#div_totalcost").show();
-        } else {
-            $("#div_totalcost").hide();
-        }
+        // Async function to initialize payment lines table
+        async function initPaymentLinesTable(BCCODE) {
+            return new Promise(function (resolve, reject) {
+                // Show spinner
+                $("#paymentLinesSpinner").show();
 
-    }
-    $("#new_activity").click(function () {
-        if ($('#Activities').val().length == 0) {
-            alert("Select activity");
-            return false;
-        }
-        if (_.contains(selectedativities, $('#Activities').val())) {
-            alert("Activity already selected");
-            return false;
-        }
+                // Destroy existing table if present
+                if (paymentLinesTable) {
+                    paymentLinesTable.destroy();
+                }
 
-        selectedativities.push($('#Activities').val());
-
-        var activs = $('#activities_area');
-        if ($('#activitiesTable').length == 0) {
-
-            var mytable = $('<table class="table table-striped grid-table" style="width:100%"></table>').attr({ id: "activitiesTable" }).appendTo(activs);
-            var rowl = $('<tr  class="grid-header"></tr>').appendTo(mytable);
-            var row = $('<tr id="row_activity_' + $('#Activities').val() + '"></tr>').appendTo(mytable);
-            var tdl0 = $('<td  style="width:90px;"></td>').appendTo(rowl);
-            var tdl1 = $('<td style="width:50px;"><b>Shift</b></td>').appendTo(rowl);
-            var tdl2 = $('<td style="width:100px;"><b>Price</b></td>').appendTo(rowl);
-            var tda = $('<td style="width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
-            var td = $('<td style="width:50px;"></td>').appendTo(row);
-            var numberof = $('<input style="width:50px;" onkeyup="totalcost()" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
-            var td1 = $('<td style="width:100px;"></td>').appendTo(row);
-            var costof = $('<input style="width:100px;" onkeyup="totalcost()" type="text" id="cost_' + $('#Activities').val() + '">&nbsp;<a onclick="deleterow(' + $('#Activities').val() + ')" class="btn btn-danger" href="#"><span class="glyphicon glyphicon-erase"></span>&nbsp;Delete</a>').appendTo(td1);
-        } else {
-            var mytable = $("#activitiesTable");
-
-            var row = $('<tr id="row_activity_' + $('#Activities').val() + '"></tr>').appendTo(mytable);
-            var tda = $('<td style="min-width:50px;">' + $("#Activities option:selected").text() + '</td>').appendTo(row);
-
-            var td = $('<td style="width:50px;"></td>').appendTo(row);
-            var numberof = $('<input style="width:50px;" onkeyup="totalcost()" type="text" id="number_' + $('#Activities').val() + '">').appendTo(td);
-            var td1 = $('<td style="width:100px;"></td>').appendTo(row);
-            var costof = $('<input style="width:100px;" onkeyup="totalcost()" type="text" id="cost_' + $('#Activities').val() + '">&nbsp;<a onclick="deleterow(' + $('#Activities').val() + ')" class="btn btn-danger" href="#"><span class="glyphicon glyphicon-erase"></span>&nbsp;Delete</a>').appendTo(td1);
-        }
-
-
-
-
-
-
-    });
-
-    //VAV-BC Connection
-    $('body').on("mouseover", "ul.typeahead.dropdown-menu > li", function () {
-
-        if ($(this).find('table').length > 0) {
-            return false;
-        }
-        var $that = $(this);
-        var obj = _.findWhere(titlelist, { no: $($that).find('strong').html() });
-        var im = obj == undefined ? _.findWhere(titlelist, { no: $($that).find('a').html().replace("<strong>", "").replace("</strong>", "").split(")")[0].replace("(", "") }) : obj;
-        console.log(im);
-        if (im != undefined) {
-            var item = JSON.stringify(im).replaceAll('"', "");
-            item = item.replaceAll(",", "\n");
-            item = item.replaceAll("{", "");
-            item = item.replaceAll("}", "");
-            //JSON.stringify(item).replace(/\"/,"").replace("{","").replace("}","").replace(/,/,"\n")
-            $(this).attr("data-toggle", "tooltip");
-            $(this).attr("data-placement", "top");
-            $(this).attr("title", item);
-        }
-
-
-    });
-   // Async function to initialize payment lines table
-async function initPaymentLinesTable(BCCODE) {
-    return new Promise(function(resolve, reject) {
-        // Show spinner
-        $("#paymentLinesSpinner").show();
-
-        // Destroy existing table if present
-        if (paymentLinesTable) {
-            paymentLinesTable.destroy();
-        }
-
-        try {
-            paymentLinesTable = $('#paymentLinesTable').DataTable({
-                "processing": true,
-                "serverSide": true,
-                "ajax": {
-                    "url": '@Url.Action("GetPaymentLines", "Project")',
-                    "type": "POST",
-                    "data": function(d) {
-                        d.BCCODE = BCCODE;
-                        d.searchValue = d.search.value;
-                        d.sortColumn = d.columns[d.order[0].column].data;
-                        d.sortDirection = d.order[0].dir;
-                    },
-                    "error": function(xhr, error, thrown) {
-                        console.log('DataTables error:', error);
-                        $("#paymentLinesSpinner").hide();
-                        alert('Errore nel caricamento dei Payment Lines: ' + thrown);
-                        reject(error);
-                    },
-                    "dataSrc": function(json) {
-                        // Hide spinner when data is loaded
-                        $("#paymentLinesSpinner").hide();
-                        resolve();
-                        return json.data;
-                    }
-                },
-                "columns": [
-                    { "data": "Code", "orderable": true },
-                    { "data": "Description", "orderable": true },
-                    { "data": "CurrencyCode", "orderable": false },
-                    {
-                        "data": "Amount",
-                        "orderable": true,
-                        "className": "text-right"
-                    },
-                    {
-                        "data": "AmountLCY",
-                        "orderable": false,
-                        "className": "text-right"
-                    },
-                    { "data": "PaymentType", "orderable": false },
-                    {
-                        "data": "IsPosted",
-                        "orderable": false,
-                        "className": "text-center"
-                    },
-                    {
-                        "data": "PlanInvoiceDate",
-                        "orderable": true,
-                        "className": "text-center"
-                    },
-                    { "data": "TaskCode", "orderable": false },
-                    { "data": "CustomerNo", "orderable": false },
-                    {
-                        "data": "IsReadyToInvoice",
-                        "orderable": false,
-                        "className": "text-center"
-                    },
-                    { "data": "PoStatus", "orderable": false },
-                    {
-                        "data": "PlannedDeliveryDate",
-                        "orderable": false,
-                        "className": "text-center"
-                    },
-                    {
-                        "data": "UnitPrice",
-                        "orderable": false,
-                        "className": "text-right"
-                    },
-                    { "data": "Service", "orderable": false },
-                    { "data": "ProjectManager", "orderable": false },
-                    {
-                        "data": "CmComments",
-                        "orderable": false,
-                        "render": function(data, type, row) {
-                            if (data && data.length > 30) {
-                                return '<span title="' + data + '">' + data.substring(0, 30) + '...</span>';
+                try {
+                    paymentLinesTable = $('#paymentLinesTable').DataTable({
+                        "processing": true,
+                        "serverSide": true,
+                        "ajax": {
+                            "url": '@Url.Action("GetPaymentLines", "Project")',
+                            "type": "POST",
+                            "data": function (d) {
+                                d.BCCODE = BCCODE;
+                                d.searchValue = d.search.value;
+                                d.sortColumn = d.columns[d.order[0].column].data;
+                                d.sortDirection = d.order[0].dir;
+                            },
+                            "error": function (xhr, error, thrown) {
+                                console.log('DataTables error:', error);
+                                $("#paymentLinesSpinner").hide();
+                                alert('Errore nel caricamento dei Payment Lines: ' + thrown);
+                                reject(error);
+                            },
+                            "dataSrc": function (json) {
+                                // Hide spinner when data is loaded
+                                $("#paymentLinesSpinner").hide();
+                                resolve();
+                                return json.data;
                             }
-                            return data;
-                        }
-                    }
-                ],
-                // Disable pagination
-                "paging": false,
-
-                // Enable vertical scrolling
-                "scrollY": "400px",
-                "scrollCollapse": true,
-
-                // Enable horizontal scrolling for responsive design
-                "scrollX": true,
-
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-
-                // Enable row selection
-                "select": {
-                    style: 'multi', // Can select multiple rows (use 'single' for single selection)
-                    selector: 'td:not(:last-child)' // Allow selection on all cells except last column
-                },
-
-                "language": {
-                    "processing": "Caricamento...",
-                    "search": "Cerca:",
-                    "info": "Mostra da _START_ a _END_ di _TOTAL_ elementi",
-                    "infoEmpty": "Mostra da 0 a 0 di 0 elementi",
-                    "infoFiltered": "(filtrato da _MAX_ elementi totali)",
-                    "loadingRecords": "Caricamento...",
-                    "zeroRecords": "Nessun Payment Line trovato",
-                    "emptyTable": "Nessun Payment Line disponibile",
-                    "select": {
-                        "rows": {
-                            "_": "%d righe selezionate",
-                            "0": "Clicca su una riga per selezionarla",
-                            "1": "1 riga selezionata"
-                        }
-                    }
-                },
-
-                "dom": 'Bfrtip',
-                "buttons": [
-                    {
-                        extend: 'excel',
-                        text: 'Export Excel',
-                        className: 'btn btn-success btn-sm',
-                        exportOptions: {
-                            modifier: {
-                                selected: null // Export all data, not just selected
+                        },
+                        "columns": [
+                            { "data": "Code", "orderable": true },
+                            { "data": "Description", "orderable": true },
+                            { "data": "CurrencyCode", "orderable": false },
+                            {
+                                "data": "Amount",
+                                "orderable": true,
+                                "className": "text-right"
+                            },
+                            {
+                                "data": "AmountLCY",
+                                "orderable": false,
+                                "className": "text-right"
+                            },
+                            { "data": "PaymentType", "orderable": false },
+                            {
+                                "data": "IsPosted",
+                                "orderable": false,
+                                "className": "text-center"
+                            },
+                            {
+                                "data": "PlanInvoiceDate",
+                                "orderable": true,
+                                "className": "text-center"
+                            },
+                            { "data": "TaskCode", "orderable": false },
+                            { "data": "CustomerNo", "orderable": false },
+                            {
+                                "data": "IsReadyToInvoice",
+                                "orderable": false,
+                                "className": "text-center"
+                            },
+                            { "data": "PoStatus", "orderable": false },
+                            {
+                                "data": "PlannedDeliveryDate",
+                                "orderable": false,
+                                "className": "text-center"
+                            },
+                            {
+                                "data": "UnitPrice",
+                                "orderable": false,
+                                "className": "text-right"
+                            },
+                            { "data": "Service", "orderable": false },
+                            { "data": "ProjectManager", "orderable": false },
+                            {
+                                "data": "CmComments",
+                                "orderable": false,
+                                "render": function (data, type, row) {
+                                    if (data && data.length > 30) {
+                                        return '<span title="' + data + '">' + data.substring(0, 30) + '...</span>';
+                                    }
+                                    return data;
+                                }
                             }
-                        }
-                    },
-                    {
-                        extend: 'pdf',
-                        text: 'Export PDF',
-                        className: 'btn btn-danger btn-sm',
-                        exportOptions: {
-                            modifier: {
-                                selected: null // Export all data, not just selected
-                            }
-                        }
-                    },
-                    {
-                        text: 'Export Selected',
-                        className: 'btn btn-primary btn-sm',
-                        action: function() {
-                            var selectedRows = paymentLinesTable.rows({ selected: true }).data();
-                            if (selectedRows.length === 0) {
-                                alert('Nessuna riga selezionata');
-                                return;
-                            }
-                            // Handle export of selected rows
-                            console.log('Selected rows:', selectedRows);
-                            // You can implement custom export logic here
-                        }
-                    }
-                ],
+                        ],
+                        // Disable pagination
+                        "paging": false,
 
-                "initComplete": function(settings, json) {
-                    // Hide spinner when table is completely initialized
+                        // Enable vertical scrolling
+                        "scrollY": "400px",
+                        "scrollCollapse": true,
+
+                        // Enable horizontal scrolling for responsive design
+                        "scrollX": true,
+
+                        "searching": true,
+                        "ordering": true,
+                        "info": true,
+                        "autoWidth": false,
+
+                        // Enable row selection
+                        "select": {
+                            style: 'multi', // Can select multiple rows (use 'single' for single selection)
+                            selector: 'td:not(:last-child)' // Allow selection on all cells except last column
+                        },
+
+                        "language": {
+                            "processing": "Caricamento...",
+                            "search": "Cerca:",
+                            "info": "Mostra da _START_ a _END_ di _TOTAL_ elementi",
+                            "infoEmpty": "Mostra da 0 a 0 di 0 elementi",
+                            "infoFiltered": "(filtrato da _MAX_ elementi totali)",
+                            "loadingRecords": "Caricamento...",
+                            "zeroRecords": "Nessun Payment Line trovato",
+                            "emptyTable": "Nessun Payment Line disponibile",
+                            "select": {
+                                "rows": {
+                                    "_": "%d righe selezionate",
+                                    "0": "Clicca su una riga per selezionarla",
+                                    "1": "1 riga selezionata"
+                                }
+                            }
+                        },
+
+                        "dom": 'Bfrtip',
+                        "buttons": [
+                            {
+                                extend: 'excel',
+                                text: 'Export Excel',
+                                className: 'btn btn-success btn-sm',
+                                exportOptions: {
+                                    modifier: {
+                                        selected: null // Export all data, not just selected
+                                    }
+                                }
+                            },
+                            {
+                                extend: 'pdf',
+                                text: 'Export PDF',
+                                className: 'btn btn-danger btn-sm',
+                                exportOptions: {
+                                    modifier: {
+                                        selected: null // Export all data, not just selected
+                                    }
+                                }
+                            },
+                            {
+                                text: 'Export Selected',
+                                className: 'btn btn-primary btn-sm',
+                                action: function () {
+                                    var selectedRows = paymentLinesTable.rows({ selected: true }).data();
+                                    if (selectedRows.length === 0) {
+                                        alert('Nessuna riga selezionata');
+                                        return;
+                                    }
+                                    // Handle export of selected rows
+                                    console.log('Selected rows:', selectedRows);
+                                    // You can implement custom export logic here
+                                }
+                            }
+                        ],
+
+                        "initComplete": function (settings, json) {
+                            // Hide spinner when table is completely initialized
+                            $("#paymentLinesSpinner").hide();
+                            isPaymentTableInitialized = true;
+                        }
+                    });
+
+                    // Event listener for row selection
+                    paymentLinesTable.on('select', function (e, dt, type, indexes) {
+                        if (type === 'row') {
+                            var data = paymentLinesTable.rows(indexes).data();
+                            console.log('Row selected:', data[0]);
+                            // You can add custom logic here when a row is selected
+                        }
+                    });
+
+                    // Event listener for row deselection
+                    paymentLinesTable.on('deselect', function (e, dt, type, indexes) {
+                        if (type === 'row') {
+                            console.log('Row deselected');
+                            // You can add custom logic here when a row is deselected
+                        }
+                    });
+
+                    $('#paymentLinesTable').show();
+
+                } catch (error) {
                     $("#paymentLinesSpinner").hide();
-                    isPaymentTableInitialized = true;
+                    reject(error);
                 }
             });
-
-            // Event listener for row selection
-            paymentLinesTable.on('select', function(e, dt, type, indexes) {
-                if (type === 'row') {
-                    var data = paymentLinesTable.rows(indexes).data();
-                    console.log('Row selected:', data[0]);
-                    // You can add custom logic here when a row is selected
-                }
-            });
-
-            // Event listener for row deselection
-            paymentLinesTable.on('deselect', function(e, dt, type, indexes) {
-                if (type === 'row') {
-                    console.log('Row deselected');
-                    // You can add custom logic here when a row is deselected
-                }
-            });
-
-            $('#paymentLinesTable').show();
-
-        } catch(error) {
-            $("#paymentLinesSpinner").hide();
-            reject(error);
         }
-    });
-}
 
-// Optional: Function to get selected rows
-function getSelectedPaymentLines() {
-    if (!paymentLinesTable) {
-        return [];
-    }
-    return paymentLinesTable.rows({ selected: true }).data().toArray();
-}
-
-// Optional: Function to clear selection
-function clearPaymentLinesSelection() {
-    if (paymentLinesTable) {
-        paymentLinesTable.rows().deselect();
-    }
-}
-    $("#navcode").typeahead({
-        minLength: 3,
-        source: function (query, process) {
-
-            var resources = [];
-            var map = {};
-            var that = this;
-            // This is going to make an HTTP post request to the controller
-            return $.ajax({
-                type: "POST",
-                url: '/Project/getTitlesBC',
-                data: { bccode: query, title: "" },
-
-                beforeSend: function () {
-
-                    //that.$element is a variable that stores the element the plugin was called on
-                    that.$element.addClass('loading');
-                    $("#codespinner").show();
-                },
-                complete: function () {
-                    that.$element.removeClass('loading');
-                    $("#codespinner").hide();
-                },
-                error: function (xhr, status, error) {
-                    if (xhr.status == 403) {
-                        alert("You don't have the permission to do this");
-                    }
-                    else {
-                        alert(error);
-                    }
-                },
-
-                success: function (response) {
-                    var data = response;
-                    $.each(data, function (i, res) {
-                        map["(" + res.no + ") " + res.description] = res;
-                        titlelist.push(res);
-                        resources.push("(" + res.no + ") " + res.description);
-                    });
-                    maptitle = map;
-                    process(resources);
-
-                }
-            });
-        },
-        afterSelect: function (item) {
-            $("#tblplines tbody").html("");
-        },
-        updater: function (item) {
-            console.log(item);
-            closePaymentPanel();
-            clearPaymentLinesTable();
-            $("#WO_Number").val(maptitle[item].no != '' ? maptitle[item].no : "TBD");
-            currentBCCode = $("#WO_Number").val();
-            $("#Titolo").val(maptitle[item].description);
-            $("#AORtitle").val(maptitle[item].description);
-            /*initPaymentLinesTable(maptitle[item].no);*/
-            return maptitle[item].no;
+        // Optional: Function to get selected rows
+        function getSelectedPaymentLines() {
+            if (!paymentLinesTable) {
+                return [];
+            }
+            return paymentLinesTable.rows({ selected: true }).data().toArray();
         }
-    });
-    $("#navtitle").typeahead({
-        minLength: 3,
-        source: function (query, process) {
 
-            var resources = [];
-            var map = {};
-            var that = this;
-            // This is going to make an HTTP post request to the controller
-            return $.ajax({
-                type: "POST",
-                url: '/Project/getTitlesBC',
-                data: { title: query, bccode: "" },
-                beforeSend: function () {
-
-                    //that.$element is a variable that stores the element the plugin was called on
-                    that.$element.addClass('loading');
-                    $("#titlespinner").show();
-                },
-                complete: function () {
-                    that.$element.removeClass('loading');
-                    $("#titlespinner").hide();
-                },
-                error: function (xhr, status, error) {
-                    if (xhr.status == 403) {
-                        alert("You don't have the permission to do this");
-                    }
-                    else {
-                        alert(error);
-                    }
-                },
-
-                success: function (response) {
-                    var data = response;
-                    $.each(data, function (i, res) {
-                        map["(" + res.no + ") " + res.description] = res;
-                        titlelist.push(res);
-                        resources.push("(" + res.no + ") " + res.description);
-                    });
-                    maptitle = map;
-                    process(resources);
-                }
-            });
-        },
-        items: 20,
-        updater: function (item) {
-            closePaymentPanel();
-            clearPaymentLinesTable();
-            $("#WO_Number").val(maptitle[item].no != '' ? maptitle[item].no : "TBD");
-            currentBCCode = $("#WO_Number").val();
-            $("#Titolo").val(maptitle[item].description);
-            $("#AORtitle").val(maptitle[item].description);
-           /* initPaymentLinesTable(maptitle[item].no);*/
-            return maptitle[item].description;
+        // Optional: Function to clear selection
+        function clearPaymentLinesSelection() {
+            if (paymentLinesTable) {
+                paymentLinesTable.rows().deselect();
+            }
         }
-    });
+        $("#navcode").typeahead({
+            minLength: 3,
+            source: function (query, process) {
+
+                var resources = [];
+                var map = {};
+                var that = this;
+                // This is going to make an HTTP post request to the controller
+                return $.ajax({
+                    type: "POST",
+                    url: '/Project/getTitlesBC',
+                    data: { bccode: query, title: "" },
+
+                    beforeSend: function () {
+
+                        //that.$element is a variable that stores the element the plugin was called on
+                        that.$element.addClass('loading');
+                        $("#codespinner").show();
+                    },
+                    complete: function () {
+                        that.$element.removeClass('loading');
+                        $("#codespinner").hide();
+                    },
+                    error: function (xhr, status, error) {
+                        if (xhr.status == 403) {
+                            alert("You don't have the permission to do this");
+                        }
+                        else {
+                            alert(error);
+                        }
+                    },
+
+                    success: function (response) {
+                        var data = response;
+                        $.each(data, function (i, res) {
+                            map["(" + res.no + ") " + res.description] = res;
+                            titlelist.push(res);
+                            resources.push("(" + res.no + ") " + res.description);
+                        });
+                        maptitle = map;
+                        process(resources);
+
+                    }
+                });
+            },
+            afterSelect: function (item) {
+                $("#tblplines tbody").html("");
+            },
+            updater: function (item) {
+                console.log(item);
+                closePaymentPanel();
+                clearPaymentLinesTable();
+                $("#WO_Number").val(maptitle[item].no != '' ? maptitle[item].no : "TBD");
+                currentBCCode = $("#WO_Number").val();
+                $("#Titolo").val(maptitle[item].description);
+                $("#AORtitle").val(maptitle[item].description);
+                /*initPaymentLinesTable(maptitle[item].no);*/
+                return maptitle[item].no;
+            }
+        });
+        $("#navtitle").typeahead({
+            minLength: 3,
+            source: function (query, process) {
+
+                var resources = [];
+                var map = {};
+                var that = this;
+                // This is going to make an HTTP post request to the controller
+                return $.ajax({
+                    type: "POST",
+                    url: '/Project/getTitlesBC',
+                    data: { title: query, bccode: "" },
+                    beforeSend: function () {
+
+                        //that.$element is a variable that stores the element the plugin was called on
+                        that.$element.addClass('loading');
+                        $("#titlespinner").show();
+                    },
+                    complete: function () {
+                        that.$element.removeClass('loading');
+                        $("#titlespinner").hide();
+                    },
+                    error: function (xhr, status, error) {
+                        if (xhr.status == 403) {
+                            alert("You don't have the permission to do this");
+                        }
+                        else {
+                            alert(error);
+                        }
+                    },
+
+                    success: function (response) {
+                        var data = response;
+                        $.each(data, function (i, res) {
+                            map["(" + res.no + ") " + res.description] = res;
+                            titlelist.push(res);
+                            resources.push("(" + res.no + ") " + res.description);
+                        });
+                        maptitle = map;
+                        process(resources);
+                    }
+                });
+            },
+            items: 20,
+            updater: function (item) {
+                closePaymentPanel();
+                clearPaymentLinesTable();
+                $("#WO_Number").val(maptitle[item].no != '' ? maptitle[item].no : "TBD");
+                currentBCCode = $("#WO_Number").val();
+                $("#Titolo").val(maptitle[item].description);
+                $("#AORtitle").val(maptitle[item].description);
+                /* initPaymentLinesTable(maptitle[item].no);*/
+                return maptitle[item].description;
+            }
+        });
 
 </script>
 

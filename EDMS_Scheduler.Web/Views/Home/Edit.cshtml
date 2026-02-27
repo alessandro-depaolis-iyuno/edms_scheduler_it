@@ -396,7 +396,7 @@
                     <tbody></tbody>
                 </table>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer" style="display:block !important">
                 <div class="col-md-12">
                     <div class="col-md-6"></div>
                     <div class="col-md-6">Do you want to override the overlaps?</div>
@@ -743,14 +743,14 @@
                 var dateValue = $('#div_datepicker_st').val();
                 var parts = dateValue.split('/');
                 var isoDate = parts[2] + '-' + parts[1] + '-' + parts[0]; // "2025-01-10"
-                json.datastart = isodate;
-                json.datastart_str = isodate;
+                json.datastart = isoDate;
+                json.datastart_str = isoDate;
 
                 dateValue = $('#div_datepicker_fin').val();
                 parts = dateValue.split('/');
                 isoDate = parts[2] + '-' + parts[1] + '-' + parts[0]; // "2025-01-10"
-                json.dataend = isodate;
-                json.dataend_str = isodate;
+                json.dataend = isoDate;
+                json.dataend_str = isoDate;
                 debugger;
                  $("#cover-spin").show();
                 console.log("posteddata: " + postingdata);

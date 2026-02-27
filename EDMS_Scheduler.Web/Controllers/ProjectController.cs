@@ -87,8 +87,198 @@ namespace EDMS_Scheduler.Web.Controllers
             ViewBag.Fonici = Fonici;
             return View();
         }
+
+
         [HttpPost]
         public ActionResult Create(Progetto p)
+        {
+            List<Message> messages = new List<Message>();
+            bool save = true;
+
+            if (ModelState.IsValid)
+            {
+                p.PaymentLineCode = string.IsNullOrEmpty(p.PaymentLineCode) ? null : p.PaymentLineCode.ToUpper();
+                //if (p.PaymentLineCode.Length < 2 || !p.PaymentLineCode.ToUpper().Contains("B"))
+                //{
+                //    Message m = new Message()
+                //    {
+                //        color = "Red",
+                //        message = "Project UNSAVED, Payment Line Code NOT VALID"
+                //    };
+                //    messages.Add(m);
+                //    return Json(messages);
+                //}
+                if (uow.Progetti.Any(x => x.Titolo == p.Titolo))
+                {
+                    Message m = new Message()
+                    {
+                        color = "Red",
+                        message = "Project UNSAVED, Title already exist"
+                    };
+                    messages.Add(m);
+                    return Json(messages);
+                }
+                var labs = from lab in uow.Laboratori
+                           select new { Idlab = lab.idLaboratorio, Descrizione = lab.Descrizione };
+
+
+                var clients = from cli in uow.Clienti
+                              select new { idClient = cli.idClient, Descrizione = cli.DescrizioneCliente };
+                SelectList Committenti = new SelectList(clients, "idClient", "Descrizione", p.idClient);
+                ViewBag.Committente = Committenti;
+
+                var test = p.ProjectActivities.Any(x => x.NumberOfActivities == 0);
+                var test1 = p.ProjectActivities.Any(x => x.UnitCost == 0);
+                if (test)
+                {
+                    Message m = new Message()
+                    {
+                        color = "Red",
+                        message = "Project UNSAVED, error while saving! (Some activities doesn't have value)"
+                    };
+                    messages.Add(m);
+                }
+                foreach (TimeLine t in p.TimeLines)
+                {
+                    bool isbusylab = uow.TimeLines.Any(x => x.StartDate >= t.StartDate && x.EndDate <= t.EndDate && x.idLaboratorio == t.idLaboratorio);
+                    if (isbusylab)
+                    {
+                        save = false;
+                        Laboratorio l = uow.Laboratori.Where(x => x.idLaboratorio == t.idLaboratorio).SingleOrDefault();
+                        Message m = new Message()
+                        {
+                            color = "Red",
+                            message = string.Format("Laboratory {0}   is busy in date {1} from {2} to {3}", l.Descrizione, t.StartDate.ToShortDateString(), t.StartDate.ToShortTimeString(), t.EndDate.ToShortTimeString())
+                        };
+                        messages.Add(m);
+                    }
+
+                    bool isbusy =
+                        uow.TimeLines.Any(
+                            x => x.StartDate >= t.StartDate && x.EndDate <= t.EndDate && x.idRisorsa == t.idRisorsa);
+                    if (isbusy)
+                    {
+                        save = false;
+                        Risorsa r = uow.Risorse.Where(x => x.idRisorsa == t.idRisorsa).SingleOrDefault();
+                        Message m = new Message()
+                        {
+                            color = "Red",
+                            message = string.Format("Sond Engineer {0} {1} is busy in date {2} from {3} to {4}", r.Cognome, r.Nome, t.StartDate.ToShortDateString(), t.StartDate.ToShortTimeString(), t.EndDate.ToShortTimeString())
+                        };
+                        messages.Add(m);
+                    }
+
+
+                }
+
+                //Progetto prj = new Progetto();
+                //if (!p.Titolo.ToUpper().Contains("FERIE") && !p.Titolo.ToUpper().Contains("ASSENZA") &&
+                //    (p.WO_Number.Contains("SDIRO") && p.WO_Number.Contains("SDIIT")))
+                //{
+                //    prj = uow.Progetti.Where(pr => pr.WO_Number == p.WO_Number)
+                //        .OrderByDescending(pr => pr.idProgetto)
+                //        .FirstOrDefault();
+                //}
+
+
+                //string progressive = prj == null ? "001" : string.IsNullOrEmpty(prj.PaymentLineProgressive) ? "001" : (Convert.ToInt32(prj.PaymentLineProgressive)+1).ToString();
+                User user =
+                    uow.Utenti.Where(u => u.Attivo && u.UserName == System.Web.HttpContext.Current.User.Identity.Name)
+                        .SingleOrDefault();
+                if (user == null)
+                {
+                    Message m = new Message()
+                    {
+                        color = "Red",
+                        message = "Project UNSAVED, error on User Identity!"
+                    };
+                    messages.Add(m);
+                    return Json(messages);
+                }
+                //Office office = user.IdOffice > 0
+                //    ? uow.Offices.Where(o => o.IdOffice == user.IdOffice).SingleOrDefault()
+                //    : uow.Offices.Where(o => o.IdOffice == 1).SingleOrDefault();
+                //if (user.IdOffice != null)
+                //{
+
+                //}
+                Progetto progetto = new Progetto()
+                {
+
+                    idClient = p.idClient,
+                    // idLaboratorio = p.idLaboratorio,
+                    //Status = p.Status,
+                    Titolo = p.Titolo,
+                    WO_Number = p.WO_Number.IndexOf('/') <= 0 && p.WO_Number.Length > 8 ? p.WO_Number.IndexOf("-IT") <= 0 ? p.WO_Number + "-IT" : p.WO_Number : p.WO_Number,
+                    Director = p.Director,
+                    IsActive = true,
+                    ProjectActivities = p.ProjectActivities,
+                    TimeLines = p.TimeLines,
+                    PaymentLineCode = p.PaymentLineCode,
+                    PaymentLineProgressive = "001",// progressive
+                    CreationDate = DateTime.Now,
+                    IdUserCreation = user.IdUtente,
+                    IdOffice = user.IdOffice == 0 ? 1 : user.IdOffice,
+                    DisplayName = p.DisplayName
+
+                };
+
+                // Associate selected payment lines to the project
+                if (p.Paymentlines != null && p.Paymentlines.Any())
+                {
+                    foreach (var pl in p.Paymentlines)
+                    {
+                        pl.CreationDate = DateTime.Now;
+                        progetto.Paymentlines.Add(pl);
+                    }
+                }
+
+                if (save) { uow.Progetti.Add(progetto); }
+                try
+                {
+                    if (save) { uow.Commit(); }
+
+                }
+                catch (Exception ex)
+                {
+
+                    Message m = new Message()
+                    {
+                        color = "Red",
+                        message = "Project UNSAVED, error while saving!"
+                    };
+                    messages.Add(m);
+                }
+                finally
+                {
+                    if (save)
+                    {
+                        Message m = new Message()
+                        {
+                            color = "Green",
+                            message = "Project CREATED successfully."
+                        };
+                        messages.Add(m);
+
+                    }
+
+                }
+
+            }
+            else
+            {
+                Message m = new Message()
+                {
+                    color = "Red",
+                    message = "Project UNSAVED, error while saving!"
+                };
+                messages.Add(m);
+            }
+            return Json(messages);
+        }
+
+        [HttpPost]
+        public ActionResult CreateWithoutPlines(Progetto p)
         {
             List<Message> messages = new List<Message>();
             bool save = true;

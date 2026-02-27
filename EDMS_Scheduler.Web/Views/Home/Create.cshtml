@@ -301,7 +301,7 @@
                         <tbody></tbody>
                     </table>
                 </div>
-                <div class="modal-footer">
+                 <div class="modal-footer" style="display:block !important">>
                     <div class="col-md-12">
                         <div class="col-md-6"></div>
                         <div class="col-md-6">Do you want to override the overlaps?</div>
@@ -583,7 +583,8 @@
             var $form = $("form");
             var formData = $form.serializeArray();
             var json = {};
-
+            var $btn = $("#save");
+            restoreButton = toggleBusy($btn, 'Saving...');
             $.each(formData, function () {
                 if (this.name != "__RequestVerificationToken") {
                     json[this.name] = this.value;
@@ -610,6 +611,7 @@
             });
             if (istransfer) {
                 if (transferdetails.length == 0) {
+                    if (restoreButton) restoreButton();
                     $("#cover-spin").hide();
                     alert("Please add episodes");
                     return false;
@@ -701,6 +703,7 @@
             if (ismix == "True") {
                 if ($("#DeliveryDate").val().length == 0) {
                     alert('Set Delivery Date');
+                    if (restoreButton) restoreButton();
                     return false;
                 }
             }
