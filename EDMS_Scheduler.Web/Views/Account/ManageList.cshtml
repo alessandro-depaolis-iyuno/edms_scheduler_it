@@ -185,8 +185,27 @@
     #editUserModal .modal-footer {
         display: block !important;
     }
-</style>
+    /* div_roles: layout a colonna per tenere sempre visibile il footer */
+    #div_roles .modal-content {
+        display: flex;
+        flex-direction: column;
+        max-height: 90vh; /* evita che esca dallo schermo */
+    }
 
+    /* il body diventa scrollabile */
+    #div_roles .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        max-height: none !important;
+    }
+
+    /* footer sempre visibile */
+    #div_roles .modal-footer {
+        flex: 0 0 auto;
+        display: block !important;
+    }
+</style>
 <input type="checkbox" id="inactive" style="display:none;" />
 <div class="col-md-12" id="areagrid" style="padding-left:0px;"></div>
 
@@ -287,7 +306,11 @@
                     <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
                     <h3 id="myModalLabel"></h3>
                 </div>
-                <div class="modal-body" style="max-height: 800px !important; overflow-y: hidden; overflow-x: hidden; min-width: 800px !important">
+                <div class="modal-body"
+                     style="max-height: calc(100vh - 220px) !important;
+                        overflow-y: auto !important;
+                        overflow-x: auto !important;
+                        min-width: 800px !important;">
                     <div class="col-md-12" id="rolemodalbody">
 
                     </div>
@@ -544,7 +567,7 @@
     $("#saveroles").click(function (item) {
         var iduser = $(this).attr("data-iduser");
         $(this).attr("data-iduser", "");
-        var newroles = datatablerole.rows({ selected: true }).data().map(a => a.ids).join(",");
+        var newroles = datatablerole.rows({ selected: true }).data().map(a => a.Id).join(",");
          $.ajax({
                 type:"POST",
                 url: '@Url.Action("SaveRoles", "Account")',
@@ -579,108 +602,103 @@
   var mytablerole = '<table id="mygridrole" class="table table-striped table-bordered table-responsive dt-responsive display wrap" style=" overflow-x:auto;">';
   mytablerole += "<thead></thead></table>";
   $("#rolemodalbody").append(mytablerole);
-   datatablerole = $('#mygridrole').DataTable({
-      destroy: true,
-      paging: false,
-      searchable: false,
-      select: {
-          style: 'multi',
-          selector: 'td:first-child'
-      },
-      fixedHeader: true,
-      paging: false,
-      scrollY: '70vh',
-      scrollCollapse: true,
-      ajax: {
-          url: '@Url.Action("GetRoles", "Account")',
-          type: 'POST',
-          //data: { inactive: $("#inactive").is(":checked") },
-          data: function (d) {
-              d.roleses = idroles;
-              return d;
-          },
-          dataSrc: function (json) {
+  datatablerole = $('#mygridrole').DataTable({
+    destroy: true,
+    paging: false,
+    searchable: false,
+    select: {
+        style: 'multi',
+        selector: 'td:first-child'
+    },
+    fixedHeader: true,
+    paging: false,
+    scrollY: '70vh',
+    scrollCollapse: true,
+    ajax: {
+        url: '@Url.Action("GetRoles", "Account")',
+        type: 'POST',
+        //data: { inactive: $("#inactive").is(":checked") },
+        data: function (d) {
+            d.roleses = idroles;
+            return d;
+        },
+        dataSrc: function (json) {
 
-              return json;
-          },
-          async: true,
-          rowId: ''
-      },
-      columns: [
-          { data: null, defaultContent: '' },
-          { title: "Role", data: "Description" },
+            return json;
+        },
+        async: true,
+        rowId: ''
+    },
+    columns: [
+        { data: null, defaultContent: '' },
+        { title: "Role", data: "Description" },
 
-      ],
-      columnDefs: [
-          {
-          orderable: false,
-          data: null,
-              className: 'select-checkbox W40',
-          targets: 0,
-          createdCell: function (td, cellData, rowData, row, col) {
-              if (cellData.IsMain > 0 && !_.includes(userroles, cellData.Id)) {
-                  $(td).removeClass('select-checkbox');
-              }
+    ],
+    columnDefs: [
+        {
+        orderable: false,
+        data: null,
+            className: 'select-checkbox W40',
+        targets: 0,
+        createdCell: function (td, cellData, rowData, row, col) {
+            if (cellData.IsMain > 0 && !_.includes(userroles, cellData.Id)) {
+                $(td).removeClass('select-checkbox');
+            }
+        }
+        },
+        {
+            targets: 1,
+            createdCell: function (td, cellData, rowData, row, col) {
+
+            }
+        }
+
+    ],
+      createdRow: function(row,data,index) {
+
+          // Pre-select roles already assigned to the user
+          // IMPORTANT: do NOT auto-select IsMain rows, because your select/deselect handlers force them
+          // and would create an infinite select <-> deselect loop.
+          if(data.InRole===true&&data.IsMain!==true) {
+              datatablerole.row(row).select();
+              $(row).addClass('selected'); // optional
           }
-          },
-          {
-              targets: 1,
-              createdCell: function (td, cellData, rowData, row, col) {
 
-              }
-          }
-
-      ],
-      createdRow: function (row, data, index) {
-          var test = "";
-         // if (data.IsMain && !_.includes(userroles, data.Id)) {
-          if (data.IsMain && _.intersection(userroles, data.ids).length <= 0) {
-           //   $(row).addClass("well-hidden-striped-grey");
-              $(row).removeClass('select-checkbox');
-
-          }
-
-         // if (_.includes(userroles, data.Id)){
-            //  $(row).addClass("well-striped-green");
-              //   row.select();
-         if(_.intersection(userroles, data.ids).length > 0){
-              datatablerole.rows(row).select();
-              $(row).addClass('selected');
-              $(row).addClass('select-checkbox');
-          }
-                //      var data=table.rows( { selected: true }).data();
-          //
-      }
-  }).on('select', function (e, dt, type, indexes) {
-      if (type === 'row') {
-          var data = dt.rows(indexes).data()[0];
-          //var rows = table.rows(indexes).nodes().to$();
-          //$.each(rows, function () {
-          //    if ($(this).hasClass('ignoreme')) table.row($(this)).deselect();
-          //})
-          if (isdrawn && data.IsMain) {
-              dt.rows(indexes).deselect();
+          // Optional: prevent selecting/unselecting "main" roles that are NOT assigned
+          if(data.IsMain===true&&data.InRole!==true) {
+              $('td:eq(0)',row).removeClass('select-checkbox');
           }
       }
-  }).on('deselect', function (e, dt, type, indexes) {
-      if (type === 'row') {
-          var data = dt.rows(indexes).data()[0];
+}).on('select', function (e, dt, type, indexes) {
+    if (type === 'row') {
+        var data = dt.rows(indexes).data()[0];
+        //var rows = table.rows(indexes).nodes().to$();
+        //$.each(rows, function () {
+        //    if ($(this).hasClass('ignoreme')) table.row($(this)).deselect();
+        //})
+        if (isdrawn && data.IsMain) {
+            dt.rows(indexes).deselect();
+        }
+    }
+}).on('deselect', function (e, dt, type, indexes) {
+    if (type === 'row') {
+        var data = dt.rows(indexes).data()[0];
 
-          if (data.IsMain) {
-              dt.rows(indexes).select();
-          }
-      }
-  }).on("draw.dt", function () {
-      isdrawn = true;
+        if (data.IsMain) {
+            dt.rows(indexes).select();
+        }
+    }
+}).on("draw.dt", function () {
+    isdrawn = true;
+});
+      $("#div_roles").modal();
+     // datatablerole.columns.adjust().draw();
   });
-        $("#div_roles").modal();
-       // datatablerole.columns.adjust().draw();
-    });
-    $("#div_roles").on('shown.bs.modal', function (event) {
+  $("#div_roles").on('shown.bs.modal', function (event) {
 
 
-        datatablerole.columns.adjust().draw();
-    });
+      datatablerole.columns.adjust().draw();
+  });
     function openmodalroles(userid) {
         $("#rolemodalbody").html("");
 

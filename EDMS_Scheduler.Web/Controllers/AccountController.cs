@@ -30,6 +30,7 @@ using iTextSharp.text.pdf.codec.wmf;
 using Org.BouncyCastle.Asn1.Crmf;
 using System.Data.Entity.Migrations;
 using EDMS_Scheduler.Web.Infrastructure;
+using System.Runtime.InteropServices.ComTypes;
 namespace EDMS_Scheduler.Web.Controllers
 {
     [Authorize]
@@ -497,7 +498,7 @@ namespace EDMS_Scheduler.Web.Controllers
                             user.FullName = FullName; //on EDMS we can update fullname
                             user.UserName = UserName;
                             user.Email = NewEmail;
-                            user.IdOffice = IdOffice ?? -1;
+                            user.IdOffice = IdOffice ?? 1; //1 = Castrernse as default choice if is null on FE side
                             user.DispatcherRoles = myDispatcherUser.rolesCommaListName;
 
                             // Save changes
