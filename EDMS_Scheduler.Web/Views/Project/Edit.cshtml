@@ -24,274 +24,274 @@
         {
             @Html.AntiForgeryToken()
             @Html.ValidationSummary(true)
-        <fieldset>
-            <div class="form-group row">
-                <div class="editor-label">
-                    @Html.Label("Customer")
-                </div>
-                <div class="editor-field">
-                    @Html.DropDownListFor(m => m.idClient, (SelectList)ViewBag.Committente, "-- Select --", new Dictionary<string, object>
-                        {
+            <fieldset>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Customer")
+                    </div>
+                    <div class="editor-field">
+                        @Html.DropDownListFor(m => m.idClient, (SelectList)ViewBag.Committente, "-- Select --", new Dictionary<string, object>
+                                                {
                             {"class", "form-control valid"},
                             {"data-val-required", "*"},
                             {"data-val", "true"}
 
                         })
-                    @Html.ValidationMessageFor(model => model.idClient)
+                        @Html.ValidationMessageFor(model => model.idClient)
+                    </div>
                 </div>
-            </div>
-            <div class="form-group row">
-                <div class="editor-label">
-                    @Html.Label("Title")
-                </div>
-                <div class="editor-field">
-                    @Html.TextBoxFor(model => model.Titolo, new { @class = "form-control" })
-                    @Html.ValidationMessageFor(model => model.Titolo)
-                </div>
-            </div>
-            <div class="form-group row">
-                <div class="editor-label">
-                    @Html.Label("Display Name")
-                </div>
-                <div class="editor-field">
-                    @Html.TextBoxFor(model => model.DisplayName, new { @class = "form-control" })
-
-                </div>
-            </div>
-            <div class="form-group row">
-                <div class="editor-label">
-                    @Html.Label("Navision Project Number")
-                </div>
-                <div class="editor-field">
-                    @Html.TextBoxFor(model => model.WO_Number, new { @class = "form-control" })
-                    @Html.ValidationMessageFor(model => model.WO_Number)
-                </div>
-            </div>
-            <div class="form-group row">
-                <div class="editor-label">
-                    @Html.Label("Director")
-                </div>
-                <div class="editor-field">
-                    @Html.TextBoxFor(model => model.Director, new { @class = "form-control" })
-                    @Html.ValidationMessageFor(model => model.Director)
-                </div>
-            </div>
-            <div class="form-group row">
-                <div class="editor-label">
-                    @Html.Label("PaymentLine")
-                </div>
-                <div class="editor-field">
-                    @Html.TextBoxFor(model => model.PaymentLineCode, new { @class = "form-control" })
-                    @Html.ValidationMessageFor(model => model.PaymentLineCode)
-                </div>
-            </div>
-            <br />
-            @{
-                if (User.Identity.Name.ToUpper().Contains("PASA") || User.IsInRole("SuperUser"))
-                {
+                <div class="form-group row">
                     <div class="editor-label">
-                        @Html.Label("Closed")
+                        @Html.Label("Title")
                     </div>
                     <div class="editor-field">
-                        @Html.EditorFor(model => model.Is_Closed, new { @class = "form-control checkbox" })
+                        @Html.TextBoxFor(model => model.Titolo, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.Titolo)
                     </div>
-                }
-
-            }
-            <br />
-            <div class="col-md-12" style="text-align: center">
-                <div class="col-md-10 btn btn-info" data-toggle="collapse" data-target="#activities_area">Activities</div>
-
-                <div id="activitiescontainer" class="collapse"></div>
-                <div id="activities_area" class="form-group row col-md-10" style="display: none; background-color: white">
-
-                    <div class=" col-md-12 ">
-                        <div class=" col-md-4">
-                            @Html.DropDownList("Activities", new SelectList(ViewBag.Quotes, "Value", "Text"), "-- Select --")
-                        </div>
-                        <div class="col-md-4">
-                            <span style="text-decoration: underline; cursor: pointer" id="new_activity">&nbsp;Add</span>
-                        </div>
+                </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Display Name")
                     </div>
-                    <br />
-                    <br />
-                    @{
-                        decimal totalactivities = 0;
-                        decimal totalcost = 0;
-                        decimal partialcost = 0;
-                    }
-                    @if (Model.ProjectActivities.Count > 0)
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.DisplayName, new { @class = "form-control" })
+
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Navision Project Number")
+                    </div>
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.WO_Number, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.WO_Number)
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("Director")
+                    </div>
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.Director, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.Director)
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="editor-label">
+                        @Html.Label("PaymentLine")
+                    </div>
+                    <div class="editor-field">
+                        @Html.TextBoxFor(model => model.PaymentLineCode, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.PaymentLineCode)
+                    </div>
+                </div>
+                <br />
+                @{
+                    if (User.Identity.Name.ToUpper().Contains("PASA") || User.IsInRole("SuperUser"))
                     {
-                        <div class="row col-md-12">
-                            <div class="col-md-3">
-                                <b>Activity</b>
+                        <div class="editor-label">
+                            @Html.Label("Closed")
+                        </div>
+                        <div class="editor-field">
+                            @Html.EditorFor(model => model.Is_Closed, new { @class = "form-control checkbox" })
+                        </div>
+                    }
+
+                }
+                <br />
+                <div class="col-md-12" style="text-align: center">
+                    <div class="col-md-10 btn btn-info" data-toggle="collapse" data-target="#activities_area">Activities</div>
+
+                    <div id="activitiescontainer" class="collapse"></div>
+                    <div id="activities_area" class="form-group row col-md-10" style="display: none; background-color: white">
+
+                        <div class=" col-md-12 ">
+                            <div class=" col-md-4">
+                                @Html.DropDownList("Activities", new SelectList(ViewBag.Quotes, "Value", "Text"), "-- Select --")
                             </div>
-                            <div class="col-md-3">
-                                <b>N° of Activities</b>
-                            </div>
-                            <div class="col-md-3">
-                                <b>Unit Cost</b>
-                            </div>
-                            <div class="col-md-3">
-                                <b>Total </b>
+                            <div class="col-md-4">
+                                <span style="text-decoration: underline; cursor: pointer" id="new_activity">&nbsp;Add</span>
                             </div>
                         </div>
-                        foreach (var activity in Model.ProjectActivities)
+                        <br />
+                        <br />
+                        @{
+                            decimal totalactivities = 0;
+                            decimal totalcost = 0;
+                            decimal partialcost = 0;
+                        }
+                        @if (Model.ProjectActivities.Count > 0)
                         {
                             <div class="row col-md-12">
                                 <div class="col-md-3">
-                                    @activity.Activity.Description
+                                    <b>Activity</b>
                                 </div>
                                 <div class="col-md-3">
-                                    @activity.NumberOfActivities
-                                    @{ totalactivities += activity.NumberOfActivities; }
+                                    <b>N° of Activities</b>
                                 </div>
-                                <div class="col-md-3 text-right">
-                                    @activity.UnitCost
-                                    @{ totalcost += (activity.UnitCost * activity.NumberOfActivities); }
+                                <div class="col-md-3">
+                                    <b>Unit Cost</b>
                                 </div>
-                                <div class="col-md-3 text-right">
-                                    @{partialcost = (activity.UnitCost * activity.NumberOfActivities);}
-                                    @partialcost
+                                <div class="col-md-3">
+                                    <b>Total </b>
+                                </div>
+                            </div>
+                            foreach (var activity in Model.ProjectActivities)
+                            {
+                                <div class="row col-md-12">
+                                    <div class="col-md-3">
+                                        @activity.Activity.Description
+                                    </div>
+                                    <div class="col-md-3">
+                                        @activity.NumberOfActivities
+                                        @{ totalactivities += activity.NumberOfActivities; }
+                                    </div>
+                                    <div class="col-md-3 text-right">
+                                        @activity.UnitCost
+                                        @{ totalcost += (activity.UnitCost * activity.NumberOfActivities); }
+                                    </div>
+                                    <div class="col-md-3 text-right">
+                                        @{partialcost = (activity.UnitCost * activity.NumberOfActivities);}
+                                        @partialcost
 
+                                    </div>
+                                </div>
+                            }
+                            <br />
+                            <div class="row col-md-12">
+
+                                <div class="col-md-3">
+                                    &nbsp;
+                                </div>
+                                <div class="col-md-3" style="border-top: black solid thin">
+                                    <br />
+                                    @totalactivities
+                                </div>
+                                <div class="col-md-3" style="border-top: black solid thin">
+                                    &nbsp;
+                                </div>
+                                <div class="col-md-3 text-right" style="border-top: black solid thin">
+                                    <br />
+                                    @totalcost
                                 </div>
                             </div>
                         }
-                        <br />
-                        <div class="row col-md-12">
+                    </div>
+                </div>
+                <div class="col-md-12">&nbsp;</div>
+                <div class="col-md-12" style="text-align: center">
+                    <div class="col-md-10 btn btn-danger" data-toggle="collapse" data-target="#log_area">Log</div>
+                </div>
+                @{
+                    if (User.IsInRole("SuperUser") || User.IsInRole("ClientManager") || User.IsInRole("Client Manager") || User.IsInRole("Administrator"))
+                    {
+                        <div id="log_area" class="col-md-10  collapse">
+                            <div class="panel-body">
+                                <table class="table table-striped  ">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center col-md-1">
+                                                <b>Date</b>
+                                            </th>
+                                            <th class="text-center">
+                                                <b>Class</b>
+                                            </th>
+                                            <th class="text-center">
+                                                <b>Operation</b>
+                                            </th>
+                                            <th class="text-center">
+                                                <b>Property</b>
+                                            </th>
+                                            <th class="text-center" style="width: 50px !important;">
+                                                <b>Old Value</b>
+                                            </th>
+                                            <th class="text-center">
+                                                <b>New value</b>
+                                            </th>
+                                            <th class="text-center">
+                                                <b>User</b>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
 
-                            <div class="col-md-3">
-                                &nbsp;
+                                        @foreach (LogViewModel log in ViewBag.ChangeLog)
+                                        {
+                                            @Html.Raw("<tr><td class=\"col-md-1\" >" + log.OperationDate.ToShortDateString() + "</td>")
+
+                                            @Html.Raw("<td class=\"col-md-1\">" + log.Class + "</td>")
+                                            @Html.Raw("<td class=\"col-md-2\">" + log.Operation + "</td>")
+                                            @Html.Raw("<td class=\"col-md-2\">" + log.Property + "</td>")
+                                            @Html.Raw("<td class=\"col-md-2\" style=\"word-wrap: break-word;\" title=\"" + log.OldValue + "\">" + (log.OldValue != null && log.OldValue.Length > 10 ? log.OldValue.Substring(0, 10) : log.OldValue) + "</td>")
+                                            @Html.Raw("<td class=\"col-md-2\" style=\"word-wrap: break-word;\" title=\"" + log.NewValue + "\">" + (log.NewValue != null && log.NewValue.Length > 30 ? log.NewValue.Substring(0, 30) : log.NewValue) + "</td>")
+                                            @Html.Raw("<td class=\"col-md-2\">" + log.UserName + "</td></tr>")
+
+
+
+
+                                        }
+
+                                    </tbody>
+                                </table>
+
                             </div>
-                            <div class="col-md-3" style="border-top: black solid thin">
-                                <br />
-                                @totalactivities
+                        </div>
+                        <br />
+                        <div class="col-md-12">&nbsp;</div>
+                        @*<div class="col-md-12" style="text-align: center">
+                                <div class="col-md-10 btn btn-warning" data-toggle="collapse" data-target="#payment_area">Payment Lines</div>
+                            </div>*@
+                        <div class="col-md-12" style="text-align: center">
+                            <div class="col-md-10 btn btn-warning" id="btnPaymentLines">
+                                Payment Lines
+                                <i id="paymentLinesSpinner" style="display:none; margin-left: 10px;" class="fa fa-circle-o-notch fa-spin"></i>
                             </div>
-                            <div class="col-md-3" style="border-top: black solid thin">
-                                &nbsp;
-                            </div>
-                            <div class="col-md-3 text-right" style="border-top: black solid thin">
-                                <br />
-                                @totalcost
+                        </div>
+                        <div id="payment_area" class="col-md-12 collapse">
+                            <div class="panel-body">
+                                <table id="paymentLinesTable" class="table table-striped table-bordered" style="width:100%">
+                                    <thead>
+                                        <tr>
+                                            <th>Code</th>
+                                            <th>Description</th>
+                                            <th>Currency</th>
+                                            <th>Amount</th>
+                                            <th>Amount LCY</th>
+                                            <th>Payment Type</th>
+                                            <th>Posted</th>
+                                            <th>Plan Invoice Date</th>
+                                            <th>Task Code</th>
+                                            <th>Customer No</th>
+                                            <th>Ready to Invoice</th>
+                                            <th>PO Status</th>
+                                            <th>Planned Delivery</th>
+                                            <th>Unit Price</th>
+                                            <th>Service</th>
+                                            <th>Project Manager</th>
+                                            <th>Comments</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     }
-                </div>
-            </div>
-            <div class="col-md-12">&nbsp;</div>
-            <div class="col-md-12" style="text-align: center">
-                <div class="col-md-10 btn btn-danger" data-toggle="collapse" data-target="#log_area">Log</div>
-            </div>
-            @{
-                if (User.IsInRole("SuperUser") || User.IsInRole("ClientManager") || User.IsInRole("Client Manager") || User.IsInRole("Administrator"))
-                {
-                    <div id="log_area" class="col-md-10  collapse">
-                        <div class="panel-body">
-                            <table class="table table-striped  ">
-                                <thead>
-                                    <tr>
-                                        <th class="text-center col-md-1">
-                                            <b>Date</b>
-                                        </th>
-                                        <th class="text-center">
-                                            <b>Class</b>
-                                        </th>
-                                        <th class="text-center">
-                                            <b>Operation</b>
-                                        </th>
-                                        <th class="text-center">
-                                            <b>Property</b>
-                                        </th>
-                                        <th class="text-center" style="width: 50px !important;">
-                                            <b>Old Value</b>
-                                        </th>
-                                        <th class="text-center">
-                                            <b>New value</b>
-                                        </th>
-                                        <th class="text-center">
-                                            <b>User</b>
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-
-                                    @foreach (LogViewModel log in ViewBag.ChangeLog)
-                                    {
-                                        @Html.Raw("<tr><td class=\"col-md-1\" >" + log.OperationDate.ToShortDateString() + "</td>")
-
-                                        @Html.Raw("<td class=\"col-md-1\">" + log.Class + "</td>")
-                                        @Html.Raw("<td class=\"col-md-2\">" + log.Operation + "</td>")
-                                        @Html.Raw("<td class=\"col-md-2\">" + log.Property + "</td>")
-                                        @Html.Raw("<td class=\"col-md-2\" style=\"word-wrap: break-word;\" title=\"" + log.OldValue + "\">" + (log.OldValue != null && log.OldValue.Length > 10 ? log.OldValue.Substring(0, 10) : log.OldValue) + "</td>")
-                                        @Html.Raw("<td class=\"col-md-2\" style=\"word-wrap: break-word;\" title=\"" + log.NewValue + "\">" + (log.NewValue != null && log.NewValue.Length > 30 ? log.NewValue.Substring(0, 30) : log.NewValue) + "</td>")
-                                        @Html.Raw("<td class=\"col-md-2\">" + log.UserName + "</td></tr>")
-
-
-
-
-                                    }
-
-                                </tbody>
-                            </table>
-
-                        </div>
-                    </div>
-                    <br />
-                    <div class="col-md-12">&nbsp;</div>
-                    @*<div class="col-md-12" style="text-align: center">
-                    <div class="col-md-10 btn btn-warning" data-toggle="collapse" data-target="#payment_area">Payment Lines</div>
-                </div>*@
-                    <div class="col-md-12" style="text-align: center">
-                        <div class="col-md-10 btn btn-warning" id="btnPaymentLines">
-                            Payment Lines
-                            <i id="paymentLinesSpinner" style="display:none; margin-left: 10px;" class="fa fa-circle-o-notch fa-spin"></i>
-                        </div>
-                    </div>
-                    <div id="payment_area" class="col-md-12 collapse">
-                        <div class="panel-body">
-                            <table id="paymentLinesTable" class="table table-striped table-bordered" style="width:100%">
-                                <thead>
-                                    <tr>
-                                        <th>Code</th>
-                                        <th>Description</th>
-                                        <th>Currency</th>
-                                        <th>Amount</th>
-                                        <th>Amount LCY</th>
-                                        <th>Payment Type</th>
-                                        <th>Posted</th>
-                                        <th>Plan Invoice Date</th>
-                                        <th>Task Code</th>
-                                        <th>Customer No</th>
-                                        <th>Ready to Invoice</th>
-                                        <th>PO Status</th>
-                                        <th>Planned Delivery</th>
-                                        <th>Unit Price</th>
-                                        <th>Service</th>
-                                        <th>Project Manager</th>
-                                        <th>Comments</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
                 }
-            }
-            <div class="col-md-12">
-                <span id="message" style="font-weight: bold;"></span>
-            </div>
-            <div class="col-md-12">
+                <div class="col-md-12">
+                    <span id="message" style="font-weight: bold;"></span>
+                </div>
+                <div class="col-md-12">
+                    <br />
+                    <p>
+                        <input type="submit" value="Save" id="EditPrj" class="btn btn-success" />
+
+                    </p>
+                </div>
+
                 <br />
-                <p>
-                    <input type="submit" value="Save" id="EditPrj" class="btn btn-success" />
 
-                </p>
-            </div>
-
-            <br />
-
-        </fieldset>
+            </fieldset>
         }
 
     </div>
@@ -317,7 +317,7 @@
 <script type="text/javascript">
     var paymentLinesTable;
     var selectedativities = [];
-    var currentBCCode = null; // Store the current BC code
+    var currentBCCode = $("#WO_Number").val(); // Store the current BC code
     var isPaymentTableInitialized = false;
     var isPaymentPanelOpen = false;
 
@@ -356,7 +356,7 @@
                         "url": '@Url.Action("GetPaymentLines", "Project")',
                         "type": "POST",
                         "data": function(d) {
-                            d.projectId = BCCODE;
+                            d.BCCODE = BCCODE;
                             d.searchValue = d.search.value;
                             d.sortColumn = d.columns[d.order[0].column].data;
                             d.sortDirection = d.order[0].dir;
@@ -455,6 +455,10 @@
                             "last": "Ultimo"
                         }
                     },
+                    "select": {
+                        "style": "multi",
+                        "selector": "tr"
+                    },
                     "dom": 'Bfrtip',
                     "buttons": [
                         {
@@ -531,28 +535,6 @@
         };
     }
     $(document).ready(function () {
-
-        $(".btn-warning").click(function () {
-            // Inizializza DataTable per Payment Lines
-            if (!plinesget) {
-                initPaymentLinesTable();
-                plinesget = true;
-            }
-            if ($("#payment_area").is(":visible")) {
-                $("#payment_area").hide();
-            } else {
-                $("#payment_area").show();
-                // Ricarica la tabella quando il pannello viene aperto
-                if (paymentLinesTable) {
-                    paymentLinesTable.ajax.reload();
-                }
-            }
-            // Nascondi gli altri pannelli
-            $("#activities_area").hide();
-            $("#log_area").hide();
-            return false;
-        });
-
 
         $("#quickplanning").click(function() {
             if ($("#planning_area").is(":visible")) {
@@ -665,6 +647,28 @@
             alert("Wrong NAV Number!");
             return false;
         }
+        // Collect selected payment lines from DataTable
+        var selectedPaymentLines = [];
+        if (paymentLinesTable) {
+            var selectedData = paymentLinesTable.rows({ selected: true }).data();
+            for (var i = 0; i < selectedData.length; i++) {
+                var row = selectedData[i];
+                selectedPaymentLines.push({
+                    NavisionCode: row.Code || "",
+                    Description: row.Description || "",
+                    Amount: parseFloat(String(row.Amount || "0").replace(/,/g, "")) || 0,
+                    PaymentType: row.PaymentType || "",
+                    Posted: row.IsPosted === "Yes",
+                    ReadyToInvoice: row.IsReadyToInvoice === "Yes",
+                    Customer: row.CustomerNo || "",
+                    ProjectManager: row.ProjectManager || "",
+                    Status: row.PoStatus || "",
+                    Reference: row.TaskCode || "",
+                    Supplier: row.Service || ""
+                });
+            }
+        }
+
         var postingPrj = {
             idProgetto: @Model.idProgetto,
             idClient: $('#idClient').val(),
@@ -676,9 +680,8 @@
             //Timelines: [],
             prjActivities: prjacts,
             IsClosed: $("#Is_Closed").is(":checked"),
-            DisplayName:$("#DisplayName").val()
-
-
+            DisplayName: $("#DisplayName").val(),
+            Paymentlines: selectedPaymentLines
         };
         //new Progetto(prjacts);
 
@@ -694,8 +697,8 @@
             dataType: "json",
             error: function (xhr, status, error) {
                 restore();
-                $("#message").css("color", response.color);
-                $("#message").html(response.message);
+                $("#message").css("color", "red");
+                $("#message").html("An error occurred while saving the project: " + error);
 
             },
             success: function (response) {

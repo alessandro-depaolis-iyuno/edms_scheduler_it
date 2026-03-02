@@ -17,7 +17,7 @@ namespace EDMS_Scheduler.Web.Infrastructure
 
         public IHttpHandler GetHttpHandler(RequestContext requestContext)
         {
-            Logger.Instance.Info("entered_MyRouteHandler");
+            //Logger.Instance.Info("entered_MyRouteHandler");
 
             if (((System.Web.HttpContextWrapper)requestContext.HttpContext).User.IsInRole("SysAdmin"))
             {

@@ -882,6 +882,7 @@
     eventchanged = evento;
     }
     function openjoker(imagePath) {
+        return false;
        // const imagePath = '/Images/joker.webp';
         const modal = createImageModal(
                     imagePath,
@@ -1032,7 +1033,8 @@ function Confirmdel(e) {
     }
 }
 
-function showJokerAndThenConfirm(e) {
+    function showJokerAndThenConfirm(e) {
+        confirmDelete(e);
     const imagePath = '@Url.Content("~/Images/joker.png")';
     const modal = createImageModal(
         imagePath,
@@ -1337,13 +1339,16 @@ function confirmDelete(e) {
             $("#next").click(function () {
                 fromprevnext = true;
                 var dt = new Date(dps.startDate);
-                    var url = location.href;
+                var url = location.href;
+                if (url.indexOf("?t=") > 0) {
+                  url=  url.split("?t=")[0];
+                }
                     if (url.indexOf("datestart=") > 0) {
                         var replacedata = url.substring((url.indexOf("datestart") + 10), (url.indexOf("datestart") + 20));
                         url = url.replace(replacedata, moment(dt).add($("#Zoom_To").val(), 'd').format('YYYY-MM-DD'));
                     }
                     else{
-                        url=url+"datestart="+moment(dt).add($("#Zoom_To").val(), 'd').format("YYYY-MM-DD");
+                        url = url +"?datestart="+moment(dt).add($("#Zoom_To").val(), 'd').format("YYYY-MM-DD");
                     }
                     ////console.log("next :" + url);
                     //debuber;
@@ -1408,6 +1413,9 @@ function confirmDelete(e) {
                 //    var replacedata = url.substring((url.indexOf("&datestart") + 11), (url.indexOf("&datestart") + 21));
                 //    url = url.replace(replacedata, moment(dt).subtract($("#Zoom_To").val(), 'd').format('YYYY-MM-DD'));
                 //}
+                if (url.indexOf("?t=") > 0) {
+                    url = url.split("?t=")[0];
+                }
                 if (url.indexOf("datestart=") > 0) {
                     if (url.indexOf("datestart=&") > 0) {
                         url = url.replace('datestart=', 'datestart=' + moment(dt).format('YYYY-MM-DD'));
@@ -1461,7 +1469,7 @@ function confirmDelete(e) {
                 //var dt = moment(dps.startDate).format("YYYY-MM-DD");
                 var dt = moment(test.toString()).format("YYYY-MM-DD");
                 var servizio = $("#Service").val();
-                var url = '@Url.Action("NewPrint", "Scheduler")?datastart=' + JSON.stringify(dt) + '&ndays=' + $('#Zoom_To').val() + '&idService=' + servizio;
+                var url = '@Url.Action("NewPrint", "Scheduler")?datastart=' + dt + '&ndays=' + $('#Zoom_To').val() + '&idService=' + servizio;
 
                 window.open(url);
             }

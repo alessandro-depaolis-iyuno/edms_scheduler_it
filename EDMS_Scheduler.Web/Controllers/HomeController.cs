@@ -96,7 +96,7 @@ namespace EDMS_Scheduler.Web.Controllers
             ViewBag.coockierooms = Roomlist;
             ViewBag.Labmenu = uow.Laboratori.Where(l => l.isActive && l.IdParent.HasValue).ToList();
             var mytest = uow.Laboratori.Where(l => l.isActive && l.IdParent > 0).ToList();
-            var services = uow.Service.ToList();
+            var services = uow.Service.Where(x=>!x.Description.Contains("EXTERNAL")).ToList();
             ViewBag.Services = services;
             SelectList Servlist = new SelectList(services, "IdService", "Description");
             ViewBag.ServicesList = Servlist;
@@ -1219,8 +1219,8 @@ namespace EDMS_Scheduler.Web.Controllers
 
                             if (evento.DeliveryDate != null)
                             {
-
-                                t.DeliverDate = Convert.ToDateTime(evento.DeliveryDateYMD);// DateTime.ParseExact(evento.DeliveryDateYMD, "MM/dd/yyyy", null);
+                                //Logger.Instance.Info()
+                                t.DeliverDate = Convert.ToDateTime(evento.DeliveryDate);// DateTime.ParseExact(evento.DeliveryDateYMD, "MM/dd/yyyy", null);
 
                             }
                             if (posteddata.TransferDetails != null && posteddata.TransferDetails.Count() > 0)
@@ -1333,11 +1333,12 @@ namespace EDMS_Scheduler.Web.Controllers
                 }
                 catch (Exception ex)
                 {
-                    Logger.Instance.Info("Error in create wo: " + ex.Message);
+                    var message = ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
+                    Logger.Instance.Info("Error in create wo: " + message);
                     Logger.Instance.Info("Error in create wo: " + ex.StackTrace);
                     if (ex.Message != "Date")
                     {
-                        Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
+                        Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {message}");
                         m.color = "Red";
                         m.message = "Error updating event. WO NOT CREATED";
                     }
@@ -1609,14 +1610,17 @@ namespace EDMS_Scheduler.Web.Controllers
                         t.TransferDetails.Add(item);
                     }
                 }
-
                 uow.Commit();
             }
             catch (Exception exception)
             {
-                string message = exception?.InnerException?.Message ?? exception?.Message ?? "";
-                string stacktrace = exception?.StackTrace ?? "";
-
+                string stacktrace = exception != null ? exception.StackTrace : "";
+                var innermost = exception.InnerException;
+                while (innermost?.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+                string message = innermost?.Message ?? exception.Message;
                 Logger.Instance.Error($"Error saving WO (Edit) {message} WOid: {form.id}");
                 Logger.Instance.Error($"Error saving WO (Edit) {stacktrace}");
 
@@ -1655,7 +1659,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 //{
                 //    dataend = Convert.ToDateTime(form.dataend.Value.ToString(), ci);
                 //}
-
+               
                 DateTime datastart = form.datastart.HasValue ? form.datastart.Value : form.datastart_str == null ? form.datastart.HasValue ? Convert.ToDateTime(form.datastart.Value, ci) : new DateTime() : Convert.ToDateTime(form.datastart_str);
                 DateTime dataend = form.dataend.HasValue ? form.dataend.Value : form.dataend_str == null ? Convert.ToDateTime(form.dataend.Value, ci) : Convert.ToDateTime(form.dataend_str);
 
@@ -1769,8 +1773,14 @@ namespace EDMS_Scheduler.Web.Controllers
 
             catch (Exception exception)
             {
-                string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
+                //string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
                 string stacktrace = exception != null ? exception.StackTrace : "";
+                var innermost = exception.InnerException;
+                while (innermost?.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+                string message = innermost?.Message ?? exception.Message;
                 Logger.Instance.Error($"Error saving WO (Edit) {message} WOid: {form.id}");
                 Logger.Instance.Error($"Error saving WO (Edit) {stacktrace}");
 

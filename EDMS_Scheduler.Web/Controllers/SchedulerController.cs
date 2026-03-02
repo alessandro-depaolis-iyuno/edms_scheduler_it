@@ -855,11 +855,11 @@ namespace EDMS_Scheduler.Web.Controllers
         public ActionResult NewPrint(string datastart, int ndays, int idService)
         {
             var englishCulture = new CultureInfo("en-US");
-            Logger.Instance.Info($"englishCulture {englishCulture.Name}");
-            string[] dt = Request.QueryString[0].Split('/');
-            ViewBag.dt = Request.QueryString[0];
-            string dts = new JavaScriptSerializer().Deserialize<string>(datastart);
-            DateTime newdate = Convert.ToDateTime(dts);// Convert.ToDateTime(Request.QueryString[0]);// new DateTime(Convert.ToInt32(dt[2]), Convert.ToInt32(dt[1]), Convert.ToInt32(dt[0]));
+            //Logger.Instance.Info($"englishCulture {englishCulture.Name}");
+            //string[] dt = Request.QueryString[0].Split('/');
+            //ViewBag.dt = Request.QueryString[0];
+            //string dts = new JavaScriptSerializer().Deserialize<string>(datastart);
+            DateTime newdate = Convert.ToDateTime(datastart);// Convert.ToDateTime(Request.QueryString[0]);// new DateTime(Convert.ToInt32(dt[2]), Convert.ToInt32(dt[1]), Convert.ToInt32(dt[0]));
             //ViewBag.datastart =  Convert.ToDateTime(Request.QueryString[0]);
             ViewBag.datastart = newdate;
             ViewBag.days = ndays;//Request.QueryString[1];
@@ -874,136 +874,134 @@ namespace EDMS_Scheduler.Web.Controllers
         [HttpGet]
         public ActionResult Print(string datastart, int ndays, int idService)
         {
-
-            DayPilot.Web.Ui.DayPilotScheduler DayPilotScheduler1 = new DayPilot.Web.Ui.DayPilotScheduler();
-
-            DateTime input = Convert.ToDateTime(datastart);
-
-
-
-            DateTime StartDate = Convert.ToDateTime(datastart);
-
-
-            DayPilotScheduler1.StartDate = DayPilotScheduler1.DynamicLoading ? DayPilotScheduler1.ViewPort.Start : StartDate;
-
-
-            DayPilotScheduler1.ScrollX = 0;
-            DayPilotScheduler1.ScrollY = 0;
-            DayPilotScheduler1.Resources.Clear();
-            List<Laboratorio> laboratori = uow.Laboratori.Where(l => l.isActive && l.IdService == idService && l.IsInternal && l.IdOffice == 1 && l.IdParent.HasValue).OrderBy(l => l.Position).ToList();
-            DayPilot.Web.Ui.ResourceCollection listares = new DayPilot.Web.Ui.ResourceCollection();
-            foreach (Laboratorio l in laboratori)
+            try
             {
-                DayPilotScheduler1.Resources.Add(l.Descrizione, l.idLaboratorio.ToString());
+                DayPilot.Web.Ui.DayPilotScheduler DayPilotScheduler1 = new DayPilot.Web.Ui.DayPilotScheduler();
+                DateTime input = Convert.ToDateTime(datastart);
+                DateTime StartDate = Convert.ToDateTime(datastart);
+                DayPilotScheduler1.StartDate = DayPilotScheduler1.DynamicLoading ? DayPilotScheduler1.ViewPort.Start : StartDate;
+                DayPilotScheduler1.ScrollX = 0;
+                DayPilotScheduler1.ScrollY = 0;
+                DayPilotScheduler1.Resources.Clear();
+                List<Laboratorio> laboratori = uow.Laboratori.Where(l => l.isActive && l.IdService == idService /*&& l.IsInternal */&& l.IdOffice == 1 && l.IdParent.HasValue).OrderBy(l => l.Position).ToList();
+                DayPilot.Web.Ui.ResourceCollection listares = new DayPilot.Web.Ui.ResourceCollection();
+                foreach (Laboratorio l in laboratori)
+                {
+                    DayPilotScheduler1.Resources.Add(l.Descrizione, l.idLaboratorio.ToString());
+                }
+                DayPilotScheduler1.CssOnly = true;
+                DayPilotScheduler1.Width = Unit.Percentage(100);
+                DayPilotScheduler1.DurationBarVisible = false;
+                DayPilotScheduler1.DurationBarColor = ColorTranslator.FromHtml("#ccc");
+
+
+                DayPilotScheduler1.Theme = "iyuno";
+                DayPilotScheduler1.HourNameBackColor = ColorTranslator.FromHtml("#F0F0F0");
+                DayPilotScheduler1.BackColor = Color.White;
+                DayPilotScheduler1.BorderColor = ColorTranslator.FromHtml("#ccc");
+                DayPilotScheduler1.HeaderFontColor = ColorTranslator.FromHtml("#666");
+                DayPilotScheduler1.CellBorderColor = ColorTranslator.FromHtml("#F0F0F0");
+                DayPilotScheduler1.EventFontColor = ColorTranslator.FromHtml("#ffffff");
+                DayPilotScheduler1.EventFontSize = "14pt";
+
+                DayPilotScheduler1.EventBorderColor = ColorTranslator.FromHtml("#F0F0F0");
+                DayPilotScheduler1.EventBackColor = ColorTranslator.FromHtml("#fafafa");
+                DayPilotScheduler1.EventHeight = 120;
+                DayPilotScheduler1.CellWidth = 120;
+                //DayPilotScheduler1.RowHeaderWidth = 100;
+                // DayPilotScheduler1.DurationBarVisible = true;
+                DayPilotScheduler1.Layout = DayPilot.Web.Ui.Enums.LayoutEnum.Auto;
+                DayPilotScheduler1.ShowNonBusiness = false;
+                DayPilotScheduler1.CellDuration = ndays == 1 ? 30 : ndays < 5 ? 60 : ndays < 8 ? 90 : 180;
+                DayPilotScheduler1.Days = ndays;
+                //DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Hour;
+                DayPilotScheduler1.BusinessBeginsHour = 8;
+                DayPilotScheduler1.BusinessEndsHour = 23;
+                //DayPilotScheduler1.Scale = TimeScale.CellDuration;
+                DateTime dataend = StartDate.AddDays(days + 1);
+
+                var timelines = uow.TimeLines
+                    .Where(x => !x.Deleted && x.Stato.Descrizione != "PICK UP"
+                    && x.Progetto.Titolo.ToUpper() != "FERIE" && x.StartDate >= StartDate && x.EndDate < dataend
+                    && !x.Deleted && x.Laboratorio.IdService == idService && x.Laboratorio.IsInternal && x.Laboratorio.IdOffice == 1);//.ToList();
+                List<TimeLine> tls = timelines.ToList();
+                var events = from e in tls
+                             select new EventViewModel
+                             {
+                                 id = e.idTimeLine,
+                                 datastart = e.StartDate,
+                                 dataend = e.EndDate,
+                                 Testo = string.Format("{0}\nD: {1}\nF:{2}",
+                                          e.StartDate.ToString("HH:mm") + "-" + e.EndDate.ToString("HH:mm") + "\n" + e.Progetto.Cliente.DescrizioneCliente + "\n" +
+                                          (!string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.DisplayName : e.Progetto.Titolo),
+                                            e.Progetto.Director,
+                                            (e.Risorsa != null ? e.Risorsa.Cognome + " " + e.Risorsa.Nome : "")),
+
+                                 DescrizioneCliente = e.Progetto.Cliente.DescrizioneCliente,
+                                 Direttore = e.Progetto.Director,
+                                 Titolo = e.Progetto.Titolo,
+                                 Resource = e.idLaboratorio,
+                                 color = e.Stato.Colore,
+                                 coloreHtml = ColorTranslator.FromHtml(e.Stato.Colore),
+                                 Stato = e.idStato
+                             };
+                DayPilotScheduler1.BusinessBeginsHour = 8;
+                DayPilotScheduler1.BusinessEndsHour = 23;
+                DayPilotScheduler1.DataTagFields = "id, Testo, Resource";
+
+                DayPilotScheduler1.DataSource = events;
+                DayPilotScheduler1.DataStartField = "datastart";
+                DayPilotScheduler1.DataEndField = "dataend";
+                DayPilotScheduler1.DataIdField = "id";
+                DayPilotScheduler1.DataTextField = "Testo";
+                DayPilotScheduler1.DataResourceField = "Resource";
+                //TimeHeaderCollection theaders = new TimeHeaderCollection();
+
+                DayPilot.Web.Ui.TimeHeader th = new DayPilot.Web.Ui.TimeHeader();
+                // First header - Day name and number
+                th = new DayPilot.Web.Ui.TimeHeader();
+                th.GroupBy = GroupByEnum.Day;
+                th.Format = "dddd dd"; // This will show "Monday 28" (day name and number)
+                DayPilotScheduler1.TimeHeaders.Add(th);
+
+                // Second header - Hours
+                th = new DayPilot.Web.Ui.TimeHeader();
+                th.GroupBy = GroupByEnum.Hour;
+                th.Format = "HH";
+                DayPilotScheduler1.TimeHeaders.Add(th);
+
+                // Third header - Minutes (half-hour intervals)
+                th = new DayPilot.Web.Ui.TimeHeader();
+                th.GroupBy = GroupByEnum.Cell;
+                th.Format = "mm";
+                DayPilotScheduler1.TimeHeaders.Add(th);
+
+                // Make sure cell duration is set to 30 minutes to show half-hour intervals
+                // DayPilotScheduler1.CellDuration = days == 1 ? 30 : days < 5 ? 60 : days < 8 ? 90 : 180;
+
+
+
+                //   DayPilotScheduler1.BeforeCellRender += new BeforeCellRenderEventHandler(DayPilotCalendar1_BeforeCellRender);
+                DayPilotScheduler1.BeforeEventRender += new BeforeEventRenderEventHandler(DayPilotScheduler1_BeforeEventRender);
+                DayPilotScheduler1.BeforeTimeHeaderRender += new BeforeTimeHeaderRenderEventHandler(DayPilotScheduler2_OnBeforeTimeHeaderRender);
+                DayPilotScheduler1.BeforeResHeaderRender += new BeforeResHeaderRenderEventHandler(DayPilotScheduler1_OnBeforeResHeaderRender);
+                DayPilotScheduler1.HeaderFontSize = "16";
+                DayPilotScheduler1.DataBind();
+                MemoryStream img = DayPilotScheduler1.Export(ImageFormat.Png);
+                return Json(new { base64imgage = Convert.ToBase64String(img.ToArray()) }
+                    , JsonRequestBehavior.AllowGet);
             }
-            DayPilotScheduler1.CssOnly = true;
-            DayPilotScheduler1.Width = Unit.Percentage(100);
-            DayPilotScheduler1.DurationBarVisible = false;
-            DayPilotScheduler1.DurationBarColor = ColorTranslator.FromHtml("#ccc");
-
-
-            DayPilotScheduler1.Theme = "iyuno";
-            DayPilotScheduler1.HourNameBackColor = ColorTranslator.FromHtml("#F0F0F0");
-            DayPilotScheduler1.BackColor = Color.White;
-            DayPilotScheduler1.BorderColor = ColorTranslator.FromHtml("#ccc");
-            DayPilotScheduler1.HeaderFontColor = ColorTranslator.FromHtml("#666");
-            DayPilotScheduler1.CellBorderColor = ColorTranslator.FromHtml("#F0F0F0");
-            DayPilotScheduler1.EventFontColor = ColorTranslator.FromHtml("#ffffff");
-            DayPilotScheduler1.EventFontSize = "14pt";
-
-            DayPilotScheduler1.EventBorderColor = ColorTranslator.FromHtml("#F0F0F0");
-            DayPilotScheduler1.EventBackColor = ColorTranslator.FromHtml("#fafafa");
-            DayPilotScheduler1.EventHeight = 120;
-            DayPilotScheduler1.CellWidth = 120;
-            //DayPilotScheduler1.RowHeaderWidth = 100;
-            // DayPilotScheduler1.DurationBarVisible = true;
-            DayPilotScheduler1.Layout = DayPilot.Web.Ui.Enums.LayoutEnum.Auto;
-            DayPilotScheduler1.ShowNonBusiness = false;
-            DayPilotScheduler1.CellDuration = ndays == 1 ? 30 : ndays < 5 ? 60 : ndays < 8 ? 90 : 180;
-            DayPilotScheduler1.Days = ndays;
-            //DayPilotScheduler1.CellGroupBy = DayPilot.Web.Ui.Enums.GroupByEnum.Hour;
-            DayPilotScheduler1.BusinessBeginsHour = 8;
-            DayPilotScheduler1.BusinessEndsHour = 23;
-            //DayPilotScheduler1.Scale = TimeScale.CellDuration;
-            DateTime dataend = StartDate.AddDays(days + 1);
-         
-            var timelines = uow.TimeLines 
-                .Where(x => !x.Deleted && x.Stato.Descrizione!="PICK UP" 
-                && x.Progetto.Titolo.ToUpper() != "FERIE" && x.StartDate >= StartDate && x.EndDate < dataend 
-                && !x.Deleted && x.Laboratorio.IdService == idService && x.Laboratorio.IsInternal && x.Laboratorio.IdOffice == 1);//.ToList();
-            List<TimeLine> tls = timelines.ToList();
-            var events = from e in tls
-                         select new EventViewModel
-                         {
-                             id = e.idTimeLine,
-                             datastart = e.StartDate,
-                             dataend = e.EndDate,
-                             Testo = string.Format("{0}\nD: {1}\nF:{2}",
-                                      e.StartDate.ToString("HH:mm") + "-" + e.EndDate.ToString("HH:mm") + "\n" + e.Progetto.Cliente.DescrizioneCliente + "\n" + 
-                                      (!string.IsNullOrEmpty(e.Progetto.DisplayName) ? e.Progetto.DisplayName: e.Progetto.Titolo),
-                                        e.Progetto.Director,
-                                        (e.Risorsa != null ? e.Risorsa.Cognome + " " + e.Risorsa.Nome : "")),
-
-                             DescrizioneCliente = e.Progetto.Cliente.DescrizioneCliente,
-                             Direttore = e.Progetto.Director,
-                             Titolo = e.Progetto.Titolo,
-                             Resource = e.idLaboratorio,
-                             color = e.Stato.Colore,
-                             coloreHtml = ColorTranslator.FromHtml(e.Stato.Colore),
-                             Stato = e.idStato
-                         };
-            DayPilotScheduler1.BusinessBeginsHour = 8;
-            DayPilotScheduler1.BusinessEndsHour = 23;
-            DayPilotScheduler1.DataTagFields = "id, Testo, Resource";
-
-            DayPilotScheduler1.DataSource = events;
-            DayPilotScheduler1.DataStartField = "datastart";
-            DayPilotScheduler1.DataEndField = "dataend";
-            DayPilotScheduler1.DataIdField = "id";
-            DayPilotScheduler1.DataTextField = "Testo";
-            DayPilotScheduler1.DataResourceField = "Resource";
-            //TimeHeaderCollection theaders = new TimeHeaderCollection();
-
-            DayPilot.Web.Ui.TimeHeader th = new DayPilot.Web.Ui.TimeHeader();
-            // First header - Day name and number
-            th = new DayPilot.Web.Ui.TimeHeader();
-            th.GroupBy = GroupByEnum.Day;
-            th.Format = "dddd dd"; // This will show "Monday 28" (day name and number)
-            DayPilotScheduler1.TimeHeaders.Add(th);
-
-            // Second header - Hours
-            th = new DayPilot.Web.Ui.TimeHeader();
-            th.GroupBy = GroupByEnum.Hour;
-            th.Format = "HH";
-            DayPilotScheduler1.TimeHeaders.Add(th);
-
-            // Third header - Minutes (half-hour intervals)
-            th = new DayPilot.Web.Ui.TimeHeader();
-            th.GroupBy = GroupByEnum.Cell;
-            th.Format = "mm";
-            DayPilotScheduler1.TimeHeaders.Add(th);
-
-            // Make sure cell duration is set to 30 minutes to show half-hour intervals
-           // DayPilotScheduler1.CellDuration = days == 1 ? 30 : days < 5 ? 60 : days < 8 ? 90 : 180;
-
-
-
-            //   DayPilotScheduler1.BeforeCellRender += new BeforeCellRenderEventHandler(DayPilotCalendar1_BeforeCellRender);
-            DayPilotScheduler1.BeforeEventRender += new BeforeEventRenderEventHandler(DayPilotScheduler1_BeforeEventRender);
-            DayPilotScheduler1.BeforeTimeHeaderRender += new BeforeTimeHeaderRenderEventHandler(DayPilotScheduler2_OnBeforeTimeHeaderRender);
-            DayPilotScheduler1.BeforeResHeaderRender += new BeforeResHeaderRenderEventHandler(DayPilotScheduler1_OnBeforeResHeaderRender);
-            DayPilotScheduler1.HeaderFontSize = "16";
-            DayPilotScheduler1.DataBind();
-            MemoryStream img = DayPilotScheduler1.Export(ImageFormat.Png);
-            return Json(new { base64imgage = Convert.ToBase64String(img.ToArray()) }
-                , JsonRequestBehavior.AllowGet);
-
+            catch (Exception ex)
+            {
+                Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
+                throw;
+            }
 
         }
         private void DayPilotScheduler1_OnBeforeResHeaderRender(object sender, BeforeResHeaderRenderEventArgs e)
         {
             //e.Html = "<span style=\"clor:red;\"" + e.Html + "</span>";
-            e.CssClass= "resourcefont";
+            e.CssClass = "resourcefont";
         }
         private void DayPilotScheduler2_OnBeforeTimeHeaderRender(object sender, BeforeTimeHeaderRenderEventArgs e)
         {
@@ -1055,7 +1053,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 }
 
             }
-             
+
             //if (e.Level == 0)
             //{
             //    e.InnerHTML = String.Format("{0} {1} {2} {3}", e.Start.DayOfWeek, e.Start.Day,
@@ -1133,7 +1131,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
         }
 
-        
+
         private void DayPilotScheduler1_BeforeEventRender(object sender, BeforeEventRenderEventArgs e)
         {
             e.Html = e.Text;
@@ -1676,7 +1674,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 using (var context = new EDMSDbContext())
                 {
                     var connection = context.Database.Connection;
-                     
+
                     connection.Open();
                     using (var command = connection.CreateCommand())
                     {
@@ -1797,10 +1795,10 @@ namespace EDMS_Scheduler.Web.Controllers
             catch (Exception ex)
             {
 
-                 
+
             }
-           
-             
+
+
             return Json(ddatas.Distinct().ToList());
 
         }
