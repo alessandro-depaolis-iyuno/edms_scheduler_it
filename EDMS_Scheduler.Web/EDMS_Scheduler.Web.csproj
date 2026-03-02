@@ -48,10 +48,14 @@
     <Use64BitIISExpress />
     <NuGetPackageImportStamp>
     </NuGetPackageImportStamp>
-    <SccProjectName>SAK</SccProjectName>
-    <SccLocalPath>SAK</SccLocalPath>
-    <SccAuxPath>SAK</SccAuxPath>
-    <SccProvider>SAK</SccProvider>
+    <SccProjectName>
+    </SccProjectName>
+    <SccLocalPath>
+    </SccLocalPath>
+    <SccAuxPath>
+    </SccAuxPath>
+    <SccProvider>
+    </SccProvider>
     <TargetFrameworkProfile />
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -494,6 +498,7 @@
     <Compile Include="Controllers\WatermarkControllerController.cs" />
     <Compile Include="Controllers\WeekAvailabilityController.cs" />
     <Compile Include="CustomMembership\CustomRoleProvider.cs" />
+    <Compile Include="CustomMembership\IdentityExtensions.cs" />
     <Compile Include="CustomMembership\MyMembershipProvider.cs" />
     <Compile Include="CustomMembership\MyMembershipUser.cs" />
     <Compile Include="CustomMembership\Right.cs" />
