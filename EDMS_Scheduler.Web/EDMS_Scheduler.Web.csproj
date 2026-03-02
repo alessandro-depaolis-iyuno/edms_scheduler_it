@@ -776,7 +776,6 @@
     <Content Include="bin\Newtonsoft.Json.dll" />
     <Content Include="bin\RestSharp.dll" />
     <Content Include="bin\SharpCompress.dll" />
-    <Content Include="bin\SharpCompress.pdb" />
     <Content Include="bin\System.Buffers.dll" />
     <Content Include="bin\System.ClientModel.dll" />
     <Content Include="bin\System.ComponentModel.Annotations.dll" />
