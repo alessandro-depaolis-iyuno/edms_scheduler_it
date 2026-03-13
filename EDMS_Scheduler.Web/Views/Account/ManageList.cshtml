@@ -350,6 +350,40 @@
 <script src="~/Scripts/DataTables/extensions/pdfmake/pdfmake.js"></script>
 <script src="~/Scripts/lodash.js"></script>
 <script type="text/javascript">
+    /* Normalizes a full name string by trimming spaces, collapsing duplicates, and capitalizing each word. */
+    function toStandardWriting(value) {
+        if(!value) return "";
+
+        value=value.replace(/\s+/g," ").trim().toLowerCase();
+
+        return value.split(" ").map(function(word) {
+            return normalizeWord(word);
+        }).join(" ");
+    }
+
+    /* Normalizes a single word and capitalizes parts separated by apostrophes or hyphens. */
+    function normalizeWord(word) {
+        return word
+            .split("'")
+            .map(function(part) {
+                return part
+                    .split("-")
+                    .map(function(subPart) {
+                        return capitalize(subPart);
+                    })
+                    .join("-");
+            })
+            .join("'");
+    }
+
+    /* Capitalizes the first character of a string and keeps the remaining characters lowercase. */
+    function capitalize(value) {
+        if(!value) return "";
+        if(value.length===1) return value.toUpperCase();
+        return value.charAt(0).toUpperCase()+value.slice(1);
+    }
+
+
     var table, mytable, datatablerole = "";
     var userroles = "";
     //dattable
@@ -425,7 +459,14 @@
                 rowId: ''
         },
         columns: [
-            { title: "User", data: "fullname" },
+            {
+                title: "User",
+                data: "fullname"
+                ,
+                render: function(data,type,row) {
+                    return toStandardWriting(data);
+                },
+            },
             { title: "Email", data: "email" },
             { title: "Roles", data: "roles" },
             {
@@ -467,7 +508,7 @@
                         return;
                     }
 
-                    $('<button type="button" class="edituser btn btn-success btn-xs" data-iduser="'+cellData.Id+'">Edit User</button>')
+                    $('<button type="button" class="edituser btn btn-info btn-xs" data-iduser="'+cellData.Id+'"><span class="glyphicon glyphicon-pencil"></span>&nbsp;Edit User</button>')
                         .appendTo($wrap);
 
                     $('<button type="button" class="editroles btn btn-success btn-xs" data-idroles="'+roles+'" data-iduser="'+cellData.Id+'">Manage Secondary Roles</button>')
@@ -900,7 +941,7 @@
 
             $('#editUserMessage').html('');
             $('#editUserId').val(user.Id);
-            $('#editFullName').val(user.FullName);
+            $('#editFullName').val(toStandardWriting(user.FullName));
             $('#editUserName').val(user.UserName);
             $('#editEmail').val(user.Email);
             $('#editNewEmail').val(user.Email);
