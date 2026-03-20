@@ -272,7 +272,7 @@ namespace EDMS_Scheduler.Web.Controllers
         public JsonResult GetRoles(string roleses)
         {
             List<int> idroles = roleses.Split(',').Select(x => Convert.ToInt32(x)).ToList();
-            var result = uow.Ruoli.Select(x => new
+            var result = uow.Ruoli.Where(x => x.isMain == false).Select(x => new
             {
                 Id = x.IdRuolo,
                 Description = x.Descrizione,
