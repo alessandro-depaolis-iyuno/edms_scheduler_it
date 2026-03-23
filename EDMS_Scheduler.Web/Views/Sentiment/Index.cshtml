@@ -1,0 +1,154 @@
+@{
+    ViewBag.Title = "Social Sentiment Analysis";
+    var apiBaseUrl = ViewBag.ApiBaseUrl as string ?? "http://localhost:5005";
+}
+
+@* === Additional CSS === *@
+<link rel="stylesheet" href="~/Content/sentiment.css">
+
+<div class="sentiment-dashboard">
+    <div class="container">
+
+        @* ===== SEARCH HEADER ===== *@
+        <div class="search-header">
+            <h2>
+                <svg style="width:26px;height:26px;vertical-align:middle;margin-right:10px;" viewBox="0 0 24 24" fill="none" stroke="#5b9bd5" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                Social Sentiment Analysis
+            </h2>
+
+            <div class="row">
+                <div class="col-sm-8">
+                    <input type="text" id="txtQuery" class="form-control dark-input"
+                           placeholder="Enter a topic, brand, or keyword to analyze...">
+                </div>
+                <div class="col-sm-2">
+                    <select id="ddlMaxPosts" class="form-control dark-input">
+                        <option value="10">10 posts</option>
+                        <option value="20" selected>20 posts</option>
+                        <option value="50">50 posts</option>
+                        <option value="100">100 posts</option>
+                    </select>
+                </div>
+                <div class="col-sm-2">
+                    <button id="btnAnalyze" class="btn btn-analyze btn-block">
+                        <span class="glyphicon glyphicon-search"></span> Analyze
+                    </button>
+                </div>
+            </div>
+
+            @* Network toggle pills *@
+            <div class="network-toggles">
+                <span class="network-toggle">
+                    <input type="checkbox" id="chkReddit" value="Reddit" checked>
+                    <label for="chkReddit"><span class="sn-icon sn-icon-sm sn-icon-reddit"></span> Reddit</label>
+                </span>
+                <span class="network-toggle">
+                    <input type="checkbox" id="chkTwitter" value="Twitter" checked>
+                    <label for="chkTwitter"><span class="sn-icon sn-icon-sm sn-icon-twitter"></span> Twitter</label>
+                </span>
+                <span class="network-toggle">
+                    <input type="checkbox" id="chkTikTok" value="TikTok" checked>
+                    <label for="chkTikTok"><span class="sn-icon sn-icon-sm sn-icon-tiktok"></span> TikTok</label>
+                </span>
+                <span class="network-toggle">
+                    <input type="checkbox" id="chkInstagram" value="Instagram" checked>
+                    <label for="chkInstagram"><span class="sn-icon sn-icon-sm sn-icon-instagram"></span> Instagram</label>
+                </span>
+                <span class="network-toggle">
+                    <input type="checkbox" id="chkFacebook" value="Facebook" checked>
+                    <label for="chkFacebook"><span class="sn-icon sn-icon-sm sn-icon-facebook"></span> Facebook</label>
+                </span>
+            </div>
+        </div>
+
+        @* ===== ERROR AREA ===== *@
+        <div id="error-area" style="display:none;"></div>
+
+        @* ===== LOADING ===== *@
+        <div id="loading-area" class="loading-overlay" style="display:none;">
+            <div class="spinner"></div>
+            <div class="loading-text">Analyzing sentiment across social networks...</div>
+            <div class="loading-networks" id="loading-networks-text"></div>
+        </div>
+
+        @* ===== RESULTS ===== *@
+        <div id="results-area" style="display:none;">
+
+            @* Overall Score *@
+            <div class="overall-card">
+                <div class="overall-label">Overall Sentiment</div>
+                <div id="overall-sentiment" class="overall-sentiment neutral">-</div>
+                <div class="overall-query">Analysis for: <strong id="overall-query"></strong></div>
+                <div class="overall-meta">
+                    <span id="overall-posts"></span> &middot;
+                    <span id="overall-time"></span>
+                </div>
+                <div class="score-bars" style="max-width: 450px; margin: 20px auto 0;">
+                    <div class="score-bar-row">
+                        <span class="score-bar-label">Positive</span>
+                        <div class="score-bar-track">
+                            <div id="bar-positive" class="score-bar-fill positive" style="width:0%"></div>
+                        </div>
+                        <span id="val-positive" class="score-bar-value">0%</span>
+                    </div>
+                    <div class="score-bar-row">
+                        <span class="score-bar-label">Neutral</span>
+                        <div class="score-bar-track">
+                            <div id="bar-neutral" class="score-bar-fill neutral" style="width:0%"></div>
+                        </div>
+                        <span id="val-neutral" class="score-bar-value">0%</span>
+                    </div>
+                    <div class="score-bar-row">
+                        <span class="score-bar-label">Negative</span>
+                        <div class="score-bar-track">
+                            <div id="bar-negative" class="score-bar-fill negative" style="width:0%"></div>
+                        </div>
+                        <span id="val-negative" class="score-bar-value">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            @* Network Cards *@
+            <div class="row" id="network-cards"></div>
+
+            @* Posts Detail Table *@
+            <div class="posts-section">
+                <h4>
+                    <span class="glyphicon glyphicon-list"></span> Analyzed Posts
+                </h4>
+                <div class="posts-filter-tabs" id="posts-filter-tabs">
+                    <button class="btn active" data-filter="all">All</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-dark">
+                        <thead>
+                            <tr>
+                                <th>Source</th>
+                                <th>Content</th>
+                                <th>Sentiment</th>
+                                <th>Positive</th>
+                                <th>Neutral</th>
+                                <th>Negative</th>
+                                <th>Engagement</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="posts-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section scripts {
+    <script src="~/Scripts/sentiment.js"></script>
+    <script>
+        $(function () {
+            SentimentDashboard.init('@Html.Raw(apiBaseUrl)');
+        });
+    </script>
+}

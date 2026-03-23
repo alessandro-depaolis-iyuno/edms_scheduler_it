@@ -479,6 +479,7 @@
     <Compile Include="Controllers\ResourceController.cs" />
     <Compile Include="Controllers\SaleController.cs" />
     <Compile Include="Controllers\SchedulerController.cs" />
+    <Compile Include="Controllers\SentimentControllerController.cs" />
     <Compile Include="Controllers\SpeakerComparisonResponse.cs" />
     <Compile Include="Controllers\StudioChartController.cs" />
     <Compile Include="Controllers\StudioCollectionObj.cs" />
@@ -2522,6 +2523,7 @@
     <Content Include="Content\scroller.bootstrap.min.css" />
     <Content Include="Content\select.bootstrap.css" />
     <Content Include="Content\select.bootstrap.min.css" />
+    <Content Include="Content\sentiment.css" />
     <Content Include="Content\Sheduler_themes\Themes\iyunoprint.css" />
     <Content Include="Content\Sheduler_themes\Themes\iyuno.css" />
     <Content Include="Content\standalone.css" />
@@ -4367,6 +4369,7 @@
     <Content Include="Scripts\select.bootstrap.min.js" />
     <Content Include="Scripts\select2.js" />
     <Content Include="Scripts\select2.min.js" />
+    <Content Include="Scripts\sentiment.js" />
     <Content Include="Scripts\TemplatePdf\theViewer.min.js" />
     <Content Include="Scripts\ticker.js" />
     <Content Include="Scripts\timepicker-bs4.js" />
@@ -4562,6 +4565,7 @@
     <Content Include="Views\Watermark\Index.cshtml" />
     <Content Include="Views\Watermark\Results.cshtml" />
     <Content Include="Views\VoiceAnalysis\Index.cshtml" />
+    <Content Include="Views\Sentiment\Index.cshtml" />
     <None Include="Web References\BC_PROD\EMEAPROD_IT_WSDL.wsdl" />
     <Content Include="Web References\BC_PROD\InvoiceDocumentNumbers.datasource">
       <DependentUpon>Reference.map</DependentUpon>
@@ -4810,6 +4814,7 @@
     <Folder Include="Views\Orders\" />
     <Folder Include="Views\ProductsDataTable\" />
     <Folder Include="Views\Product\" />
+    <Folder Include="Views\SentimentController\" />
     <Folder Include="Views\WatermarkController\" />
   </ItemGroup>
   <ItemGroup>

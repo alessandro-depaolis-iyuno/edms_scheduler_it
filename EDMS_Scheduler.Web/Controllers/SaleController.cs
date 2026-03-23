@@ -53,7 +53,8 @@ namespace EDMS_Scheduler.Web.Controllers
             DateTime datastart = Convert.ToDateTime(DateTime.Now.ToShortDateString());
             int? idoffice = office != null ? office.IdOffice : (int?)null;
             DateTime datafine = datastart.AddDays(1);
-            List<TimeLine> timelines = uow.TimeLines.Where(t => t.StartDate >= datastart && t.EndDate <= datafine && t.Stato.Descrizione == "CONFIRMED" && t.Laboratorio.Service.Description.ToUpper().Contains("ADR")
+            List<TimeLine> timelines = uow.TimeLines.AsNoTracking().Where(t => t.StartDate >= datastart && t.EndDate <= datafine && t.Stato.Descrizione == "CONFIRMED" 
+            && t.Laboratorio.Service.Description.ToUpper().Contains("ADR")
             && !t.Deleted && (idoffice.HasValue ? t.Laboratorio.IdOffice == idoffice.Value : 1 == 1) &&
            (piano == 999 ? 1 == 1 : t.Laboratorio.Floor == piano))
                 //.Include(t => t.Risorsa).Include(t => t.Laboratorio)
@@ -266,22 +267,23 @@ namespace EDMS_Scheduler.Web.Controllers
             //    timelines.ToList().RemoveAll(t => toremove.Contains(t.idTimeLine));
             for (int i = 0; i < timelines.Count; i++)
             {
-                var exist = toremove.ToList().Where(x => x == timelines[i].idTimeLine).SingleOrDefault();
-                if (exist != null || timelines[i].StartDate > timelines[i].EndDate)
+                var exist = toremove.Any(x => x == timelines[i].idTimeLine);
+                if (exist || timelines[i].StartDate > timelines[i].EndDate)
                 {
                     timelines.RemoveAt(i);
                 }
             }
              
-            foreach (var th in toadd)
-            {
-                timelines.Add(th);
-            }
+            //foreach (var th in toadd)
+            //{
+            //    timelines.Add(th);
+            //}
             var appoadd = toadd.ToList().OrderBy(t => t.Laboratorio.Descrizione).ThenBy(t => t.StartDate).ToList();
             //foreach (TimeLineViewModel tlv in appoadd)
             //{
 
             //}
+            
             return View(toadd.ToList().OrderBy(t => t.Laboratorio.Descrizione).ThenBy(t => t.StartDate).ToList());
 
         }
