@@ -165,6 +165,10 @@
     <Compile Include="Migrations\202502282136119_transfer2_0.Designer.cs">
       <DependentUpon>202502282136119_transfer2_0.cs</DependentUpon>
     </Compile>
+    <Compile Include="Migrations\202603301158354_ExplanationInRoles.cs" />
+    <Compile Include="Migrations\202603301158354_ExplanationInRoles.Designer.cs">
+      <DependentUpon>202603301158354_ExplanationInRoles.cs</DependentUpon>
+    </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="PdfActionResult.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -211,6 +215,7 @@
     <Content Include="bin\Debug\Microsoft.Practices.Unity.RegistrationByConvention.xml" />
     <Content Include="bin\Debug\Microsoft.Practices.Unity.xml" />
     <Content Include="Scriptsql\2024_1_1_-_dispatcher.sql" />
+    <Content Include="Scriptsql\Sprint2026_05\ExplanationInRoles.sql" />
   </ItemGroup>
   <ItemGroup>
     <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />
@@ -239,6 +244,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Migrations\202502282136119_transfer2_0.resx">
       <DependentUpon>202502282136119_transfer2_0.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202603301158354_ExplanationInRoles.resx">
+      <DependentUpon>202603301158354_ExplanationInRoles.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

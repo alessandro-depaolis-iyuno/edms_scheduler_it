@@ -587,6 +587,8 @@
                 }
                 //Restoring state
             });
+
+            table.draw();
         }
     }).on("draw.dt", function () {
         $('#cover-spin').hide();
@@ -690,7 +692,7 @@
     columns: [
         { data: null, defaultContent: '' },
         { title: "Secondary Role", data: "Description" },
-
+        { title: "Description", data: "Explanation" },
     ],
     columnDefs: [
         {
