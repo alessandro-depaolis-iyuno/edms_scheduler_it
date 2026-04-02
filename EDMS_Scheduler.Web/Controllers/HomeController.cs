@@ -1256,11 +1256,11 @@ namespace EDMS_Scheduler.Web.Controllers
                             var myshifts = new Turni();
                             if (turni.Any(x => x.Descrizione == "1P" && evento.continuous))
                             {
-                                myshifts = turni.Where(x => x.Descrizione == "1P").SingleOrDefault();
+                                myshifts = turni.Where(x => x.Descrizione == "1P").FirstOrDefault();
                             }
                             else
                             {
-                                myshifts = turni.Any(x => x.Descrizione == "1P" && !evento.continuous) ? null : turni.Where(x => x.Descrizione != "1P").SingleOrDefault();
+                                myshifts = turni.Any(x => x.Descrizione == "1P" && !evento.continuous) ? null : turni.Where(x => x.Descrizione != "1P").FirstOrDefault();
 
                             }
                             if (myshifts != null)
