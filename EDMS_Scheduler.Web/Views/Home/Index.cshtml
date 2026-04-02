@@ -1004,14 +1004,12 @@ function Confirmdel(e) {
     debugger;
     var go_on = false;
     var dummy = false;
-
     @{
         if (User.IsInRole("SuperUser") || User.IsInRole("Administrator") || User.IsInRole("Client manager"))
         {
             @Html.Raw("go_on = true;")
         }
     }
-
     debugger;
     var datawo = new Date(e.data.start);
     if (!go_on) {
@@ -1020,8 +1018,8 @@ function Confirmdel(e) {
             return false;
         }
     }
-
-    @{
+    confirmDelete(e);
+    @*@{
         if(User.Identity.Name.ToUpper()=="ANDREA.MISSIMI")
         {
             @Html.Raw("showJokerAndThenConfirm(e);")
@@ -1030,7 +1028,7 @@ function Confirmdel(e) {
         {
             @Html.Raw("confirmDelete(e);")
         }
-    }
+    }*@
 }
 
     function showJokerAndThenConfirm(e) {
