@@ -1,17 +1,18 @@
-﻿using System;
+﻿using EDMS_Scheduler.Model;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Data.Common;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Data.Entity.Infrastructure.Interception;
-using System.Linq;
-using System.Text;
-using EDMS_Scheduler.Model;
 using System.Data.Entity.ModelConfiguration.Conventions;
 using System.Data.Entity.Validation;
+using System.Data.SqlTypes;
+using System.Linq;
+using System.Text;
 using System.Web;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.ComponentModel.DataAnnotations;
 
 
 namespace EDMS_Scheduler.Infrastructure
@@ -376,6 +377,28 @@ namespace EDMS_Scheduler.Infrastructure
             int ret = 0;
             try
             {
+
+    //            var allEntries = ChangeTracker.Entries()
+    //.Where(e => e.State == EntityState.Added || e.State == EntityState.Modified)
+    //.ToList();
+
+    //            foreach (var entry in allEntries)
+    //            {
+    //                foreach (var propName in entry.CurrentValues.PropertyNames)
+    //                {
+    //                    var value = entry.CurrentValues[propName];
+    //                    if (value is DateTime dtVal)
+    //                    {
+    //                        if (dtVal < new DateTime(1753, 1, 1) || dtVal == DateTime.MinValue)
+    //                        {
+    //                            var msg = $"INVALID DATETIME - Entity: {entry.Entity.GetType().Name}, Property: {propName}, Value: {dtVal}";
+    //                            log.Error(msg);
+    //                            throw new Exception(msg);
+    //                        }
+    //                    }
+    //                }
+    //            }
+
                 ret = base.SaveChanges();
             }
             catch (DbEntityValidationException e)
