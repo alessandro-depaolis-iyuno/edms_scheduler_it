@@ -387,6 +387,9 @@ FodyWeavers.xsd
 **/EDMS_Scheduler.Web.pdb
 **/EDMS_Scheduler.Web.dll.config
 
+# Auto-generated XML serializer assembly — rebuilt on every compile, not a repo artifact
+**/bin/EDMS_Scheduler.Web.XmlSerializers.dll
+
 # CI/CD publish profile
 !EDMS_Scheduler.Web/Properties/PublishProfiles/Deploy_cicd.pubxml
 
