@@ -50,7 +50,7 @@ public static class IdentityExtensions
             apostropheParts[i] = string.Join("-", hyphenParts);
         }
 
-        return string.Join("'", apostropheParts);
+        return string.Join("'", apostropheParts); ;
     }
 
     // Capitalizes the first character of a string and keeps the remaining characters lowercase.
