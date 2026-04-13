@@ -1,0 +1,25 @@
+variables:
+  NUGET_PATH: 'C:\Tools\Nuget\nuget.exe'
+  MSBUILD_PATH: 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\msbuild.exe'
+  PUBLISH_DIR: 'C:\Deploy\IT'
+
+stages:
+  - build
+  - deploy
+
+build_stage:
+  stage: build
+  script:
+    - '& "$env:NUGET_PATH" restore'
+    - '& "$env:MSBUILD_PATH" EDMS_Scheduler5.0.sln /p:DeployOnBuild=true /p:Configuration=Release /P:PublishProfile=Deploy_cicd'
+  only:
+    - stage
+
+deploy_stage:
+  stage: deploy
+  script:
+    - 'xcopy /y /s "C:\Deploy\IT\*.*" "C:\inetpub\STAGE\Legacy Environments\Italy\SCHEDULER_STAGE\"'
+  only:
+    - stage
+  dependencies:
+    - build_stage
