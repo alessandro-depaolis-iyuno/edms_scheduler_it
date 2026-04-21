@@ -621,7 +621,7 @@ namespace EDMS_Scheduler.Web.Controllers
                     if (prj.Director != Director)
                     {
                         
-                        var tochange = prj.TimeLines.Where(x => x.StartDate.Date > DateTime.Now.Date && x.Director.ToUpper() != prj.Director).ToList();
+                        var tochange = prj.TimeLines.Where(x => x.StartDate.Date > DateTime.Now.Date && x.Director.ToUpper() != Director).ToList();
                         Logger.Instance.Info($"Edit project changing {tochange.Count()} WOs old director: {prj.Director} new director {Director}");
                         foreach (var item in tochange)
                         {
