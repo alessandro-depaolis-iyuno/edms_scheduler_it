@@ -577,10 +577,16 @@ namespace EDMS_Scheduler.Web.Controllers
                             {
                                 try
                                 {
-                                    string sql = "update EDMS.dbo.progetto set titolo='{0}',codice='{1}' where idscheduler={2}";
-                                    string finalSql = string.Format(sql, Titolo.Trim(), WO_Number, prj.idProgetto);
-                                    // dbContext.Database.ExecuteSqlCommandAsync(finalSql);
-                                    dbContext.Database.ExecuteSqlCommand(finalSql);
+                                    //string sql = "update EDMS.dbo.progetto set titolo='{0}',codice='{1}' where idscheduler={2}";
+                                    //string finalSql = string.Format(sql, Titolo.Trim(), WO_Number, prj.idProgetto);
+                                    //// dbContext.Database.ExecuteSqlCommandAsync(finalSql);
+                                    //dbContext.Database.ExecuteSqlCommand(finalSql);
+                                    dbContext.Database.ExecuteSqlCommand(
+        "update EDMS.dbo.progetto set titolo=@titolo, codice=@codice where idscheduler=@id",
+        new SqlParameter("@titolo", Titolo.Trim()),
+        new SqlParameter("@codice", WO_Number),
+        new SqlParameter("@id", prj.idProgetto)
+    );
                                     transaction.Commit();
                                 }
                                 catch (Exception ex)

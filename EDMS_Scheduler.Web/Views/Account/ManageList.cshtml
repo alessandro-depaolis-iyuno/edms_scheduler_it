@@ -2,7 +2,8 @@
     ViewBag.Title = "ManageList";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
-@*<link href="~/Content/bootstrap.css" rel="stylesheet" />*@
+
+<link href="~/Content/bootstrap.css" rel="stylesheet" />
 
 
 
@@ -15,12 +16,16 @@
 @*<link href="~/Content/DataTables/extensions/Buttons/css/buttons.dataTables.css" rel="stylesheet" />*@
 <link href="~/Content/DataTables/extensions/Buttons/css/buttons.bootstrap.css" rel="stylesheet" />
 <style>
+    .smaller{
+        max-width:20rem !important;
+    }
+
     .selected, select-checkbox {
-        background-color: #80f2a5 !important;
+        color: #333333 !important;
     }
 
     tr.odd.selected {
-        background-color: #80f2a5 !important;
+        color: #333333 !important;
     }
 
     .well-hidden-striped-grey {
@@ -66,6 +71,29 @@
 
     .multiselect-container {
         padding: 5px
+    }
+
+
+    .edms-noarrow {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        background-image: none !important;
+        padding-right: 12px; /* avoid arrow spacing */
+        cursor: default;
+    }
+
+        .edms-noarrow::-ms-expand {
+            display: none;
+        }
+
+    #editUserModal .modal-dialog {
+        margin: 30px auto !important;
+        left: auto !important;
+        right: auto !important;
+        position: relative !important;
+        width: 600px;
+        max-width: 95%;
     }
 </style>
 <h2>Manage Users</h2>
@@ -133,22 +161,162 @@
             .modal.modal-fullscreen.force-fullscreen .modal-footer {
                 bottom: 0;
             }
-</style>
 
+    /* Actions column: allow wrapping instead of clipping */
+    td.actions-cell, th.actions-cell {
+        white-space: normal !important;
+        vertical-align: top;
+    }
+
+    /* Flex layout for buttons */
+    .actions-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: flex-start;
+    }
+
+        /* Keep buttons readable even when wrapping */
+        .actions-wrap .btn {
+            white-space: nowrap;
+        }
+
+    #editUserModal .modal-body {
+        max-height: calc(100vh - 200px);
+        overflow-y: auto;
+    }
+
+    #editUserModal .modal-footer {
+        display: block !important;
+    }
+    /* div_roles: layout a colonna per tenere sempre visibile il footer */
+    #div_roles .modal-content {
+        display: flex;
+        flex-direction: column;
+        max-height: 90vh; /* evita che esca dallo schermo */
+    }
+
+    /* il body diventa scrollabile */
+    #div_roles .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        max-height: none !important;
+    }
+
+    /* footer sempre visibile */
+    #div_roles .modal-footer {
+        flex: 0 0 auto;
+        display: block !important;
+    }
+</style>
 <input type="checkbox" id="inactive" style="display:none;" />
 <div class="col-md-12" id="areagrid" style="padding-left:0px;"></div>
 
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1" role="dialog" aria-labelledby="editUserModalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="editUserModalLabel">Edit User</h4>
+            </div>
+            <form id="editUserForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editUserId" name="Id" />
 
+                    <div id="editUserMessage"></div>
+
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
+                            <input type="text" class="form-control" id="editFullName" name="FullName" placeholder="Full Name" required />
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="display:none;">
+                        <label>Username</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
+                            <input type="text" class="form-control" id="editUserName" name="UserName" placeholder="firstname.lastname" required />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Current Email</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-envelope"></i></span>
+                            <input type="email" class="form-control" id="editEmail" name="Email" placeholder="Email" readonly />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>New Email</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-envelope"></i></span>
+                            <input type="email" class="form-control" id="editNewEmail" name="NewEmail" placeholder="Email" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>User Roles</label>
+                        <div id="userRolesDisplay" style="padding: 10px; background-color: #f5f5f5; border-radius: 4px; min-height: 40px;">
+                            <!-- Roles will be displayed here as labels -->
+                        </div>
+                    </div>
+
+                    <!--EDMS-266 (HIDE OFFICE DDL) - REMOVE THIS INPUT TYPE HIDDEN IF WE NEED TO ENABLE AGAIN OFFICE DDL-->
+                    <input type="hidden" id="editOfficeHidden" name="IdOffice" />
+
+                    <!--EDMS-266 (HIDE OFFICE DDL) - REMOVE from the following the part 'id="editOfficeArea" style="display:none;' - IF WE NEED TO ENABLE AGAIN OFFICE DDL -->
+                    <div class="form-group" id="editOfficeArea" style="display:none;">
+                        <label>Office</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-briefcase"></i></span>
+                            <!--EDMS-266 (HIDE OFFICE DDL) - REMOVE 'disabled' attribute from the following dropdownlist IF WE NEED TO ENABLE AGAIN OFFICE DDL-->
+                            <select class="form-control" id="editOffice" name="IdOffice" disabled>
+                                <option value="">-- Select Office --</option>
+                                <!-- Options will be populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Dispatcher Role</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
+                            <select class="form-control edms-noarrow" id="editDispatcherRole" name="DispatcherRole" required style="pointer-events:none; background-color:#eee;" tabindex="-1">
+                                <option value="">-- Select Dispatcher Role --</option>
+                                <!-- Options will be populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <div id="div_roles" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
     <div class="vertical-alignment-helper">
         <div class="modal-dialog vertical-align-center" style="overflow-x:hidden;width:1200px;left: 200px; margin-left: 0px;">
             <div class="modal-content">
-                <div class="modal-header">
+                <div class="modal-header" style="padding-top: 1rem; padding-bottom: 0.5rem;">
                     <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                    <div class="col-md-3" id="OpenedUser"></div>
+                    <div class="col-md-8" id="OpenedUserSecRoles"></div>
                     <h3 id="myModalLabel"></h3>
                 </div>
-                <div class="modal-body" style="max-height: 800px !important; overflow-y: hidden; overflow-x: hidden; min-width: 800px !important">
+                <div class="modal-body"
+                     style="max-height: calc(100vh - 220px) !important;
+                        overflow-y: auto !important;
+                        overflow-x: auto !important;
+                        min-width: 800px !important;">
                     <div class="col-md-12" id="rolemodalbody">
 
                     </div>
@@ -164,9 +332,6 @@
 
                         </div>
                     </div>
-
-
-
                 </div>
             </div>
         </div>
@@ -188,6 +353,40 @@
 <script src="~/Scripts/DataTables/extensions/pdfmake/pdfmake.js"></script>
 <script src="~/Scripts/lodash.js"></script>
 <script type="text/javascript">
+    /* Normalizes a full name string by trimming spaces, collapsing duplicates, and capitalizing each word. */
+    function toStandardWriting(value) {
+        if(!value) return "";
+
+        value=value.replace(/\s+/g," ").trim().toLowerCase();
+
+        return value.split(" ").map(function(word) {
+            return normalizeWord(word);
+        }).join(" ");
+    }
+
+    /* Normalizes a single word and capitalizes parts separated by apostrophes or hyphens. */
+    function normalizeWord(word) {
+        return word
+            .split("'")
+            .map(function(part) {
+                return part
+                    .split("-")
+                    .map(function(subPart) {
+                        return capitalize(subPart);
+                    })
+                    .join("-");
+            })
+            .join("'");
+    }
+
+    /* Capitalizes the first character of a string and keeps the remaining characters lowercase. */
+    function capitalize(value) {
+        if(!value) return "";
+        if(value.length===1) return value.toUpperCase();
+        return value.charAt(0).toUpperCase()+value.slice(1);
+    }
+
+
     var table, mytable, datatablerole = "";
     var userroles = "";
     //dattable
@@ -263,9 +462,16 @@
                 rowId: ''
         },
         columns: [
-            { title: "User", data: "fullname" },
-            { title: "Email", data: "email" },
-            { title: "Roles", data: "roles" },
+            {
+                title: "User",
+                data: "fullname",
+                className: "smaller userName",
+                render: function(data,type,row) {
+                    return toStandardWriting(data);
+                },
+            },
+            { title: "Email", data: "email", className:"smaller" },
+            { title: "Roles", data: "roles", className: "userRole" },
             {
                 title: "Actions",
                 data: null,
@@ -279,10 +485,20 @@
                 data: null,
                 orderable: false,
                 createdCell: function (td, cellData, rowData, row, col) {
-                    $(td).html("");
-                    console.log(cellData);
-                    var cellroles=_.chain(rowData.rolelist).uniqBy('role').sortBy('role').map('role').join("<br/>").value();
-                     $(td).html(cellroles);
+                    var mainRole = _.find(rowData.rolelist, { ismain: true });
+                    var otherRoles = _.chain(rowData.rolelist)
+                        .filter({ ismain: false })
+                        .uniqBy('role')
+                        .sortBy('role')
+                        .map('role')
+                        .value();
+
+                    var parts = [];
+                    if (mainRole) parts.push("<strong>" + mainRole.role + "</strong>");
+                    parts = parts.concat(otherRoles);
+
+                    $(td).html(parts.join("<br/>"));
+                    $(td).attr("main-role", mainRole ? mainRole.role : "");
                 },
             },
             {
@@ -290,20 +506,34 @@
                 className:"W200",
                 data: null,
                 orderable: false,
-                createdCell: function (td, cellData, rowData, row, col) {
-                    $(td).html("");
-                    var roles = _.sortBy(_.map(cellData.rolelist, 'id')).join(",");
+                createdCell: function(td,cellData,rowData,row,col) {
+                    $(td).empty();
 
-                    var $html = $("<div style=\"padding-left:0px !important;\" class=\"col-md-12\"></div>").appendTo($(td));
-                    if ($("#inactive").is(":checked")) {
-                        $("<div class=\"col-md-4\"><button onclick=\"activateuser(" + cellData.Id + ")\" type=\"button\" class=\"btn btn-success btn-xs\" data-userid=\"" + cellData.Id + "\" style=\"" + ($("#inactive").is(":checked") ? "display:block" : "") + "\"><span class=\"glyphicon glyphicon-ok\"></span>&nbsp;Activate User</button></div>").appendTo($html);
+                    var roles=_.sortBy(_.map(cellData.rolelist,'id')).join(",");
 
-                        return false;
+                    // Wrapper flex
+                    var $wrap=$('<div class="actions-wrap"></div>').appendTo($(td));
+
+                    if($("#inactive").is(":checked")) {
+                        $('<button type="button" class="btn btn-success btn-xs" data-userid="'+cellData.Id+'" onclick="activateuser('+cellData.Id+')">'+
+                            '<span class="glyphicon glyphicon-ok"></span>&nbsp;Activate User</button>')
+                            .appendTo($wrap);
+                        return;
                     }
-                    $("<div class=\"col-md-3\" style=\"padding-left:0px !important;\"><span  data-idroles=\"" + roles + "\" data-iduser=\"" + cellData.Id +"\"  class=\"editroles btn btn-success btn-xs\">Manage Roles</span></div>").appendTo($html);
-                    $("<div class=\"col-md-5\"><button onclick=\"assigntodispatcher(" + cellData.Id + ")\" data-userid=\"" + cellData.Id + "\" type=\"button\" class=\"btn btn-primary btn-xs\" style=\"" + (cellData.DispatcherSubscription == false ? "" : "display:none") + "\">Assign to Dispatcher </button></div>").appendTo($html);
-                    $("<div class=\"col-md-4\"><button onclick=\"deleteuser(" + cellData.Id + ")\" type=\"button\" class=\"btn btn-danger btn-xs\" data-userid=\"" + cellData.Id + "\" style=\"" + ($("#inactive").is(":checked") ? "display:none" : "") + "\"><span class=\"glyphicon glyphicon-erase\"></span>&nbsp;Delete User</button></div>").appendTo($html);
-                },
+
+                    $('<button type="button" class="edituser btn btn-info btn-xs" data-iduser="'+cellData.Id+'"><span class="glyphicon glyphicon-pencil"></span>&nbsp;Edit User</button>')
+                        .appendTo($wrap);
+
+                    $('<button type="button" class="editroles btn btn-success btn-xs" data-idroles="'+roles+'" data-iduser="'+cellData.Id+'">Manage Secondary Roles</button>')
+                        .appendTo($wrap);
+
+                    $('<button type="button" class="btn btn-primary btn-xs" data-userid="'+cellData.Id+'" onclick="assigntodispatcher('+cellData.Id+')" style="'+(cellData.DispatcherSubscription==false? "":"display:none")+'">Assign to Dispatcher</button>')
+                        .appendTo($wrap);
+
+                    $('<button type="button" class="btn btn-danger btn-xs" data-userid="'+cellData.Id+'" onclick="deleteuser('+cellData.Id+')">'+
+                        '<span class="glyphicon glyphicon-erase"></span>&nbsp;Deactivate User</button>')
+                        .appendTo($wrap);
+                }
             },
         ],
         initComplete: function (settings, json) {
@@ -357,6 +587,8 @@
                 }
                 //Restoring state
             });
+
+            table.draw();
         }
     }).on("draw.dt", function () {
         $('#cover-spin').hide();
@@ -391,7 +623,7 @@
     $("#saveroles").click(function (item) {
         var iduser = $(this).attr("data-iduser");
         $(this).attr("data-iduser", "");
-        var newroles = datatablerole.rows({ selected: true }).data().map(a => a.ids).join(",");
+        var newroles = datatablerole.rows({ selected: true }).data().map(a => a.Id).join(",");
          $.ajax({
                 type:"POST",
                 url: '@Url.Action("SaveRoles", "Account")',
@@ -420,114 +652,113 @@
          $("#saveroles").attr("data-iduser", $(myitem.currentTarget).attr("data-iduser"));
  var idroles = $(myitem.currentTarget).attr("data-idroles");
   userroles = idroles.split(',').map(Number);
-  $("#rolemodalbody").html("");
+
+        $("#OpenedUser").html("<div style=\"font-weight: bold\">Username:</div> " + $(this).closest("tr").find(".userName").html());
+        $("#OpenedUserSecRoles").html("<div style=\"font-weight: bold\">Main EDMS Role:</div>" + $(this).closest("tr").find(".userRole").attr("main-role"));
+
+        $("#rolemodalbody").html("");
   var $area = $("<div class=\"col-md-12\"></div>");
   $("#rolemodalbody").append($area);
   var mytablerole = '<table id="mygridrole" class="table table-striped table-bordered table-responsive dt-responsive display wrap" style=" overflow-x:auto;">';
   mytablerole += "<thead></thead></table>";
   $("#rolemodalbody").append(mytablerole);
-   datatablerole = $('#mygridrole').DataTable({
-      destroy: true,
-      paging: false,
-      searchable: false,
-      select: {
-          style: 'multi',
-          selector: 'td:first-child'
-      },
-      fixedHeader: true,
-      paging: false,
-      scrollY: '70vh',
-      scrollCollapse: true,
-      ajax: {
-          url: '@Url.Action("GetRoles", "Account")',
-          type: 'POST',
-          //data: { inactive: $("#inactive").is(":checked") },
-          data: function (d) {
-              d.roleses = idroles;
-              return d;
-          },
-          dataSrc: function (json) {
+  datatablerole = $('#mygridrole').DataTable({
+    destroy: true,
+    paging: false,
+    searchable: false,
+    select: {
+        style: 'multi',
+        selector: 'td:first-child'
+    },
+    fixedHeader: true,
+    paging: false,
+    scrollY: '70vh',
+    scrollCollapse: true,
+    ajax: {
+        url: '@Url.Action("GetRoles", "Account")',
+        type: 'POST',
+        //data: { inactive: $("#inactive").is(":checked") },
+        data: function (d) {
+            d.roleses = idroles;
+            return d;
+        },
+        dataSrc: function (json) {
 
-              return json;
-          },
-          async: true,
-          rowId: ''
-      },
-      columns: [
-          { data: null, defaultContent: '' },
-          { title: "Role", data: "Description" },
+            return json;
+        },
+        async: true,
+        rowId: ''
+    },
+    columns: [
+        { data: null, defaultContent: '' },
+        { title: "Secondary Role", data: "Description" },
+        { title: "Description", data: "Explanation" },
+    ],
+    columnDefs: [
+        {
+        orderable: false,
+        data: null,
+            className: 'select-checkbox W40',
+        targets: 0,
+        createdCell: function (td, cellData, rowData, row, col) {
+            if (cellData.IsMain > 0 && !_.includes(userroles, cellData.Id)) {
+                $(td).removeClass('select-checkbox');
+            }
+        }
+        },
+        {
+            targets: 1,
+            createdCell: function (td, cellData, rowData, row, col) {
 
-      ],
-      columnDefs: [
-          {
-          orderable: false,
-          data: null,
-              className: 'select-checkbox W40',
-          targets: 0,
-          createdCell: function (td, cellData, rowData, row, col) {
-              if (cellData.IsMain > 0 && !_.includes(userroles, cellData.Id)) {
-                  $(td).removeClass('select-checkbox');
-              }
+            }
+        }
+
+    ],
+      createdRow: function(row,data,index) {
+
+          // Pre-select roles already assigned to the user
+          // IMPORTANT: do NOT auto-select IsMain rows, because your select/deselect handlers force them
+          // and would create an infinite select <-> deselect loop.
+          if(data.InRole===true&&data.IsMain!==true) {
+              datatablerole.row(row).select();
+              $(row).addClass('selected'); // optional
           }
-          },
-          {
-              targets: 1,
-              createdCell: function (td, cellData, rowData, row, col) {
 
-              }
-          }
-
-      ],
-      createdRow: function (row, data, index) {
-          var test = "";
-         // if (data.IsMain && !_.includes(userroles, data.Id)) {
-          if (data.IsMain && _.intersection(userroles, data.ids).length <= 0) {
-           //   $(row).addClass("well-hidden-striped-grey");
-              $(row).removeClass('select-checkbox');
-
-          }
-
-         // if (_.includes(userroles, data.Id)){
-            //  $(row).addClass("well-striped-green");
-              //   row.select();
-         if(_.intersection(userroles, data.ids).length > 0){
-              datatablerole.rows(row).select();
-              $(row).addClass('selected');
-              $(row).addClass('select-checkbox');
-          }
-                //      var data=table.rows( { selected: true }).data();
-          //
-      }
-  }).on('select', function (e, dt, type, indexes) {
-      if (type === 'row') {
-          var data = dt.rows(indexes).data()[0];
-          //var rows = table.rows(indexes).nodes().to$();
-          //$.each(rows, function () {
-          //    if ($(this).hasClass('ignoreme')) table.row($(this)).deselect();
-          //})
-          if (isdrawn && data.IsMain) {
-              dt.rows(indexes).deselect();
+          // Optional: prevent selecting/unselecting "main" roles that are NOT assigned
+          if(data.IsMain===true&&data.InRole!==true) {
+              $('td:eq(0)',row).removeClass('select-checkbox');
           }
       }
-  }).on('deselect', function (e, dt, type, indexes) {
-      if (type === 'row') {
-          var data = dt.rows(indexes).data()[0];
+}).on('select', function (e, dt, type, indexes) {
+    if (type === 'row') {
+        var data = dt.rows(indexes).data()[0];
+        //var rows = table.rows(indexes).nodes().to$();
+        //$.each(rows, function () {
+        //    if ($(this).hasClass('ignoreme')) table.row($(this)).deselect();
+        //})
+        if (isdrawn && data.IsMain) {
+            dt.rows(indexes).deselect();
+        }
+    }
+}).on('deselect', function (e, dt, type, indexes) {
+    if (type === 'row') {
+        var data = dt.rows(indexes).data()[0];
 
-          if (data.IsMain) {
-              dt.rows(indexes).select();
-          }
-      }
-  }).on("draw.dt", function () {
-      isdrawn = true;
+        if (data.IsMain) {
+            dt.rows(indexes).select();
+        }
+    }
+}).on("draw.dt", function () {
+    isdrawn = true;
+});
+      $("#div_roles").modal();
+     // datatablerole.columns.adjust().draw();
   });
-        $("#div_roles").modal();
-       // datatablerole.columns.adjust().draw();
-    });
-    $("#div_roles").on('shown.bs.modal', function (event) {
+  $("#div_roles").on('shown.bs.modal', function (event) {
 
 
-        datatablerole.columns.adjust().draw();
-    });
+      datatablerole.columns.adjust().draw();
+  });
     function openmodalroles(userid) {
         $("#rolemodalbody").html("");
 
@@ -646,8 +877,8 @@
                 }
             },
             success: function (response) {
-                alert("User ReActivated");
-                table.ajax.reload(null, false);
+                alert(response);
+                table.ajax.reload(null,false);
                // $('[data-userid="' + id + '"').css("display", "none");
 
             }
@@ -669,10 +900,218 @@
             },
             success: function (response) {
                 table.ajax.reload(null, false);
-                alert("User Deactivated");
+                alert(response);
                 //$('[data-userid="'+id  +'"').css("display","none");
 
             }
         });
     }
+
+
+    /* START EDMS-266 - Select Dispatcher Role automatically */
+    function getEmailDomain(email) {
+        email = (email || "").toString().trim().toLowerCase();
+        var at = email.lastIndexOf("@@");
+        if (at < 0) return "";
+        return $.trim(email.substring(at + 1));
+    }
+
+    function isInternalEmailDomain(domain) {
+        domain = (domain || "").toString().trim().toLowerCase();
+        return (domain.indexOf("iyuno.com") > -1 || domain.indexOf("sdimedia.com") > -1 || domain.indexOf("iyuno-sdi.com") > -1);
+    }
+
+    function applyDispatcherRoleByEmail(email) {
+        var domain = getEmailDomain(email);
+        var targetText = isInternalEmailDomain(domain) ? "Internal" : "External";
+
+        var $ddl = $("#editDispatcherRole");
+        if (!$ddl.length) return;
+
+        var valueToSelect = "";
+        $ddl.find("option").each(function () {
+            var t = $.trim($(this).text() || "").toLowerCase();
+            if (t === targetText.toLowerCase()) {
+                valueToSelect = $(this).val();
+                return false;
+            }
+        });
+
+        if (valueToSelect !== "") {
+            $ddl.val(valueToSelect);
+        }
+    }
+    /* END EDMS-266 - Select Dispatcher Role automatically */
+
+
+    /* Loads user details and opens Edit User modal. */
+    function loadEditUserModal(userId) {
+        return $.ajax({
+            url: '/Account/GetUserDetails',
+            type: 'GET',
+            data: {id: userId}
+        }).done(function(response) {
+            if(!response||!response.success) {
+                alert(response&&response.message? response.message:"Error loading user data");
+                return;
+            }
+
+            var user=response.data;
+
+            $('#editUserMessage').html('');
+            $('#editUserId').val(user.Id);
+            $('#editFullName').val(toStandardWriting(user.FullName));
+            $('#editUserName').val(user.UserName);
+            $('#editEmail').val(user.Email);
+            $('#editNewEmail').val(user.Email);
+
+            var rolesHtml='';
+            if(user.UserRoles&&user.UserRoles.length>0) {
+                $.each(user.UserRoles,function(i,role) {
+                    rolesHtml+='<span class="label label-primary" style="margin-right: 5px;">'+role+'</span>';
+                });
+            } else {
+                rolesHtml='<span class="text-muted">No roles assigned</span>';
+            }
+            $('#userRolesDisplay').html(rolesHtml);
+
+            $('#editOfficeHidden').val(user.IdOffice||'');
+
+            // Populate dispatcher roles
+            var dispatcherRolesHtml='<option value="">-- Select Dispatcher Role --</option>';
+            var currentText=$.trim(user.userDispatcherRole||'');
+            var selectedValue='';
+            if(user.dispatcherRoles&&user.dispatcherRoles.length>0) {
+                $.each(user.dispatcherRoles,function(i,role) {
+                    dispatcherRolesHtml+='<option value="'+role.Value+'">'+role.Text+'</option>';
+                    if($.trim(role.Text)===currentText) {
+                        selectedValue=role.Value;
+                    }
+                });
+            }
+            $('#editDispatcherRole').html(dispatcherRolesHtml).val(selectedValue);
+            applyDispatcherRoleByEmail($('#editNewEmail').val());
+            $('#editUserModal').modal('show');
+        }).fail(function(xhr,status,error) {
+            alert('Error: '+error);
+        });
+    }
+
+    $(document).off('input.edmsDispatcherRole change.edmsDispatcherRole','#editNewEmail')
+        .on('input.edmsDispatcherRole change.edmsDispatcherRole','#editNewEmail',function() {
+            applyDispatcherRoleByEmail($(this).val());
+        });
+
+    $(document).off("click",".edituser").on("click",".edituser",function(e) {
+        e.preventDefault();
+        var userId=$(this).data("iduser");
+        loadEditUserModal(userId);
+    });
+
+
+    //Start the "saving" UI state for Edit User (global overlay if present + disable/label the Save button).
+    function startEditUserSaveBusy(text) {
+        if($("#cover-spin").length) $("#cover-spin").show();
+
+        var $btn=$("#editUserForm").find("button[type=submit]").first();
+        if(!$btn.data("edms_old_html")) {
+            $btn.data("edms_old_html",$btn.html());
+        }
+        $btn.prop("disabled",true);
+        if(text) $btn.html(text);
+    }
+
+    //Restore the normal UI state after Edit User save (hide overlay + re-enable/restore the Save button).
+    function stopEditUserSaveBusy() {
+        if($("#cover-spin").length) $("#cover-spin").hide();
+
+        var $btn=$("#editUserForm").find("button[type=submit]").first();
+        var old=$btn.data("edms_old_html");
+        if(old) $btn.html(old);
+        $btn.prop("disabled",false);
+        $btn.removeData("edms_old_html");
+    }
+
+
+
+    function escapeHtml(s) {
+        return (s||"").toString().replace(/[&<>"']/g,function(c) {
+            return ({'&': '&amp;','<': '&lt;','>': '&gt;','"': '&quot;',"'": '&#39;'}[c]);
+        });
+    }
+
+    $('#editUserForm').off('submit.edituser').on('submit.edituser',function(e) {
+        e.preventDefault();
+
+        // EDMS-266: riallinea role in base alla mail (come in DE)
+        applyDispatcherRoleByEmail($('#editNewEmail').val());
+
+        if($.trim($("#editNewEmail").val())==="") {
+            if(confirm("You left the New Email field empty. Do you want the user to keep their current email address?")) {
+                $("#editNewEmail").val($("#editEmail").val());
+            } else {
+                return false;
+            }
+        }
+
+        startEditUserSaveBusy("Saving...");
+
+        var formData=$(this).serialize(); // <-- come DE
+
+        $.ajax({
+            url: '/Account/EditUser',
+            type: 'POST',
+            data: formData,                 // <-- come DE
+            success: function(response) {
+                // come DE: assume JSON { success, message, ... }
+                if(response&&response.success) {
+                    var safeMsg=(response.message||'Saved').toString().replace(/(\r\n|\n|\r)/g,"<br>");
+                    $('#editUserMessage').html('<div class="alert alert-success"><strong>'+safeMsg+'</strong></div>');
+
+                    // opzionale come DE: ricarica i dati nel modal mantenendo il messaggio
+                    // loadEditUserModal($('#editUserId').val(), { showModal: false, preserveMessage: true });
+
+                    if(table&&table.ajax) table.ajax.reload(null,false);
+                } else {
+                    var msg=(response&&response.message)? response.message:'Error';
+                    $('#editUserMessage').html('<div class="alert alert-danger"><strong>'+msg+'</strong></div>');
+                }
+            },
+            error: function(xhr,status,error) {
+                // niente iframe: scrivo solo testo
+                var msg='Error: '+(error||status||'Server error');
+                if(xhr&&xhr.responseJSON&&xhr.responseJSON.message) {
+                    msg=xhr.responseJSON.message;
+                }
+                $('#editUserMessage').html('<div class="alert alert-danger"><strong>'+msg+'</strong></div>');
+            },
+            complete: function() {
+                stopEditUserSaveBusy();
+            }
+        });
+    });
+
+    $('#editUserModal').off('hidden.bs.modal.edmsEditUser').on('hidden.bs.modal.edmsEditUser',function(e) {
+        if(e.target!==this) return;
+
+        stopEditUserSaveBusy();
+
+        $('#editUserMessage').html('');
+
+        if($('#editUserForm').length&&$('#editUserForm')[0]) {
+            $('#editUserForm')[0].reset();
+        }
+
+        $('#editUserId').val('');
+        $('#editFullName').val('');
+        $('#editUserName').val('');
+        $('#editEmail').val('');
+        $('#editNewEmail').val('');
+        $('#userRolesDisplay').html('');
+        $('#editOfficeHidden').val('');
+        $('#editOffice').html('<option value="">-- Select Office --</option>');
+        $('#editDispatcherRole').html('<option value="">-- Select Dispatcher Role --</option>');
+
+        if(table&&table.ajax) table.ajax.reload(null,false);
+    });
 </script>

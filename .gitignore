@@ -364,6 +364,7 @@ MigrationBackup/
 FodyWeavers.xsd
 
 .idea
+.claude/settings.local.json
 /EDMS_Scheduler.Web/Templates/7379d8c4-dd8c-4c9f-9587-d157e3eb0de4.docx
 /EDMS_Scheduler.Web/JsonDatasources/dbbToRemove504.json
 /EDMS_Scheduler.Web/JsonDatasources/dbsToRemove504.json
@@ -385,3 +386,17 @@ FodyWeavers.xsd
 **/EDMS_Scheduler.Web.dll
 **/EDMS_Scheduler.Web.pdb
 **/EDMS_Scheduler.Web.dll.config
+
+# Auto-generated XML serializer assembly — rebuilt on every compile, not a repo artifact
+**/bin/EDMS_Scheduler.Web.XmlSerializers.dll
+
+# CI/CD publish profile
+!EDMS_Scheduler.Web/Properties/PublishProfiles/Deploy_cicd.pubxml
+
+# Non-NuGet packages that must be committed (not restorable from nuget.org)
+!**/packages/iTextSharp.5.5.10/
+!**/packages/iTextSharp.5.5.10/**
+!**/packages/itextsharp.xmlworker.5.4.3/
+!**/packages/itextsharp.xmlworker.5.4.3/**
+!**/packages/itextsharp.xmlworker.5.5.10/
+!**/packages/itextsharp.xmlworker.5.5.10/**
