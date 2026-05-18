@@ -36,7 +36,8 @@ namespace EDMS_Scheduler.Web.Infrastructure
             {
                 { "client_id", "638e4687-7765-45e6-8844-df4d41ef2202" },
                 { "scope", "https://api.businesscentral.dynamics.com/.default" },
-                { "client_secret", "zK_8Q~FtddPH6C_1RelCWR.qgf8mRbyTiAp4dcM_" },
+                //{ "client_secret", "zK_8Q~FtddPH6C_1RelCWR.qgf8mRbyTiAp4dcM_" },
+                 { "client_secret", "huM8Q~hS~2FU6nBFpJNs3~45TGv3BVeVbU1l.c7c" },
                 { "grant_type", "client_credentials" }
             };
 
