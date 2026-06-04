@@ -89,6 +89,16 @@ namespace EDMS_Scheduler.Web
             Response.Clear();
             Response.TrySkipIisCustomErrors = true;
 
+            var httpContext = new HttpContextWrapper(HttpContext.Current);
+            var currentRoute = RouteTable.Routes.GetRouteData(httpContext);
+            string currentController = currentRoute?.Values["controller"]?.ToString() ?? HttpContext.Current.Request.RawUrl;
+            string currentAction = currentRoute?.Values["action"]?.ToString() ?? HttpContext.Current.Request.RawUrl;
+
+            Logger.Instance.Error($"Error in Controller: {currentController}, Action: {currentAction}, " +
+                                 $"URL: {HttpContext.Current.Request.Url} " +
+                                 $"Type: {HttpContext.Current.Request.RequestType} " +
+                                 $"Error: {(exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message)}");
+
             var routeData = new RouteData();
             int errorCode = -1;
             routeData.Values["controller"] = "Error";
