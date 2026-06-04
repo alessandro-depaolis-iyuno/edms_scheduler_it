@@ -7,7 +7,7 @@ namespace EDMS_Scheduler.Web
     {
         public static void RegisterGlobalFilters(GlobalFilterCollection filters)
         {
-            filters.Add(new HandleErrorAttribute());
+            //filters.Add(new HandleErrorAttribute()); // Removed: intercepted unhandled exceptions before Application_Error, routing to legacy Shared/Error.cshtml instead of Error/Generic.cshtml
         }
     }
 }
