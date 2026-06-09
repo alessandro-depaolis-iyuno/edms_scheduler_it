@@ -4477,6 +4477,8 @@
       <LastGenOutput>Reference.cs</LastGenOutput>
     </None>
     <Content Include="Services\InsertWO.asmx" />
+    <Content Include="Views\Error\Generic.cshtml" />
+    <Content Include="Templates\ErrorMessages.json" />
     <Content Include="Views\Account\_ChangePasswordPartial.cshtml" />
     <Content Include="Views\Shared\ViewPage1.aspx" />
     <Content Include="Views\Billing\MonthlyBilling.cshtml" />
