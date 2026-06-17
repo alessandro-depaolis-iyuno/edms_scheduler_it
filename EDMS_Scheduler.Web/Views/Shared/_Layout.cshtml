@@ -1,5 +1,11 @@
 ﻿@using EDMS_Scheduler.Web.CustomMembership
 @using Web.CustomMembership
+@{
+    var isUat     = string.Equals(System.Configuration.ConfigurationManager.AppSettings["UAT"], "TRUE", StringComparison.OrdinalIgnoreCase);
+    var isStage   = isUat && !Request.IsLocal;
+    var isLocal   = isUat && Request.IsLocal;
+    var envLabel  = isLocal ? "LOCAL" : (isStage ? "STAGE" : "");
+}
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -10,7 +16,7 @@
     <meta http-equiv="pragma" content="no-cache" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta charset="utf-8" />
-    <title>EDMS Scheduler</title>
+    <title>@(!string.IsNullOrEmpty(envLabel) ? "[" + envLabel + "] " : "")EDMS Scheduler</title>
     @*<link href="~/favicon.ico" rel="shortcut icon" type="image/x-icon" />*@
     <link href="@{ string.Format("{0}://{1}{2}/favicon.ico", Request.Url.Scheme , Request.Url.Authority , Request.ApplicationPath.TrimEnd('/') ); }" rel="shortcut icon" type="image/x-icon" />
 
@@ -624,6 +630,20 @@
             display: none;
         }
     </style>
+    @if (isUat)
+    {
+    <style>
+        .navbar1, .navbar-default1 { background-color: #d0d0d0 !important; }
+        .navbar1 .navbar-nav > li > a,
+        .navbar-default1 .navbar-nav > li > a,
+        .navbar1 .navbar-nav > li > a:hover,
+        .navbar-default1 .navbar-nav > li > a:hover,
+        .navbar1 .navbar-nav .open > a,
+        .navbar-default1 .navbar-nav .open > a,
+        .navbar1 .dropdown-toggle,
+        .navbar-default1 .dropdown-toggle { color: #000000 !important; }
+    </style>
+    }
 </head>
 
 <body>
@@ -662,13 +682,13 @@
 
 
             </div>
-            <div class="pull-right wrapversion " style="font-family:Arial; color:white;z-index: 1000001;">
-                <p>EDMS @version &nbsp;</p>
+            <div class="pull-right wrapversion " style="font-family:Arial; color:@(isUat ? "#000000" : "white");z-index: 1000001;">
+                <p>@if (isUat) {<strong>EDMS @version @envLabel</strong>} else {<text>EDMS @version</text>} &nbsp;</p>
             </div>
         </div>
 
         <!-- Static navbar -->
-        <nav class="navbar1 navbar-default1 ">
+        <nav class="navbar1 navbar-default1 " @(isUat ? "style=\"background-color: #d0d0d0 !important;\"" : "")>
             <div class="container-fluid">
                 <div class="navbar-header">
                     <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
