@@ -26,7 +26,7 @@ namespace EDMS_Scheduler.Web.Areas.Charts.Controllers
         [HttpPost]
         public JsonResult getgriddata(DateTime from, DateTime to)
         {
-            var result = uow.TimeLines.Where(x => DbFunctions.TruncateTime(x.StartDate) >= from && DbFunctions.TruncateTime(x.EndDate) <= to).GroupBy(t => t.Laboratorio).Select(x => new
+            var result = uow.TimeLines.Where(x => !x.Deleted && DbFunctions.TruncateTime(x.StartDate) >= from && DbFunctions.TruncateTime(x.EndDate) <= to).GroupBy(t => t.Laboratorio).Select(x => new
             {
 
 
@@ -66,7 +66,7 @@ namespace EDMS_Scheduler.Web.Areas.Charts.Controllers
                 Position = x.Position,
                 Service = x.Service.Description
             }).ToList();
-            var sessions = uow.TimeLines.Where(x => DbFunctions.TruncateTime(x.StartDate) >= from && DbFunctions.TruncateTime(x.EndDate) <= to).Select(x => new
+            var sessions = uow.TimeLines.Where(x => !x.Deleted && DbFunctions.TruncateTime(x.StartDate) >= from && DbFunctions.TruncateTime(x.EndDate) <= to).Select(x => new
             {
                 idstudio = x.idLaboratorio,
                 Service = x.Laboratorio.Service.Description,
@@ -303,7 +303,7 @@ namespace EDMS_Scheduler.Web.Areas.Charts.Controllers
             }
 
             var sessions = uow.TimeLines
-                .Where(x => DbFunctions.TruncateTime(x.StartDate) >= from && DbFunctions.TruncateTime(x.EndDate) <= to)
+                .Where(x => !x.Deleted && DbFunctions.TruncateTime(x.StartDate) >= from && DbFunctions.TruncateTime(x.EndDate) <= to)
                 .Select(x => new
                 {
                     idstudio = x.idLaboratorio,

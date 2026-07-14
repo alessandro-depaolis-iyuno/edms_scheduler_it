@@ -1,23 +1,25 @@
-﻿using System;
+﻿using EDMS_Scheduler.Model;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Data.Common;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Data.Entity.Infrastructure.Interception;
-using System.Linq;
-using System.Text;
-using EDMS_Scheduler.Model;
 using System.Data.Entity.ModelConfiguration.Conventions;
 using System.Data.Entity.Validation;
+using System.Data.SqlTypes;
+using System.Linq;
+using System.Text;
 using System.Web;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.ComponentModel.DataAnnotations;
 
 
 namespace EDMS_Scheduler.Infrastructure
 {
     public partial class EDMSDbContext : DbContext, IEDMSUnitOfWork
     {
+        log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public EDMSDbContext()
             : this("EDMS_SCHEDULER")
         {
@@ -354,6 +356,8 @@ namespace EDMS_Scheduler.Infrastructure
                         }
                         catch (DbEntityValidationException e)
                         {
+                            string message = e.InnerException != null && !string.IsNullOrEmpty(e.InnerException.Message) ? e.InnerException.Message : e.Message;
+                            log.Error($"Error saving in db: {message} - user {user.UserName}");
                             foreach (var eve in e.EntityValidationErrors)
                             {
                                 Console.WriteLine("Entity of type \"{0}\" in state \"{1}\" has the following validation errors:",
@@ -373,10 +377,40 @@ namespace EDMS_Scheduler.Infrastructure
             int ret = 0;
             try
             {
+
+    //            var allEntries = ChangeTracker.Entries()
+    //.Where(e => e.State == EntityState.Added || e.State == EntityState.Modified)
+    //.ToList();
+
+    //            foreach (var entry in allEntries)
+    //            {
+    //                foreach (var propName in entry.CurrentValues.PropertyNames)
+    //                {
+    //                    var value = entry.CurrentValues[propName];
+    //                    if (value is DateTime dtVal)
+    //                    {
+    //                        if (dtVal < new DateTime(1753, 1, 1) || dtVal == DateTime.MinValue)
+    //                        {
+    //                            var msg = $"INVALID DATETIME - Entity: {entry.Entity.GetType().Name}, Property: {propName}, Value: {dtVal}";
+    //                            log.Error(msg);
+    //                            throw new Exception(msg);
+    //                        }
+    //                    }
+    //                }
+    //            }
+
                 ret = base.SaveChanges();
             }
             catch (DbEntityValidationException e)
             {
+                var innermost = e.InnerException;
+                while (innermost?.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+                string message = innermost?.Message ?? e.Message;
+                log.Error($"Error saving in db DbEntityValidationException: {message} - user {user.UserName}");
+                 
                 Console.WriteLine("=== VALIDATION ERRORS ===");
                 foreach (var eve in e.EntityValidationErrors)
                 {
@@ -386,10 +420,21 @@ namespace EDMS_Scheduler.Infrastructure
                         Console.WriteLine($"- Property: '{ve.PropertyName}', Error: '{ve.ErrorMessage}'");
                     }
                 }
+                
                 throw;
             }
             catch (DbUpdateException e)
             {
+                // Get the deepest inner exception
+                var innermost = e.InnerException;
+                while (innermost?.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+                string message = innermost?.Message ?? e.Message;
+                log.Error($"Error saving in db DbUpdateException: {message} - user {user.UserName}");
+
+                
                 Console.WriteLine("=== UPDATE EXCEPTION ===");
                 Console.WriteLine($"Message: {e.Message}");
                 if (e.InnerException != null)
@@ -430,6 +475,8 @@ namespace EDMS_Scheduler.Infrastructure
                                 {
                                     Console.WriteLine($"  !!! INVALID DATETIME VALUE IN {dtProp.Name}: {dtValue} !!!");
                                     Console.WriteLine($"  SQL Server datetime range: 1753-01-01 to 9999-12-31");
+                                    
+                                    log.Error(($"  !!! INVALID DATETIME VALUE IN {dtProp.Name}: {dtValue} !!!"));
                                 }
                             }
                         }
@@ -462,41 +509,18 @@ namespace EDMS_Scheduler.Infrastructure
             }
             catch (Exception e)
             {
+                var innermost = e.InnerException;
+                while (innermost?.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+                string message = innermost?.Message ?? e.Message;
+                log.Error($"Error saving in db DbUpdateException: {message} - user {user.UserName}");
                 Console.WriteLine($"=== GENERAL EXCEPTION: {e.GetType().Name} ===");
                 Console.WriteLine($"Message: {e.Message}");
                 throw;
             }
-            //        catch (Exception e)
-            //        {
-            //            if (e is DbEntityValidationException)
-            //            {
-            //                foreach (var eve in ((DbEntityValidationException)e).EntityValidationErrors)
-            //                {
-            //                    Console.WriteLine("Entity of type \"{0}\" in state \"{1}\" has the following validation errors:",
-            //eve.Entry.Entity.GetType().Name, eve.Entry.State);
-            //                    foreach (var ve in eve.ValidationErrors)
-            //                    {
-            //                        Console.WriteLine("- Property: \"{0}\", Error: \"{1}\"",
-            //                            ve.PropertyName, ve.ErrorMessage);
-            //                    }
-            //                }
-            //            }
-            //            if (e is DbUpdateException)
-            //            {
-            //                foreach (var eve in ((DbUpdateException)e).GetBaseException().Message)
-            //                {
-            //                    var fff = "";
-            //                }
-            //            }
-            //            if(e is DbException)
-            //            {
-            //                foreach (var eve in ((DbException)e).GetBaseException().Message)
-            //                {
-            //                    var fff = "";
-            //                }
-            //            }
-            //            throw;
-            //        }
+             
             string addserialized = string.Empty;
 
             if (addedAuditedEntities.Count > 0)

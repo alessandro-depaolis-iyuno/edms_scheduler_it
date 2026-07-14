@@ -106,14 +106,16 @@ namespace EDMS_Scheduler.Web.Controllers
                 // Call the internal API
                 using (var httpClient = new HttpClient())
                 {
-                    httpClient.Timeout = TimeSpan.FromMinutes(10); // Long timeout for audio processing
+                    httpClient.Timeout = TimeSpan.FromMinutes(60); // Long timeout for audio processing
                     Logger.Instance.Info($"Calling API start");
 
                     var jsonContent = JsonConvert.SerializeObject(apiRequest);
 
                     var content = new StringContent(jsonContent, System.Text.Encoding.UTF8, "application/json");
-
+                    Logger.Instance.Info($"Calling API start at {DateTime.Now}");
                     var response = await httpClient.PostAsync($"{"http://localhost:15100/api/SpeakerVerification"}/compare", content);
+                    Logger.Instance.Info($"API responded at {DateTime.Now}");
+
                     Logger.Instance.Info($"response.IsSuccessStatusCode {response.StatusCode}");
                     if (response.IsSuccessStatusCode)
                     {
@@ -144,35 +146,41 @@ namespace EDMS_Scheduler.Web.Controllers
             }
             catch (TaskCanceledException ex)
             {
-                Logger.Instance.Error($"AnalyzeWithAPI API timeout {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"API timeout: {ex.Message}");
+                string message = ex.InnerException!= null && string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
+                Logger.Instance.Error($"AnalyzeWithAPI API timeout {message}");
+                System.Diagnostics.Debug.WriteLine($"API timeout: {message}");
                 return Json(new
                 {
                     success = false,
-                    errorMessage = "Request timeout. The analysis is taking too long."
+                    errorMessage = $"Request timeout. The analysis is taking too long. {message}"
                 });
             }
             catch (HttpRequestException ex)
             {
-                System.Diagnostics.Debug.WriteLine($"HTTP error: {ex.Message}");
-                Logger.Instance.Error($"AnalyzeWithAPI HTTP error {ex.Message}");
+                string message = ex.InnerException != null && string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
+
+                System.Diagnostics.Debug.WriteLine($"HTTP error:  {message}");
+                Logger.Instance.Error($"AnalyzeWithAPI HTTP error {message}");
                 return Json(new
                 {
                     success = false,
-                    errorMessage = $"Error connecting to API: {ex.Message}"
+                    errorMessage = $"Error connecting to API: {message}"
                 });
             }
             catch (Exception ex)
             {
-                Logger.Instance.Error($"AnalyzeWithAPI Error {ex.Message}");
+                string message = ex.InnerException != null && string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
 
-                System.Diagnostics.Debug.WriteLine($"Error: {ex.Message}");
+
+                Logger.Instance.Error($"AnalyzeWithAPI Error {message}");
+
+                System.Diagnostics.Debug.WriteLine($"Error: {message}");
                 System.Diagnostics.Debug.WriteLine($"StackTrace: {ex.StackTrace}");
 
                 return Json(new
                 {
                     success = false,
-                    errorMessage = $"Error: {ex.Message}"
+                    errorMessage = $"Error: {message}"
                 });
             }
         }

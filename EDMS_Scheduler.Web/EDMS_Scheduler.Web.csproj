@@ -169,8 +169,8 @@
     <Reference Include="Jmelosegui.Mvc.GoogleMap, Version=0.8.0.0, Culture=neutral, PublicKeyToken=bf3d287218d508fe, processorArchitecture=MSIL">
       <HintPath>..\packages\Jmelosegui.Mvc.Googlemap.0.8.0.0\lib\net45\Jmelosegui.Mvc.GoogleMap.dll</HintPath>
     </Reference>
-    <Reference Include="log4net, Version=1.2.15.0, Culture=neutral, PublicKeyToken=669e0ddf0bb1aa2a, processorArchitecture=MSIL">
-      <HintPath>..\packages\log4net.2.0.5\lib\net45-full\log4net.dll</HintPath>
+    <Reference Include="log4net, Version=3.2.0.0, Culture=neutral, PublicKeyToken=669e0ddf0bb1aa2a, processorArchitecture=MSIL">
+      <HintPath>..\packages\log4net.3.2.0\lib\net462\log4net.dll</HintPath>
     </Reference>
     <Reference Include="MathNet.Numerics, Version=5.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\packages\MathNet.Numerics.5.0.0\lib\net48\MathNet.Numerics.dll</HintPath>
@@ -483,6 +483,7 @@
     <Compile Include="Controllers\ResourceController.cs" />
     <Compile Include="Controllers\SaleController.cs" />
     <Compile Include="Controllers\SchedulerController.cs" />
+    <Compile Include="Controllers\SentimentControllerController.cs" />
     <Compile Include="Controllers\SpeakerComparisonResponse.cs" />
     <Compile Include="Controllers\StudioChartController.cs" />
     <Compile Include="Controllers\StudioCollectionObj.cs" />
@@ -741,7 +742,9 @@
     <Content Include="bin\itextsharp.dll" />
     <Content Include="bin\itextsharp.xmlworker.dll" />
     <Content Include="bin\Jmelosegui.Mvc.GoogleMap.dll" />
-    <Content Include="bin\log4net.dll" />
+    <Content Include="bin\log4net.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="bin\MathNet.Numerics.dll" />
     <Content Include="bin\Microsoft.Bcl.AsyncInterfaces.dll" />
     <Content Include="bin\Microsoft.CognitiveServices.Speech.csharp.dll" />
@@ -774,7 +777,6 @@
     <Content Include="bin\Newtonsoft.Json.dll" />
     <Content Include="bin\RestSharp.dll" />
     <Content Include="bin\SharpCompress.dll" />
-    <Content Include="bin\SharpCompress.pdb" />
     <Content Include="bin\System.Buffers.dll" />
     <Content Include="bin\System.ClientModel.dll" />
     <Content Include="bin\System.ComponentModel.Annotations.dll" />
@@ -2525,6 +2527,7 @@
     <Content Include="Content\scroller.bootstrap.min.css" />
     <Content Include="Content\select.bootstrap.css" />
     <Content Include="Content\select.bootstrap.min.css" />
+    <Content Include="Content\sentiment.css" />
     <Content Include="Content\Sheduler_themes\Themes\iyunoprint.css" />
     <Content Include="Content\Sheduler_themes\Themes\iyuno.css" />
     <Content Include="Content\standalone.css" />
@@ -4067,6 +4070,9 @@
     <Content Include="Scripts\jquery-3.1.1.min.js" />
     <Content Include="Scripts\jquery-3.1.1.slim.js" />
     <Content Include="Scripts\jquery-3.1.1.slim.min.js" />
+    <Content Include="Scripts\jquery-3.7.1.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Scripts\jquery-ui-1.10.4.js" />
     <Content Include="Scripts\jquery-ui-1.10.4.min.js" />
     <Content Include="Scripts\jquery-ui.js" />
@@ -4367,6 +4373,7 @@
     <Content Include="Scripts\select.bootstrap.min.js" />
     <Content Include="Scripts\select2.js" />
     <Content Include="Scripts\select2.min.js" />
+    <Content Include="Scripts\sentiment.js" />
     <Content Include="Scripts\TemplatePdf\theViewer.min.js" />
     <Content Include="Scripts\ticker.js" />
     <Content Include="Scripts\timepicker-bs4.js" />
@@ -4562,6 +4569,7 @@
     <Content Include="Views\Watermark\Index.cshtml" />
     <Content Include="Views\Watermark\Results.cshtml" />
     <Content Include="Views\VoiceAnalysis\Index.cshtml" />
+    <Content Include="Views\Sentiment\Index.cshtml" />
     <None Include="Web References\BC_PROD\EMEAPROD_IT_WSDL.wsdl" />
     <Content Include="Web References\BC_PROD\InvoiceDocumentNumbers.datasource">
       <DependentUpon>Reference.map</DependentUpon>
@@ -4810,6 +4818,7 @@
     <Folder Include="Views\Orders\" />
     <Folder Include="Views\ProductsDataTable\" />
     <Folder Include="Views\Product\" />
+    <Folder Include="Views\SentimentController\" />
     <Folder Include="Views\WatermarkController\" />
   </ItemGroup>
   <ItemGroup>

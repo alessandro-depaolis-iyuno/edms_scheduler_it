@@ -295,7 +295,14 @@
             </h3>
         </div>
         <div class="panel-body">
+            <div id="chartLegend" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
             <canvas id="similarityChart" height="80"></canvas>
+        </div>
+    </div>
+    <div id="chartTooltip" style="position:fixed;pointer-events:none;z-index:9999;opacity:0;transition:opacity .15s;min-width:210px;">
+        <div style="background:#1e2335ee;border:1px solid #2a2f3f;border-radius:10px;padding:14px 16px;box-shadow:0 8px 32px rgba(0,0,0,.55);">
+            <div id="ttDubberName" style="font-size: 13px; font-weight: 700; color: #f4f4f8; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2a2f3f;"></div>
+            <div id="ttMetricRows"></div>
         </div>
     </div>
 
@@ -882,7 +889,7 @@ function startAnalysis() {
             } else {
                 handleError(response.RrrorMessage || 'Analysis failed');
             }
-             
+
         },
         error: function (xhr, status, error) {
             console.error('Error:', xhr.responseText);
@@ -1086,9 +1093,9 @@ function startAnalysis() {
         $('#originalAudioPlayer')[0].load();
 
         if (results && results.length > 0) {
-            // Map API fields (0-1) to page fields (0-100%)
+            // Values are already 0-100 (normalized by backend)
             $('#bestMatchName').text(results[0].VoiceActorName);
-            $('#bestMatchScore').text((results[0].OverallSimilarity * 100).toFixed(2) + '%');
+            $('#bestMatchScore').text(parseFloat(results[0].OverallSimilarity).toFixed(2) + '%');
             $('#totalDubbers').text(results.length);
         }
 
@@ -1104,12 +1111,12 @@ function startAnalysis() {
 
             row.append($('<td>').html('<strong>' + (i + 1) + '</strong>'));
             row.append($('<td>').html('<strong>' + r.VoiceActorName + '</strong>'));
-            row.append($('<td>').text((r.OverallSimilarity * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.Pitch * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.Timbre * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.Tonality * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.Energy * 100).toFixed(2) + '%'));
-            row.append($('<td>').text((r.Rhythm * 100).toFixed(2) + '%'));
+            row.append($('<td>').text(parseFloat(r.OverallSimilarity).toFixed(2) + '%'));
+            row.append($('<td>').text(parseFloat(r.Pitch).toFixed(2) + '%'));
+            row.append($('<td>').text(parseFloat(r.Timbre).toFixed(2) + '%'));
+            row.append($('<td>').text(parseFloat(r.Tonality).toFixed(2) + '%'));
+            row.append($('<td>').text(parseFloat(r.Energy).toFixed(2) + '%'));
+            row.append($('<td>').text(parseFloat(r.Rhythm).toFixed(2) + '%'));
 
             // Add play button
             var playBtn = $('<button>')
@@ -1129,12 +1136,12 @@ function startAnalysis() {
             tableData.push({
                 rank: i + 1,
                 dubber: r.VoiceActorName,
-                overall: (r.OverallSimilarity * 100).toFixed(2),
-                pitch: (r.Pitch * 100).toFixed(2),
-                timbre: (r.Timbre * 100).toFixed(2),
-                tonality: (r.Tonality * 100).toFixed(2),
-                energy: (r.Energy * 100).toFixed(2),
-                rhythm: (r.Rhythm * 100).toFixed(2)
+                overall: parseFloat(r.OverallSimilarity).toFixed(2),
+                pitch: parseFloat(r.Pitch).toFixed(2),
+                timbre: parseFloat(r.Timbre).toFixed(2),
+                tonality: parseFloat(r.Tonality).toFixed(2),
+                energy: parseFloat(r.Energy).toFixed(2),
+                rhythm: parseFloat(r.Rhythm).toFixed(2)
             });
         });
 
@@ -1216,33 +1223,157 @@ function startAnalysis() {
             }
         });
 
-        createChart(results);
+        // Update chart whenever DataTables redraws (page change, filter, sort)
+        resultsDataTable.on('draw.dt', function () {
+            updateChartFromTable();
+        });
+
+        // Initial chart render based on first page
+        updateChartFromTable();
     }
 
-    // Create similarity chart - MODIFIED FOR API RESPONSE
-    function createChart(results) {
+    // Metric definitions: label, color, table column index
+    var CHART_METRICS = [
+        { label: 'Overall',  color: '#4f8ef7', col: 2 },
+        { label: 'Pitch',    color: '#a78bfa', col: 3 },
+        { label: 'Timbre',   color: '#34d399', col: 4 },
+        { label: 'Tonality', color: '#f59e0b', col: 5 },
+        { label: 'Energy',   color: '#f87171', col: 6 },
+        { label: 'Rhythm',   color: '#38bdf8', col: 7 }
+    ];
+
+    // Build the static metric legend once (called after first chart render)
+    function buildChartLegend() {
+        var wrap = $('#chartLegend');
+        if (wrap.children().length > 0) return; // already built
+        $.each(CHART_METRICS, function (i, m) {
+            wrap.append(
+                $('<div>').css({
+                    display: 'flex', alignItems: 'center', gap: '6px',
+                    background: '#ffffff0a', border: '1px solid #dee2e6',
+                    borderRadius: '20px', padding: '3px 12px',
+                    fontSize: '12px', cursor: 'default'
+                }).append(
+                    $('<div>').css({ width: '10px', height: '10px', borderRadius: '3px', background: m.color, flexShrink: 0 }),
+                    $('<span>').text(m.label)
+                )
+            );
+        });
+    }
+
+    // Read visible rows from the current DataTables page and update the chart
+    function updateChartFromTable() {
+        var dubberNames = [];
+        // rowData[i] = { name, overall, pitch, timbre, tonality, energy, rhythm }
+        var rowData = [];
+
+        // rows({ page: 'current' }) returns only the rows visible on screen
+        resultsDataTable.rows({ page: 'current' }).nodes().each(function (row) {
+            var cells = $(row).find('td');
+            var entry = { name: $(cells[1]).text() };
+            $.each(CHART_METRICS, function (i, m) {
+                entry[m.label.toLowerCase()] = parseFloat($(cells[m.col]).text()) || 0;
+            });
+            dubberNames.push(entry.name);
+            rowData.push(entry);
+        });
+
+        createChart(dubberNames, rowData);
+        buildChartLegend();
+    }
+
+    // Create grouped multi-bar chart: 6 bars per dubber, one per metric
+    function createChart(labels, rowData) {
         var ctx = document.getElementById('similarityChart').getContext('2d');
-        var labels = results.map(function(r) { return r.voiceActorName; });
-        var data = results.map(function(r) { return (r.overallSimilarity * 100).toFixed(2); });
+
+        // One dataset per metric
+        var datasets = CHART_METRICS.map(function (m) {
+            return {
+                label: m.label,
+                data: rowData.map(function (d) { return d[m.label.toLowerCase()]; }),
+                backgroundColor: m.color + 'bb',
+                borderColor: m.color,
+                borderWidth: 1.5,
+                borderRadius: 3
+            };
+        });
 
         if (similarityChart) similarityChart.destroy();
 
+        // Custom tooltip plugin: show all 6 metrics for the hovered dubber
+        var tooltipPlugin = {
+            id: 'voiceTooltip',
+            afterEvent: function (chart, args) {
+                var e = args.event;
+                var tooltipEl = document.getElementById('chartTooltip');
+                var ttName    = document.getElementById('ttDubberName');
+                var ttRows    = document.getElementById('ttMetricRows');
+
+                if (e.type === 'mousemove') {
+                    var active = chart.getElementsAtEventForMode(
+                        e.native, 'index', { intersect: false }, false);
+
+                    if (!active.length) { tooltipEl.style.opacity = 0; return; }
+
+                    var idx = active[0].index;
+                    var d   = rowData[idx];
+                    if (!d) { tooltipEl.style.opacity = 0; return; }
+
+                    ttName.textContent = d.name;
+                    var html = '';
+                    $.each(CHART_METRICS, function (i, m) {
+                        var val = d[m.label.toLowerCase()];
+                        html +=
+                            '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:12px;padding:3px 0;">' +
+                                '<div style="display:flex;align-items:center;gap:6px;color:#7a859a;">' +
+                                    '<div style="width:8px;height:8px;border-radius:2px;background:' + m.color + ';flex-shrink:0;"></div>' +
+                                    m.label +
+                                '</div>' +
+                                '<span style="font-weight:600;color:' + m.color + ';font-variant-numeric:tabular-nums;">' + val.toFixed(2) + '%</span>' +
+                            '</div>' +
+                            '<div style="height:3px;border-radius:2px;background:' + m.color + '33;margin-bottom:4px;">' +
+                                '<div style="width:' + val + '%;height:3px;background:' + m.color + ';border-radius:2px;"></div>' +
+                            '</div>';
+                    });
+                    ttRows.innerHTML = html;
+
+                    // Position tooltip near cursor, keep it on screen
+                    var tx = e.x + 18;
+                    var ty = Math.min(e.y - 20, window.innerHeight - 320);
+                    tooltipEl.style.left    = tx + 'px';
+                    tooltipEl.style.top     = ty + 'px';
+                    tooltipEl.style.opacity = 1;
+
+                } else if (e.type === 'mouseout') {
+                    tooltipEl.style.opacity = 0;
+                }
+            }
+        };
+
         similarityChart = new Chart(ctx, {
             type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'Overall Similarity %',
-                    data: data,
-                    backgroundColor: 'rgba(92, 184, 92, 0.7)',
-                    borderColor: 'rgba(92, 184, 92, 1)',
-                    borderWidth: 2
-                }]
-            },
+            data: { labels: labels, datasets: datasets },
             options: {
                 responsive: true,
-                scales: { y: { beginAtZero: true, max: 100 } }
-            }
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    tooltip: { enabled: false }, // disabled — custom plugin handles it
+                    legend: { display: false }   // disabled — custom legend above canvas
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: '#e9ecef' },
+                        ticks: { callback: function (v) { return v + '%'; } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { maxRotation: 30, minRotation: 0, autoSkip: false }
+                    }
+                }
+            },
+            plugins: [tooltipPlugin]
         });
     }
 </script>

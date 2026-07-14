@@ -44,7 +44,7 @@ namespace EDMS_Scheduler.Web.Controllers
         public AccountController(IEDMSUnitOfWork uow)
         {
             this.uow = uow;
-          //  this.Rolesstring = string.Join(",",uow.Ruoli.Select(x=>x.Descrizione).ToArray());
+            //  this.Rolesstring = string.Join(",",uow.Ruoli.Select(x=>x.Descrizione).ToArray());
         }
         protected string GetClaim(string token)
         {
@@ -64,18 +64,18 @@ namespace EDMS_Scheduler.Web.Controllers
                 if (mail != null && mail.Value != "")
                 {
                     Logger.Instance.Info($"GetClaim success mail: {mail.Value} token: {token}");
-                    return mail.Value; 
+                    return mail.Value;
                 }
                 else
                 {
-                    var claimser=JsonConvert.SerializeObject(mail, Formatting.Indented, new JsonSerializerSettings
+                    var claimser = JsonConvert.SerializeObject(mail, Formatting.Indented, new JsonSerializerSettings
                     {
                         ReferenceLoopHandling = ReferenceLoopHandling.Ignore
                     });
                     Logger.Instance.Error($"GetClaim Error no mail: {claimser} token: {token}");
                     return "";
                 }
-                    
+
             }
             catch (Exception ex)
             {
@@ -85,7 +85,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
         }
         [HttpPost]
-        
+
         public JsonResult SaveRoles(string idroles, int iduser)
 
         {
@@ -93,7 +93,7 @@ namespace EDMS_Scheduler.Web.Controllers
 
 
             int[] idrs = idroles.Split(",".ToCharArray(), StringSplitOptions.RemoveEmptyEntries).Select(x => Convert.ToInt32(x)).ToArray();
- 
+
 
             try
             {
@@ -182,7 +182,7 @@ namespace EDMS_Scheduler.Web.Controllers
             string rawResponse = response.Content;
             return JsonConvert.DeserializeObject<DispatcherAccessTokenResponse>(rawResponse);
         }
-                 private static DispatcherStandardResponse ApiDispatcherUpdateReplaceMailUser(string accessToken, DispatcherUpdateEmailRequest myUser)
+        private static DispatcherStandardResponse ApiDispatcherUpdateReplaceMailUser(string accessToken, DispatcherUpdateEmailRequest myUser)
         {
             var client = new RestClient(ConfigurationManager.AppSettings["dispatcherServiceBaseAddress"] + "/user/update-with-replace-mail");
             client.Timeout = -1;
@@ -243,7 +243,7 @@ namespace EDMS_Scheduler.Web.Controllers
             }
 
         }
-       
+
         [Authorize(Roles = "SuperUser,Administrator")]
         public ActionResult ManageList()
         {
@@ -272,12 +272,13 @@ namespace EDMS_Scheduler.Web.Controllers
         public JsonResult GetRoles(string roleses)
         {
             List<int> idroles = roleses.Split(',').Select(x => Convert.ToInt32(x)).ToList();
-            var result = uow.Ruoli.Select(x => new
+            var result = uow.Ruoli.Where(x => x.isMain == false).Select(x => new
             {
                 Id = x.IdRuolo,
                 Description = x.Descrizione,
                 InRole = idroles.Contains(x.IdRuolo),
-                IsMain = x.isMain
+                IsMain = x.isMain,
+                Explanation = x.Explanation
             }).OrderBy(x => x.Description).ToList();
             return Json(result);
         }
@@ -335,7 +336,7 @@ namespace EDMS_Scheduler.Web.Controllers
             {
                 Logger.Instance.Info("Logging in... ");
                 Logger.Instance.Info("Model Validity: " + ModelState.IsValid.ToString());
-               // Logger.Instance.Info("ValidateUser: " + my.ValidateUserForDispatcher(dispatcherJwt, mailAddressForDispatcherUserValidation).ToString());
+                // Logger.Instance.Info("ValidateUser: " + my.ValidateUserForDispatcher(dispatcherJwt, mailAddressForDispatcherUserValidation).ToString());
                 if (ModelState.IsValid && my.ValidateUserForDispatcher(dispatcherJwt, mailAddressForDispatcherUserValidation))
                 {
                     return continueAuthentication(message, User);
@@ -437,7 +438,7 @@ namespace EDMS_Scheduler.Web.Controllers
         }
 
 
-        
+
         // POST: Update user
         [HttpPost]
         public JsonResult EditUser(int Id, string FullName, string UserName, string Email, string NewEmail, int? IdOffice, string DispatcherRole)
@@ -454,12 +455,12 @@ namespace EDMS_Scheduler.Web.Controllers
                 {
                     string generatedUsername = "";
                     //In case of a new mail address : Update Username with specific rules listed in RecoverUsernameFromMail()
-                    if(NewEmail.Trim().ToLower()!=Email.Trim().ToLower())
+                    if (NewEmail.Trim().ToLower() != Email.Trim().ToLower())
                         generatedUsername = RecoverUsernameFromMail(NewEmail);
 
                     if (!String.IsNullOrEmpty(generatedUsername))
                         UserName = generatedUsername;
-                   
+
                     //Dispatcher Sync Call
                     string[] nameData = new string[2];
                     if (UserName.Contains('.'))
@@ -504,11 +505,11 @@ namespace EDMS_Scheduler.Web.Controllers
                             // Save changes
                             uow.Commit();
 
-                            return Json(new { success = true, message = "User updated successfully on EDMS and Dispatcher." + myResponse.Message});
+                            return Json(new { success = true, message = "User updated successfully on EDMS and Dispatcher." + myResponse.Message });
                         }
                         else
-                        { 
-                            return Json(new { success = false, message = "Dispatcher Error: " + myResponse.Message});
+                        {
+                            return Json(new { success = false, message = "Dispatcher Error: " + myResponse.Message });
                         }
                     }
                     else
@@ -526,7 +527,7 @@ namespace EDMS_Scheduler.Web.Controllers
         }
 
 
-         /// <summary>
+        /// <summary>
         /// Builds a username from the local part of an email address.
         /// </summary>
         /// <param name="NewEmail">
@@ -558,7 +559,7 @@ namespace EDMS_Scheduler.Web.Controllers
             {
                 return "";
             }
-            
+
         }
 
 
@@ -583,7 +584,7 @@ namespace EDMS_Scheduler.Web.Controllers
             {
                 MyMembershipProvider my = new MyMembershipProvider();
 
-                if(my.ChangePassword(User.Identity.Name, model.OldPassword, model.Password)   )
+                if (my.ChangePassword(User.Identity.Name, model.OldPassword, model.Password))
                 {
                     TempData["UserMessage"] = new ResponseMessage()
                     {
@@ -603,25 +604,25 @@ namespace EDMS_Scheduler.Web.Controllers
                 }
 
             }
-            
+
 
             return View();
         }
 
-         // GET: Get user details for editing
+        // GET: Get user details for editing
         [HttpGet]
         public JsonResult GetUserDetails(int id)
         {
             try
             {
                 var roles = uow.Ruoli.Where(x => x.Descrizione != "SysAdmin" && x.isMain).ToList().Select(r => new { IdRuolo = r.IdRuolo, Descrizione = r.Descrizione }).OrderBy(x => x.Descrizione).ToList();
-                
+
                 var offices = uow.Offices.OrderBy(x => x.Description).Select(x => new { idoffice = x.IdOffice, officename = x.Description }).ToList();
-                
+
                 List<SelectListItem> dispatcherRoles = new List<SelectListItem>();
                 dispatcherRoles.Add(new SelectListItem() { Text = "Internal", Value = "1" });
                 dispatcherRoles.Add(new SelectListItem() { Text = "External", Value = "2" });
-               
+
                 // Retrieve user from database
                 var user = uow.Utenti.Where(x => x.IdUtente == id).FirstOrDefault(); /* your logic to get user by id */;
 
@@ -637,10 +638,10 @@ namespace EDMS_Scheduler.Web.Controllers
                             FullName = user.FullName,
                             Email = user.Email,
                             IdOffice = user.IdOffice,
-                            UserRoles = user.Roleses.Select(x=>x.Descrizione).ToList(),
+                            UserRoles = user.Roleses.Select(x => x.Descrizione).ToList(),
                             userDispatcherRole = user.DispatcherRoles,
-                            Offices= offices,
-                            dispatcherRoles= dispatcherRoles
+                            Offices = offices,
+                            dispatcherRoles = dispatcherRoles
 
                         }
                     }, JsonRequestBehavior.AllowGet);
@@ -658,119 +659,119 @@ namespace EDMS_Scheduler.Web.Controllers
         [Authorize(Roles = "SuperUser,Administrator")]
         public JsonResult ActivateUser(int userid)
         {
-             User olduser = new User();
-             bool dispatcherCallResultOk = false;
-             string dispatcherResponseMessage = "";
-             string finalResponseMessage = "";
-             try
-             {
-                 olduser = uow.Utenti.Find(userid);
-                 olduser.Attivo = true;
-                 /*******************DISPATCHER INTEGRATION************************/
-                 DispatcherAccessTokenResponse myAccessToken = ApiDispatcherGetAccessToken();
+            User olduser = new User();
+            bool dispatcherCallResultOk = false;
+            string dispatcherResponseMessage = "";
+            string finalResponseMessage = "";
+            try
+            {
+                olduser = uow.Utenti.Find(userid);
+                olduser.Attivo = true;
+                /*******************DISPATCHER INTEGRATION************************/
+                DispatcherAccessTokenResponse myAccessToken = ApiDispatcherGetAccessToken();
 
-                 if (myAccessToken != null && !String.IsNullOrEmpty(myAccessToken.token))
-                 {
-                     DispatcherActivateDeactivateRequest myDispatcherUser = new DispatcherActivateDeactivateRequest
-                     {
-                         email = olduser.Email,
-                         landingCommaList = "IT",
-                         dispatcherRole = olduser.DispatcherRoles,
-                         disabled = "false"
-                     };
-                     DispatcherStandardResponse myResponse = ApiDispatcherActivateDeactivateUser(myAccessToken.token, myDispatcherUser);
+                if (myAccessToken != null && !String.IsNullOrEmpty(myAccessToken.token))
+                {
+                    DispatcherActivateDeactivateRequest myDispatcherUser = new DispatcherActivateDeactivateRequest
+                    {
+                        email = olduser.Email,
+                        landingCommaList = "IT",
+                        dispatcherRole = olduser.DispatcherRoles,
+                        disabled = "false"
+                    };
+                    DispatcherStandardResponse myResponse = ApiDispatcherActivateDeactivateUser(myAccessToken.token, myDispatcherUser);
 
-                     if (myResponse != null && myResponse.Code != null && myResponse.Code == "0")
-                     {
-                          dispatcherCallResultOk = true;
-                          dispatcherResponseMessage = "Success:";
-                          Logger.Instance.Info("Dispatcher User: " + olduser.UserName + "has been reactivated" + myResponse.Message);
-                     }
-                     else 
-                     { 
-                          dispatcherResponseMessage = "Dispatcher Error:";
-                         Logger.Instance.Info("Dispatcher Error during update on the user " +olduser.UserName+ ":" + myResponse.Message);
-                     }
-                 }
-                 else
-                 {
-                     dispatcherResponseMessage = "EDMS Error : Cannot generate token for Dispatcher Call. Please retry.";
-                 }
-                 /*******************END OF DISPATCHER INTEGRATION************************/
-                 //As agreed in EDMS-234:
-                 //If it's OK on Dispatcher , reactivate also on EDMS
-                 //If it's KO on Dispatcher, we need to keep disabled on EDMS
-                 if (dispatcherCallResultOk)
-                 {
-                     uow.Utenti.AddOrUpdate(olduser);
-                     uow.Commit();
-                     var user = uow.Utenti.Where(u => u.UserName == System.Web.HttpContext.Current.User.Identity.Name).FirstOrDefault();
-                     Logger.Instance.Info("User: " + olduser.UserName + " Reactivated by: " + (user != null ? user.UserName : "N/A"));
-                     finalResponseMessage = "User Actived on EDMS and Dispatcher.";
-                 }
-                 else
-                 {
-                     finalResponseMessage = "An error occurred during Dispatcher Update - Activation failed on EDMS";
-                 }
+                    if (myResponse != null && myResponse.Code != null && myResponse.Code == "0")
+                    {
+                        dispatcherCallResultOk = true;
+                        dispatcherResponseMessage = "Success:";
+                        Logger.Instance.Info("Dispatcher User: " + olduser.UserName + "has been reactivated" + myResponse.Message);
+                    }
+                    else
+                    {
+                        dispatcherResponseMessage = "Dispatcher Error:";
+                        Logger.Instance.Info("Dispatcher Error during update on the user " + olduser.UserName + ":" + myResponse.Message);
+                    }
+                }
+                else
+                {
+                    dispatcherResponseMessage = "EDMS Error : Cannot generate token for Dispatcher Call. Please retry.";
+                }
+                /*******************END OF DISPATCHER INTEGRATION************************/
+                //As agreed in EDMS-234:
+                //If it's OK on Dispatcher , reactivate also on EDMS
+                //If it's KO on Dispatcher, we need to keep disabled on EDMS
+                if (dispatcherCallResultOk)
+                {
+                    uow.Utenti.AddOrUpdate(olduser);
+                    uow.Commit();
+                    var user = uow.Utenti.Where(u => u.UserName == System.Web.HttpContext.Current.User.Identity.Name).FirstOrDefault();
+                    Logger.Instance.Info("User: " + olduser.UserName + " Reactivated by: " + (user != null ? user.UserName : "N/A"));
+                    finalResponseMessage = "User Actived on EDMS and Dispatcher.";
+                }
+                else
+                {
+                    finalResponseMessage = "An error occurred during Dispatcher Update - Activation failed on EDMS";
+                }
 
-             }
-             catch (Exception ex)
-             {
-                 var message = ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
-                 Logger.Instance.Info("Error reactivating User " + olduser.UserName + " " + message);
+            }
+            catch (Exception ex)
+            {
+                var message = ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
+                Logger.Instance.Info("Error reactivating User " + olduser.UserName + " " + message);
 
-                 //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
+                //Elmah.ErrorLog.GetDefault(System.Web.HttpContext.Current).Log(new Elmah.Error(ex));
 
-             }
+            }
 
-             return Json(finalResponseMessage);
+            return Json(finalResponseMessage);
         }
         [HttpPost]
         [Authorize(Roles = "SuperUser,Administrator")]
         public JsonResult DeleteUser(int userid)
         {
-             bool dispatcherCallResultOk = false;
-             string dispatcherResponseMessage = "";
-             try
-             {
-                 // User u = uow.Utenti.Where(x => x.IdUtente == userid).Include(x => x.Roleses).Single();
-                 //foreach (var role in u.Roleses)
+            bool dispatcherCallResultOk = false;
+            string dispatcherResponseMessage = "";
+            try
+            {
+                // User u = uow.Utenti.Where(x => x.IdUtente == userid).Include(x => x.Roleses).Single();
+                //foreach (var role in u.Roleses)
 
-                 //    System.Web.Security.Roles.RemoveUserFromRole(u.UserName, role.Descrizione);
-                 //// var roles = (CustomRoleProvider)Roles.Provider;
-                 User u = uow.Utenti.Find(userid);
-                 u.Attivo = false;
-                 /*******************DISPATCHER INTEGRATION************************/
-                 DispatcherAccessTokenResponse myAccessToken = ApiDispatcherGetAccessToken();
+                //    System.Web.Security.Roles.RemoveUserFromRole(u.UserName, role.Descrizione);
+                //// var roles = (CustomRoleProvider)Roles.Provider;
+                User u = uow.Utenti.Find(userid);
+                u.Attivo = false;
+                /*******************DISPATCHER INTEGRATION************************/
+                DispatcherAccessTokenResponse myAccessToken = ApiDispatcherGetAccessToken();
 
-                 if (myAccessToken != null && !String.IsNullOrEmpty(myAccessToken.token))
-                 {
-                     DispatcherActivateDeactivateRequest myDispatcherUser = new DispatcherActivateDeactivateRequest
-                     {
-                         email = u.Email,
-                         landingCommaList = "IT",
-                         dispatcherRole = u.DispatcherRoles,
-                         disabled = "true"
-                     };
-                     DispatcherStandardResponse myResponse = ApiDispatcherActivateDeactivateUser(myAccessToken.token, myDispatcherUser);
+                if (myAccessToken != null && !String.IsNullOrEmpty(myAccessToken.token))
+                {
+                    DispatcherActivateDeactivateRequest myDispatcherUser = new DispatcherActivateDeactivateRequest
+                    {
+                        email = u.Email,
+                        landingCommaList = "IT",
+                        dispatcherRole = u.DispatcherRoles,
+                        disabled = "true"
+                    };
+                    DispatcherStandardResponse myResponse = ApiDispatcherActivateDeactivateUser(myAccessToken.token, myDispatcherUser);
 
-                     if (myResponse != null && myResponse.Code != null && myResponse.Code == "0")
-                     {
-                          dispatcherCallResultOk = true;
-                          dispatcherResponseMessage = "Success:";
-                          Logger.Instance.Info("Dispatcher User: " + u.UserName + "has been deactivated - " + myResponse.Message);
-                     }
-                     else
-                     { 
-                          dispatcherResponseMessage = "Dispatcher Error:";
-                         Logger.Instance.Info("Dispatcher Error during update on the user " +u.UserName+ ":" + myResponse.Message);
-                     }
-                 }
-                 else
-                 {
-                     dispatcherResponseMessage = "EDMS Error : Cannot generate token for Dispatcher Call. Please retry.";
-                 }
-                 /*******************END OF DISPATCHER INTEGRATION************************/
+                    if (myResponse != null && myResponse.Code != null && myResponse.Code == "0")
+                    {
+                        dispatcherCallResultOk = true;
+                        dispatcherResponseMessage = "Success:";
+                        Logger.Instance.Info("Dispatcher User: " + u.UserName + "has been deactivated - " + myResponse.Message);
+                    }
+                    else
+                    {
+                        dispatcherResponseMessage = "Dispatcher Error:";
+                        Logger.Instance.Info("Dispatcher Error during update on the user " + u.UserName + ":" + myResponse.Message);
+                    }
+                }
+                else
+                {
+                    dispatcherResponseMessage = "EDMS Error : Cannot generate token for Dispatcher Call. Please retry.";
+                }
+                /*******************END OF DISPATCHER INTEGRATION************************/
                 uow.Utenti.AddOrUpdate(u);
 
                 uow.Commit();
@@ -780,8 +781,8 @@ namespace EDMS_Scheduler.Web.Controllers
                 Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
                 Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
             }
-           
-           return Json("User Deactivated on EDMS"+(dispatcherCallResultOk ? " and Dispatcher." : ". Error during Dispatcher update."));
+
+            return Json("User Deactivated on EDMS" + (dispatcherCallResultOk ? " and Dispatcher." : ". Error during Dispatcher update."));
         }
         [HttpPost]
         [Authorize(Roles = "SuperUser,Administrator")]
@@ -1185,10 +1186,10 @@ namespace EDMS_Scheduler.Web.Controllers
                 {
                     ModelState.AddModelError("", ErrorCodeToString(e.StatusCode));
                     return Json(new Message()
-            {
-                color = "Red",
-                message = "Error on creation"
-            });
+                    {
+                        color = "Red",
+                        message = "Error on creation"
+                    });
 
                 }
             }
@@ -1230,7 +1231,7 @@ namespace EDMS_Scheduler.Web.Controllers
             return RedirectToAction("Manage", new { Message = message });
         }
 
-        
+
         //
         // GET: /Account/Manage
 
@@ -1436,7 +1437,7 @@ namespace EDMS_Scheduler.Web.Controllers
             ViewBag.ShowRemoveButton = externalLogins.Count > 1 || OAuthWebSecurity.HasLocalAccount(WebSecurity.GetUserId(User.Identity.Name));
             return PartialView("_RemoveExternalLoginsPartial", externalLogins);
         }
-        
+
         #region Helper
         private ActionResult RedirectToLocal(string returnUrl)
         {

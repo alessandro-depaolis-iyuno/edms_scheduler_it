@@ -10,7 +10,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>EDMS_Scheduler.Infrastructure</RootNamespace>
     <AssemblyName>EDMS_Scheduler.Infrastructure</AssemblyName>
-    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <TargetFrameworkProfile />
     <SolutionDir Condition="$(SolutionDir) == '' Or $(SolutionDir) == '*Undefined*'">..\</SolutionDir>
@@ -79,6 +79,9 @@
     <Reference Include="itextsharp.xmlworker, Version=5.5.10.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
       <HintPath>..\packages\itextsharp.xmlworker.5.5.10\lib\itextsharp.xmlworker.dll</HintPath>
     </Reference>
+    <Reference Include="log4net, Version=3.2.0.0, Culture=neutral, PublicKeyToken=669e0ddf0bb1aa2a, processorArchitecture=MSIL">
+      <HintPath>..\packages\log4net.3.2.0\lib\net462\log4net.dll</HintPath>
+    </Reference>
     <Reference Include="Microsoft.Practices.ServiceLocation, Version=1.3.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <HintPath>..\packages\CommonServiceLocator.1.3\lib\portable-net4+sl5+netcore45+wpa81+wp8\Microsoft.Practices.ServiceLocation.dll</HintPath>
       <Private>True</Private>
@@ -94,6 +97,7 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Security" />
@@ -161,6 +165,10 @@
     <Compile Include="Migrations\202502282136119_transfer2_0.Designer.cs">
       <DependentUpon>202502282136119_transfer2_0.cs</DependentUpon>
     </Compile>
+    <Compile Include="Migrations\202603301158354_ExplanationInRoles.cs" />
+    <Compile Include="Migrations\202603301158354_ExplanationInRoles.Designer.cs">
+      <DependentUpon>202603301158354_ExplanationInRoles.cs</DependentUpon>
+    </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="PdfActionResult.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -177,6 +185,7 @@
     <None Include="App.config">
       <SubType>Designer</SubType>
     </None>
+    <None Include="log4net.config" />
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
@@ -197,6 +206,7 @@
     <Content Include="bin\Debug\itextsharp.xmlworker.dll" />
     <Content Include="bin\Debug\it\EntityFramework.resources.dll" />
     <Content Include="bin\Debug\it\EntityFramework.SqlServer.resources.dll" />
+    <Content Include="bin\Debug\log4net.dll" />
     <Content Include="bin\Debug\Microsoft.Practices.ServiceLocation.dll" />
     <Content Include="bin\Debug\Microsoft.Practices.Unity.Configuration.dll" />
     <Content Include="bin\Debug\Microsoft.Practices.Unity.Configuration.xml" />
@@ -205,6 +215,7 @@
     <Content Include="bin\Debug\Microsoft.Practices.Unity.RegistrationByConvention.xml" />
     <Content Include="bin\Debug\Microsoft.Practices.Unity.xml" />
     <Content Include="Scriptsql\2024_1_1_-_dispatcher.sql" />
+    <Content Include="Scriptsql\Sprint2026_05\ExplanationInRoles.sql" />
   </ItemGroup>
   <ItemGroup>
     <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />
@@ -233,6 +244,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Migrations\202502282136119_transfer2_0.resx">
       <DependentUpon>202502282136119_transfer2_0.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202603301158354_ExplanationInRoles.resx">
+      <DependentUpon>202603301158354_ExplanationInRoles.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

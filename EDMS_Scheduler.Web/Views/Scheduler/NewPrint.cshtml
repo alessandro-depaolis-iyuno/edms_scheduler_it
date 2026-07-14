@@ -5,12 +5,9 @@
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
           "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-
-
 <html>
 <head>
     <style>
-
     </style>
     <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
     <meta name="viewport" content="width=device-width" />
@@ -18,6 +15,29 @@
     <script src="~/Scripts/jquery-3.7.1.js"></script>
     <script src="~/Scripts/jquery-migrate-1.2.1.js"></script>
 
+
+</head>
+<body>
+    <br /><br />
+    <div style="text-align: right" class="col-md-12" id="divprint">
+
+        <div style="text-align: right" class="col-md-3">
+            <a href="#" id="print" class="btn btn-success"><span class="glyphicon glyphicon-print"> Print</span></a>
+            <br />
+        </div>
+        <div class="col-md-9 text-center">
+
+            <h2>
+                @ViewBag.Dataprint
+            </h2>
+
+        </div>
+    </div>
+    <br /><br />
+    <div id="divBrowserInfo"></div>
+    <div id="divImageHolder">
+
+    </div>
     <script language="javascript" type="text/javascript">
 
 
@@ -27,7 +47,7 @@
         var idService = '@ViewBag.idService';
             var imageUrl = '@Url.Action("Print", "Scheduler")';
         @*var imageUrl = '@Url.Action("MailPrint", "Home")';*@
-        
+
             var imgs = null;
             if ($.browser.msie) {
                 var browserMsg = "Your browser does not support Base64 image"
@@ -71,64 +91,39 @@
             });
 
 
+    });
+        (function () {
+
+            var beforePrint = function () {
+                $("#divprint").hide();
+            };
+
+            var afterPrint = function () {
+                $("#divprint").show();
+            };
+
+            if (window.matchMedia) {
+                var mediaQueryList = window.matchMedia('print');
+                mediaQueryList.addListener(function (mql) {
+                    if (mql.matches) {
+                        beforePrint();
+                    } else {
+                        afterPrint();
+                    }
+                });
+            }
+
+            window.onbeforeprint = beforePrint;
+            window.onafterprint = afterPrint;
+
+        }());
+        $("#print").click(function () {
+
+            window.print();
+
+
         });
     </script>
-</head>
-<body>
-    <br /><br />
-    <div style="text-align: right" class="col-md-12" id="divprint">
-
-        <div style="text-align: right" class="col-md-3">
-            <a href="#" id="print" class="btn btn-success"><span class="glyphicon glyphicon-print"> Print</span></a>
-            <br />
-        </div>
-        <div class="col-md-9 text-center">
-
-            <h2>
-                @ViewBag.Dataprint
-            </h2>
-
-        </div>
-    </div>
-    <br /><br />
-    <div id="divBrowserInfo"></div>
-    <div id="divImageHolder">
-
-    </div>
-
 </body>
-<script>
-    (function () {
 
-        var beforePrint = function () {
-            $("#divprint").hide();
-        };
-
-        var afterPrint = function () {
-            $("#divprint").show();
-        };
-
-        if (window.matchMedia) {
-            var mediaQueryList = window.matchMedia('print');
-            mediaQueryList.addListener(function (mql) {
-                if (mql.matches) {
-                    beforePrint();
-                } else {
-                    afterPrint();
-                }
-            });
-        }
-
-        window.onbeforeprint = beforePrint;
-        window.onafterprint = afterPrint;
-
-    }());
-    $("#print").click(function () {
-
-        window.print();
-
-
-    });
-   
-</script>
 </html>

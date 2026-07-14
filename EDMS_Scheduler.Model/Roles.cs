@@ -20,7 +20,7 @@ namespace EDMS_Scheduler.Model
         public int IdRuolo { get; set; }
         [StringLength(100)]
         public string Descrizione { get; set; }
-
+        public string Explanation { get; set; }
         public virtual ICollection<User> Utenti { get; set; }
         public bool isMain { get; set; }
 

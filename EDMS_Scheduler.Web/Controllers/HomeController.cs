@@ -96,7 +96,7 @@ namespace EDMS_Scheduler.Web.Controllers
             ViewBag.coockierooms = Roomlist;
             ViewBag.Labmenu = uow.Laboratori.Where(l => l.isActive && l.IdParent.HasValue).ToList();
             var mytest = uow.Laboratori.Where(l => l.isActive && l.IdParent > 0).ToList();
-            var services = uow.Service.ToList();
+            var services = uow.Service.Where(x=>!x.Description.Contains("EXTERNAL")).ToList();
             ViewBag.Services = services;
             SelectList Servlist = new SelectList(services, "IdService", "Description");
             ViewBag.ServicesList = Servlist;
@@ -1030,11 +1030,21 @@ namespace EDMS_Scheduler.Web.Controllers
                     //  DateTime dataend = string.IsNullOrEmpty(evento.dataend_str) ? evento.dataend.Value : Convert.ToDateTime(evento.dataend_str);
                     //var datastart = evento.datastart.Value; //string.IsNullOrEmpty(evento.datastart) ? evento.datastart.Value : Convert.ToDateTime(evento.datastart_str);
                     //var dataend = evento.dataend.Value;
+                    //DateTime datastart = ParseDate(evento.datastart, evento.datastart_str, evento.hhstart, evento.mmstart, ci);
+                    //DateTime dataend = ParseDate(evento.dataend, evento.dataend_str, evento.hhend, evento.mmend, ci);
+                    //Logger.Instance.Info("evento.datastart:" + datastart.ToString());
+                    //Logger.Instance.Info("evento.dataend:" + dataend.ToString());
                     DateTime datastart = ParseDate(evento.datastart, evento.datastart_str, evento.hhstart, evento.mmstart, ci);
                     DateTime dataend = ParseDate(evento.dataend, evento.dataend_str, evento.hhend, evento.mmend, ci);
                     Logger.Instance.Info("evento.datastart:" + datastart.ToString());
                     Logger.Instance.Info("evento.dataend:" + dataend.ToString());
 
+                    if (datastart == DateTime.MinValue || dataend == DateTime.MinValue)
+                    {
+                        m.color = "Red";
+                        m.message = "Invalid date values received. WO NOT CREATED";
+                        return Json(m);
+                    }
                     if (datastart > dataend)
                     {
                         m.color = "Red";
@@ -1057,34 +1067,8 @@ namespace EDMS_Scheduler.Web.Controllers
                     List<Turni> myloop = new List<Turni>();
                     DateTime endloop = DateTime.MinValue;
                     DateTime startloop = datastart;
-                    //if (hours > 3 && hours < 20)
-                    //{
-                    //    int add3 = 0;
-                    //    int adde = 3;
-                    //    TimeSpan checkstart = datastart.TimeOfDay;
-                    //    TimeSpan checkend = datastart.TimeOfDay.Add(new TimeSpan(3, 0, 0));
-                    //    foreach (var item in TurniList)
-                    //    {
-                    //        // if (item.Start <= checkstart && item.Stop >= checkend)
-                    //        if (checkstart < item.Stop && checkend > item.Start)
-                    //        {
-                    //            myloop.Add(item);
-                    //            checkstart = item.Stop;
-                    //            checkend = item.Stop.Add(new TimeSpan(adde, 0, 0));
-                    //        }
-                    //        if (item.Descrizione == "1P")
-                    //        {
-                    //            if (evento.continuous)
-                    //            {
-                    //                myloop.Add(item);
-                    //            }
-                    //            checkstart = item.Stop;
-                    //            checkend = item.Stop;
-                    //        }
-
-                    //    }
-                    //}
-                    if (hours > 3 && hours < 20)
+                    
+                    if (shifts ==1 && hours > 3 && hours < 20)
                     {
                         int adde = 3;
                         TimeSpan checkstart = datastart.TimeOfDay;
@@ -1219,8 +1203,8 @@ namespace EDMS_Scheduler.Web.Controllers
 
                             if (evento.DeliveryDate != null)
                             {
-
-                                t.DeliverDate = Convert.ToDateTime(evento.DeliveryDateYMD);// DateTime.ParseExact(evento.DeliveryDateYMD, "MM/dd/yyyy", null);
+                                //Logger.Instance.Info()
+                                t.DeliverDate = Convert.ToDateTime(evento.DeliveryDate);// DateTime.ParseExact(evento.DeliveryDateYMD, "MM/dd/yyyy", null);
 
                             }
                             if (posteddata.TransferDetails != null && posteddata.TransferDetails.Count() > 0)
@@ -1256,11 +1240,11 @@ namespace EDMS_Scheduler.Web.Controllers
                             var myshifts = new Turni();
                             if (turni.Any(x => x.Descrizione == "1P" && evento.continuous))
                             {
-                                myshifts = turni.Where(x => x.Descrizione == "1P").SingleOrDefault();
+                                myshifts = turni.Where(x => x.Descrizione == "1P").FirstOrDefault();
                             }
                             else
                             {
-                                myshifts = turni.Any(x => x.Descrizione == "1P" && !evento.continuous) ? null : turni.Where(x => x.Descrizione != "1P").SingleOrDefault();
+                                myshifts = turni.Any(x => x.Descrizione == "1P" && !evento.continuous) ? null : turni.Where(x => x.Descrizione != "1P").FirstOrDefault();
 
                             }
                             if (myshifts != null)
@@ -1284,7 +1268,7 @@ namespace EDMS_Scheduler.Web.Controllers
                                 if (evento.DeliveryDate != null)
                                 {
 
-                                    t.DeliverDate = Convert.ToDateTime(evento.DeliveryDateYMD);// DateTime.ParseExact(evento.DeliveryDateYMD, "MM/dd/yyyy", null);
+                                    t.DeliverDate = Convert.ToDateTime(evento.DeliveryDate);// DateTime.ParseExact(evento.DeliveryDateYMD, "MM/dd/yyyy", null);
 
                                 }
                                 if (posteddata.TransferDetails != null && posteddata.TransferDetails.Count() > 0)
@@ -1333,11 +1317,12 @@ namespace EDMS_Scheduler.Web.Controllers
                 }
                 catch (Exception ex)
                 {
-                    Logger.Instance.Info("Error in create wo: " + ex.Message);
+                    var message = ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message) ? ex.InnerException.Message : ex.Message;
+                    Logger.Instance.Info("Error in create wo: " + message);
                     Logger.Instance.Info("Error in create wo: " + ex.StackTrace);
                     if (ex.Message != "Date")
                     {
-                        Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {ex.Message}");
+                        Logger.Instance.Error($"{System.Web.HttpContext.Current.Request.Url} {message}");
                         m.color = "Red";
                         m.message = "Error updating event. WO NOT CREATED";
                     }
@@ -1459,6 +1444,42 @@ namespace EDMS_Scheduler.Web.Controllers
             return View(new EventViewModel());
         }
         private DateTime ParseDate(DateTime? dateValue, string dateString, int? hours, int? minutes, CultureInfo culture)
+        {
+            DateTime result;
+
+            if (dateValue.HasValue)
+            {
+                result = dateValue.Value;
+                // Apply hours/minutes if provided, overriding whatever time is in dateValue
+                if (hours.HasValue && minutes.HasValue)
+                {
+                    return new DateTime(result.Year, result.Month, result.Day, hours.Value, minutes.Value, 0);
+                }
+                return result;
+            }
+
+            if (!string.IsNullOrEmpty(dateString))
+            {
+                string[] formats = { "dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm:ss" };
+
+                if (DateTime.TryParseExact(dateString, formats, culture, DateTimeStyles.None, out result))
+                {
+                    if (hours.HasValue && minutes.HasValue)
+                    {
+                        return new DateTime(result.Year, result.Month, result.Day, hours.Value, minutes.Value, 0);
+                    }
+                    return result;
+                }
+                else
+                {
+                    Logger.Instance.Error($"Failed to parse date string: {dateString}");
+                    throw new FormatException($"Invalid date format: {dateString}. Expected dd/MM/yyyy or yyyy-MM-dd");
+                }
+            }
+
+            return DateTime.MinValue;
+        }
+        private DateTime OLD_ParseDate(DateTime? dateValue, string dateString, int? hours, int? minutes, CultureInfo culture)
         {
             DateTime result;
 
@@ -1609,14 +1630,17 @@ namespace EDMS_Scheduler.Web.Controllers
                         t.TransferDetails.Add(item);
                     }
                 }
-
                 uow.Commit();
             }
             catch (Exception exception)
             {
-                string message = exception?.InnerException?.Message ?? exception?.Message ?? "";
-                string stacktrace = exception?.StackTrace ?? "";
-
+                string stacktrace = exception != null ? exception.StackTrace : "";
+                var innermost = exception.InnerException;
+                while (innermost?.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+                string message = innermost?.Message ?? exception.Message;
                 Logger.Instance.Error($"Error saving WO (Edit) {message} WOid: {form.id}");
                 Logger.Instance.Error($"Error saving WO (Edit) {stacktrace}");
 
@@ -1655,7 +1679,7 @@ namespace EDMS_Scheduler.Web.Controllers
                 //{
                 //    dataend = Convert.ToDateTime(form.dataend.Value.ToString(), ci);
                 //}
-
+               
                 DateTime datastart = form.datastart.HasValue ? form.datastart.Value : form.datastart_str == null ? form.datastart.HasValue ? Convert.ToDateTime(form.datastart.Value, ci) : new DateTime() : Convert.ToDateTime(form.datastart_str);
                 DateTime dataend = form.dataend.HasValue ? form.dataend.Value : form.dataend_str == null ? Convert.ToDateTime(form.dataend.Value, ci) : Convert.ToDateTime(form.dataend_str);
 
@@ -1769,8 +1793,14 @@ namespace EDMS_Scheduler.Web.Controllers
 
             catch (Exception exception)
             {
-                string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
+                //string message = exception != null ? exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message : "";
                 string stacktrace = exception != null ? exception.StackTrace : "";
+                var innermost = exception.InnerException;
+                while (innermost?.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+                string message = innermost?.Message ?? exception.Message;
                 Logger.Instance.Error($"Error saving WO (Edit) {message} WOid: {form.id}");
                 Logger.Instance.Error($"Error saving WO (Edit) {stacktrace}");
 
