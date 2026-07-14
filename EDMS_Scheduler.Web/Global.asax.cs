@@ -15,6 +15,7 @@ using log4net;
 using log4net.Config;
 using Web.CustomMembership;
 using Web.Infrastructure;
+using EDMS_Scheduler.Web.Infrastructure;
 //using MVCGrid.Web;
 
 
@@ -52,7 +53,7 @@ namespace EDMS_Scheduler.Web
         public static void RegisterGlobalFilters(GlobalFilterCollection filters)
         {
             //filters.Add(new ElmahHandleErrorAttribute());
-            filters.Add(new HandleErrorAttribute());
+            //filters.Add(new HandleErrorAttribute()); // Removed: intercepted unhandled exceptions before Application_Error, routing to legacy Shared/Error.cshtml instead of Error/Generic.cshtml
         }
 
        
@@ -88,6 +89,16 @@ namespace EDMS_Scheduler.Web
 
             Response.Clear();
             Response.TrySkipIisCustomErrors = true;
+
+            var httpContext = new HttpContextWrapper(HttpContext.Current);
+            var currentRoute = RouteTable.Routes.GetRouteData(httpContext);
+            string currentController = currentRoute?.Values["controller"]?.ToString() ?? HttpContext.Current.Request.RawUrl;
+            string currentAction = currentRoute?.Values["action"]?.ToString() ?? HttpContext.Current.Request.RawUrl;
+
+            Logger.Instance.Error($"Error in Controller: {currentController}, Action: {currentAction}, " +
+                                 $"URL: {HttpContext.Current.Request.Url} " +
+                                 $"Type: {HttpContext.Current.Request.RequestType} " +
+                                 $"Error: {(exception.InnerException != null && !string.IsNullOrEmpty(exception.InnerException.Message) ? exception.InnerException.Message : exception.Message)}");
 
             var routeData = new RouteData();
             int errorCode = -1;
